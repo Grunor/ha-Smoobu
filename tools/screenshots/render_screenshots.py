@@ -165,7 +165,9 @@ def _shots(base: str, token: str, set_options) -> list[str]:
         page.evaluate("([t, c, w]) => showCard(t, c, w)", ["smoobu-bookings-card", {}, 1180])
         page.wait_for_function("() => { const r = document.querySelector('smoobu-bookings-card')?.shadowRoot;"
                                " return r && r.querySelector('tr[data-id]'); }", timeout=20000)
-        page.locator("smoobu-bookings-card").locator("tr[data-id]", has_text="Paul Hoffmann").first.click()
+        # Sophie Sommer (Direktbuchung, heute + 5) statt Paul Hoffmann (heute + 38): die Buchungsliste zeigt
+        # standardmäßig nur das laufende Jahr – ab Ende November lag Paul im Folgejahr und fehlte (29.11.2026)
+        page.locator("smoobu-bookings-card").locator("tr[data-id]", has_text="Sophie Sommer").first.click()
         page.wait_for_function("() => { const d = document.querySelector('smoobu-booking-dialog');"
                                " return d && d.shadowRoot && d.shadowRoot.querySelector('[data-act=move]'); }", timeout=15000)
         page.evaluate("""() => { const r = document.querySelector('smoobu-booking-dialog').shadowRoot;
