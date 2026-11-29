@@ -8,6 +8,8 @@ Changes are collected on the `develop` branch under "Unreleased". A release is c
 
 ## Unveröffentlicht / Unreleased
 
+- **Arbeitszeiten und Abwesenheiten je Reinigungskraft** (BETA): je Wochentag ein Zeitfenster und Abwesenheiten (Urlaub, krank) mit Datum von–bis. Pflege durch Zuweisende in Einstellungen → Reinigung & Zugang (Button 🕒 je Person) und durch jede Reinigungskraft selbst auf dem Reinigungsboard („🕒 Meine Zeiten“). Ohne Eintrag = immer verfügbar. Wirkt auf **„Offene Reinigungen anbieten“**: der Push geht nur an Personen, die am Reinigungstag nicht abwesend sind und deren Zeitfenster sich mit Check-out bis Check-in um mindestens ihre Reinigungszeit überschneidet. Neue Befehle `smoobu/cleaning/times/get|set` / **working hours and absences per cleaner** (BETA): weekday time windows and absences, maintained by assigners or the cleaners themselves; open cleanings are only offered to available cleaners
+
 ## 1.21.0b1
 
 - **Offene Reinigungen anbieten** (BETA, Einstellungen → Reinigung & Zugang → „Offene Reinigungen anbieten“, Standard aus, Zeitfenster Standard 14 Tage): Ist eine Reinigung im Zeitfenster niemandem zugewiesen, bekommen alle Reinigungskräfte mit Handy (ohne Admins) **einmal** einen Push mit Button **„Übernehmen“**, 3 Tage vorher noch einmal. Wer übernimmt, bekommt die Reinigung zugewiesen; bei den anderen verschwindet der Push, alle mit „Reinigung zuweisen“ erfahren es per Push. Wer zu spät ist, bekommt „Schon vergeben“. Hält die Ruhezeit ein / **offer open cleanings** (BETA): push with a "Take over" button to all cleaners when a cleaning in the window is unassigned; the push disappears for the others, assigners are informed

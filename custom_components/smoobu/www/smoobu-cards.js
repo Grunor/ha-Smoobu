@@ -488,6 +488,11 @@ const EN = {
   "Reinigungskosten": "Cleaning costs", "Reinigungszeit (Standard)": "Cleaning time (default)",
   "Reinigungszeit (leer = Standard)": "Cleaning time (empty = default)", "Reinigungszeit gespeichert": "Cleaning time saved",
   "Reinigungstag gespeichert": "Cleaning day saved",
+  "Arbeitszeiten": "Working hours", "Meine Zeiten": "My hours", "Arbeitszeiten und Abwesenheiten": "Working hours and absences",
+  "Arbeitszeiten gespeichert": "Working hours saved", "Abwesenheiten": "Absences", "Abwesenheit": "Absence", "Keine": "None",
+  "immer verfügbar": "always available", "alle Tage": "all days",
+  "Keine Tage angehakt = immer verfügbar. Offene Reinigungen werden nur angeboten, wenn genug Zeit zwischen Check-out und Check-in ins Zeitfenster fällt.": "No days ticked = always available. Open cleanings are only offered if enough time between check-out and check-in falls into the time window.",
+  "Uhrzeit ungültig (von vor bis, HH:MM)": "Invalid time (from before to, HH:MM)", "Abwesenheit: Datum ungültig oder bis vor von": "Absence: invalid date or end before start",
   "Offene Reinigungen anbieten": "Offer open cleanings", "Zeitfenster": "Time window",
   "Push mit Button „Übernehmen“ an alle Reinigungskräfte mit Handy (ohne Admins), sobald eine Reinigung im Zeitfenster niemandem zugewiesen ist – einmal je Reinigung, 3 Tage vorher noch einmal. Wer übernimmt, wird allen mit „Reinigung zuweisen“ gemeldet.": "Push with a \"Take over\" button to all cleaners with a phone (no admins) as soon as a cleaning in the time window is unassigned – once per cleaning, again 3 days before. Whoever takes it is reported to everyone with \"Assign cleaning\".",
   "Sperre oder Buchung eintragen": "Add block or booking", "🔒 Sperre": "🔒 Block", "🛏 Buchung": "🛏 Booking", "Neue Direktbuchung": "New direct booking",
@@ -809,6 +814,7 @@ const BETA = {
   sperre_titel: ["1.20.0b6", "Titel von Sperrzeiten aus Smoobu"],
   kalender_neu: ["1.20.0b6", "Sperre oder Direktbuchung über die Kalender-Maske anlegen"],
   reinigung_anbieten: ["1.21.0b1", "Offene Reinigungen per Push mit Button „Übernehmen“ anbieten"],
+  arbeitszeiten: ["1.21.0b2", "Arbeitszeiten und Abwesenheiten je Reinigungskraft (wirkt auf das Anbieten offener Reinigungen)"],
 };
 const beta = (id) => (BETA[id] ? `<span class="beta" title="${esc(`Beta (seit ${BETA[id][0]}): ${BETA[id][1]}`)}">BETA</span>` : "");
 // Für Dialoge mit Inline-Stilen (ohne Karten-CSS)
@@ -2591,6 +2597,79 @@ function newEntryDialog(card, pre = {}) {
     document.body.appendChild(wrap);
     draw();
     check();
+  });
+}
+
+// ---------------------------------------------------------------------------
+// v1.21.0b2 (BETA, Wunsch Betreiber 29.11.2026): Arbeitszeiten und Abwesenheiten je Reinigungskraft.
+// Wirkt auf „Offene Reinigungen anbieten“ (Push nur an verfügbare Personen). Pflege: Zuweisende für alle (Einstellungen),
+// Reinigungskräfte für sich selbst (Reinigungsboard „Meine Zeiten“). Speichert sofort (smoobu/cleaning/times/set).
+// ---------------------------------------------------------------------------
+const WEEKDAYS = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
+const timesSummary = (z) => {
+  if (!z || (!z.tage && !z.abwesend)) return t("immer verfügbar");
+  const days = Object.entries(z.tage || {}).sort(([a], [b]) => a - b).map(([d, [a, b]]) => `${t(WEEKDAYS[d])} ${a}–${b}`).join(", ");
+  const today = iso(new Date());
+  const off = (z.abwesend || []).filter((x) => x.bis >= today).length;
+  return [days || t("alle Tage"), off ? `${off} ${t(off === 1 ? "Abwesenheit" : "Abwesenheiten")}` : ""].filter(Boolean).join(" · ");
+};
+function timesDialog(store, entryId, uid, name, cur) {
+  return new Promise((resolve) => {
+    const p = PAL[DARK ? "dark" : "light"];
+    const z = { tage: { ...((cur && cur.tage) || {}) }, abwesend: [...((cur && cur.abwesend) || [])] };
+    const wrap = document.createElement("div");
+    wrap.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:10002;display:flex;align-items:center;justify-content:center;padding:12px";
+    const inp = `font:15px ${FONT_ATTR};padding:6px 8px;border-radius:10px;border:1px solid ${p.line};background:${p.surf2};color:${p.ink};box-sizing:border-box`;
+    const btn = (primary) => `font:600 14px ${FONT_ATTR};padding:8px 16px;border-radius:999px;cursor:pointer;${primary ? `border:none;background:${p.acc};color:${p.accInk}` : `border:1px solid ${p.line};background:none;color:${p.acc}`}`;
+    const draw = () => {
+      const rows = WEEKDAYS.map((d, i) => {
+        const v = z.tage[i];
+        return `<div style="display:grid;grid-template-columns:70px 1fr;gap:8px;align-items:center">
+          <label style="display:flex;gap:6px;align-items:center;font-size:14px"><input type="checkbox" data-day="${i}" ${v ? "checked" : ""}>${t(d)}</label>
+          <span style="display:flex;gap:6px;align-items:center;${v ? "" : "opacity:.35"}"><input type="time" data-from="${i}" value="${esc(v?.[0] || "09:00")}" ${v ? "" : "disabled"} style="${inp}">–
+            <input type="time" data-to="${i}" value="${esc(v?.[1] || "14:00")}" ${v ? "" : "disabled"} style="${inp}"></span></div>`;
+      }).join("");
+      const offs = z.abwesend.map((a, i) => `<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+          <input type="date" data-ov="${i}" value="${esc(a.von)}" style="${inp}">–<input type="date" data-ob="${i}" value="${esc(a.bis)}" style="${inp}">
+          <input type="text" data-og="${i}" value="${esc(a.grund || "")}" placeholder="${t("Grund (optional)")}" maxlength="40" style="${inp};width:130px">
+          <button data-odel="${i}" style="${btn(false)};padding:4px 10px">✕</button></div>`).join("");
+      wrap.innerHTML = `<div style="background:${p.surf};color:${p.ink};padding:20px 22px;border-radius:16px;width:min(500px,100%);max-height:92vh;overflow:auto;font:15px/1.45 ${FONT_ATTR};border:1px solid ${p.line};box-shadow:0 12px 40px rgba(0,0,0,.3);display:grid;gap:12px">
+        <b style="font-size:17px">🕒 ${esc(t("Arbeitszeiten"))}${name ? ` · ${esc(name)}` : ""}${betaInline("arbeitszeiten")}</b>
+        <div style="font-size:13px;color:${p.mut}">${t("Keine Tage angehakt = immer verfügbar. Offene Reinigungen werden nur angeboten, wenn genug Zeit zwischen Check-out und Check-in ins Zeitfenster fällt.")}</div>
+        <div style="display:grid;gap:6px">${rows}</div>
+        <b style="font-size:15px">${t("Abwesenheiten")}</b>${offs || `<div style="font-size:13px;color:${p.mut}">${t("Keine")}</div>`}
+        <div><button data-oadd style="${btn(false)}">＋ ${t("Abwesenheit")}</button></div>
+        <div data-x="err" style="font-size:13px;color:${p.bad}"></div>
+        <div style="display:flex;gap:8px;justify-content:flex-end"><button data-a="abbrechen" style="${btn(false)}">${t("Abbrechen")}</button>
+          <button data-a="ok" style="${btn(true)}">${t("Speichern")}</button></div></div>`;
+    };
+    const read = () => {
+      wrap.querySelectorAll("[data-day]").forEach((el) => {
+        const i = el.dataset.day;
+        if (el.checked) z.tage[i] = [wrap.querySelector(`[data-from="${i}"]`).value, wrap.querySelector(`[data-to="${i}"]`).value];
+        else delete z.tage[i];
+      });
+      z.abwesend = z.abwesend.map((a, i) => ({ von: wrap.querySelector(`[data-ov="${i}"]`)?.value || a.von, bis: wrap.querySelector(`[data-ob="${i}"]`)?.value || a.bis,
+        grund: wrap.querySelector(`[data-og="${i}"]`)?.value || "" }));
+    };
+    wrap.addEventListener("change", (e) => { if (e.target?.dataset?.day !== undefined) { read(); draw(); } });
+    wrap.addEventListener("click", async (e) => {
+      const d = e.target?.dataset || {};
+      if (e.target === wrap || d.a === "abbrechen") { wrap.remove(); resolve(null); return; }
+      if (d.oadd !== undefined) { read(); const today = iso(new Date()); z.abwesend.push({ von: today, bis: today, grund: "" }); draw(); return; }
+      if (d.odel !== undefined) { read(); z.abwesend.splice(Number(d.odel), 1); draw(); return; }
+      if (d.a !== "ok") return;
+      read();
+      const zeiten = { ...(Object.keys(z.tage).length ? { tage: z.tage } : {}), ...(z.abwesend.length ? { abwesend: z.abwesend.map((a) => ({ von: a.von, bis: a.bis, ...(a.grund ? { grund: a.grund } : {}) })) } : {}) };
+      try {
+        const r = await store.ws("smoobu/cleaning/times/set", { entry_id: entryId, ...(uid ? { benutzer_id: uid } : {}), zeiten }, { cache: false });
+        wrap.remove();
+        toast(t("Arbeitszeiten gespeichert"));
+        resolve(r.zeiten);
+      } catch (err) { wrap.querySelector('[data-x="err"]').textContent = t(err?.message || String(err)); }
+    });
+    document.body.appendChild(wrap);
+    draw();
   });
 }
 
@@ -7417,7 +7496,8 @@ class SmoobuSettingsCard extends SmoobuCard {
     const rn = d.module_reinigung !== false;
     const wages = (rn ? meta.reinigungskraefte || [] : []).map((u, i, all) => this.fld(`${t("Stundenlohn / Zeit")} · ${u.name}`,
       `<input type="number" data-wage="${esc(u.id)}" min="0" max="500" step="0.5" value="${esc(d.cleaning_wages?.[u.id] ?? "")}" placeholder="${esc(num(Number(d.cost_cleaning) || 0, 2))}"><span class="unit">€/h</span>
-       <input type="number" data-umin="${esc(u.id)}" min="1" max="600" step="5" value="${esc(d.cleaning_minutes_by_user?.[u.id] ?? "")}" placeholder="${esc(num(Number(d.cost_cleaning_minutes) || 0))}" title="${t("Reinigungszeit der Person")}" style="margin-left:8px"><span class="unit">min</span>${beta("reinigungszeit_person")}`,
+       <input type="number" data-umin="${esc(u.id)}" min="1" max="600" step="5" value="${esc(d.cleaning_minutes_by_user?.[u.id] ?? "")}" placeholder="${esc(num(Number(d.cost_cleaning_minutes) || 0))}" title="${t("Reinigungszeit der Person")}" style="margin-left:8px"><span class="unit">min</span>${beta("reinigungszeit_person")}
+       <button class="btn flat sm" data-utimes="${esc(u.id)}" style="margin-left:8px" title="${esc(t("Arbeitszeiten und Abwesenheiten"))}">🕒 ${esc(timesSummary(u.zeiten))}</button>${beta("arbeitszeiten")}`,
       i === all.length - 1 ? "Stundenlohn und Reinigungszeit je Person; leer = Standard. Gilt für Reinigungen, die die Person laut Reinigungsboard erledigt hat oder die ihr zugewiesen sind. Eine je Reinigung gebuchte Dauer hat Vorrang." : "",
       i === all.length - 1 ? "cleaning_wages" : "")).join("");
     const cost = `<div class="grp" data-neu="reinigungslohn"><div class="gh"><div class="grow"><b>${t("Reinigungskosten")}${neuBadge("opt-reinigungslohn")}</b>
@@ -7788,6 +7868,13 @@ class SmoobuSettingsCard extends SmoobuCard {
       if (inp.value === "") delete w[inp.dataset.wage]; else w[inp.dataset.wage] = Number(inp.value);
       d.cleaning_wages = w; this.refreshFoot();
     }));
+    // v1.21.0b2 (BETA): Arbeitszeiten/Abwesenheiten je Reinigungskraft – Dialog, speichert sofort (nicht über „Speichern“)
+    root.querySelectorAll("[data-utimes]").forEach((b) => b.addEventListener("click", async () => {
+      const u = (this._data.meta.reinigungskraefte || []).find((x) => x.id === b.dataset.utimes);
+      if (!u) return;
+      const z = await timesDialog(this.store, this._data.entry_id, u.id, u.name, u.zeiten);
+      if (z !== null) { u.zeiten = Object.keys(z).length ? z : null; b.textContent = `🕒 ${timesSummary(u.zeiten)}`; }
+    }));
     // v1.19.1b4: Reinigungszeit je Person (leer = Standard)
     root.querySelectorAll("[data-umin]").forEach((inp) => inp.addEventListener("input", () => {
       const m = { ...(d.cleaning_minutes_by_user || {}) };
@@ -8088,7 +8175,9 @@ class SmoobuCleaningCard extends SmoobuCard {
     }
     const noPhone = r.darf_zuweisen && users.some((u) => !u.handy)
       ? `<div class="sub" style="margin-top:10px">⚠ = ${t("kein Handy für Pushes hinterlegt (Einstellungen → Reinigung & Zugang)")}</div>` : "";
-    return `<div class="head"><h2>🧹 ${esc(t(this._config.title || "Reinigung"))}${neuBadge("neu-reinigung")}</h2>
+    // v1.21.0b2 (BETA): eigene Arbeitszeiten/Abwesenheiten pflegen (wirkt auf das Anbieten offener Reinigungen)
+    const myTimes = r.darf_uebernehmen ? `<button class="btn flat" data-mytimes title="${esc(t("Arbeitszeiten und Abwesenheiten"))}">🕒 ${t("Meine Zeiten")}</button>${beta("arbeitszeiten")}` : "";
+    return `<div class="head"><h2>🧹 ${esc(t(this._config.title || "Reinigung"))}${neuBadge("neu-reinigung")}</h2>${myTimes}
         ${mine ? `<span class="badge good">${t("Für dich")}: ${num(mine)}</span>` : ""}
         ${free ? `<span class="badge warn">${t("Nicht zugewiesen")}: ${num(free)}</span>` : ""}
         ${/* v1.20.0b4: Fokus-Benutzer (Reinigung) kommen sonst nicht ins Profil – Passwort selbst ändern (HA erzwingt das nicht) */ ""}
@@ -8101,6 +8190,14 @@ class SmoobuCleaningCard extends SmoobuCard {
   }
   bind(root) {
     root.querySelectorAll("[data-cf]").forEach((b) => b.addEventListener("click", () => this.setState({ filter: b.dataset.cf })));
+    root.querySelector("[data-mytimes]")?.addEventListener("click", async () => {
+      const entryId = this._data?.reinigungen?.[0]?.entry_id || this.store.info?.wohnungen?.[0]?.entry_id;
+      if (!entryId) return;
+      try {
+        const r = await this.store.ws("smoobu/cleaning/times/get", { entry_id: entryId }, { cache: false });
+        await timesDialog(this.store, entryId, null, "", r.zeiten?.[r.ich]);
+      } catch (e) { toast(`${t("Fehler")}: ${t(e?.message || String(e))}`); }
+    });
     root.querySelector("[data-pw]")?.addEventListener("click", () => {
       history.pushState(null, "", "/profile/security");
       window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } }));

@@ -65,6 +65,17 @@ def _shots(base: str, token: str) -> list[str]:
                                " return r && r.textContent.includes('In Smoobu gesperrt'); }", timeout=20000)
         page.wait_for_timeout(500)
         page.locator("#stage").screenshot(path=str(OUT / "reinigung_planen.png"))
+        # v1.21.0b2: „Meine Zeiten“ – Dialog Arbeitszeiten/Abwesenheiten
+        page.locator("smoobu-cleaning-card").locator("[data-mytimes]").click()
+        page.wait_for_function("() => [...document.body.children].some((e) => e.textContent.includes('Abwesenheiten'))", timeout=10000)
+        dlg = page.locator("body > div").filter(has_text="Abwesenheiten").last
+        for d in ("0", "1", "3"):
+            dlg.locator(f'[data-day="{d}"]').check()
+        dlg.locator("[data-oadd]").click()
+        dlg.locator('[data-og="0"]').fill("Urlaub")
+        page.wait_for_timeout(300)
+        dlg.locator("div").first.screenshot(path=str(OUT / "reinigung_zeiten.png"))
+        dlg.locator('[data-a="abbrechen"]').click()
         # v1.20.0b7: Einstellungen → Reinigung & Zugang → Pushes (Offene Reinigungen anbieten)
         page.evaluate("([t, c, w]) => showCard(t, c, w)", ["smoobu-settings-card", {"tab": "reinigung"}, 1100])
         page.wait_for_function("() => { const e = document.querySelector('smoobu-settings-card'); const r = e && e.shadowRoot;"
@@ -73,7 +84,7 @@ def _shots(base: str, token: str) -> list[str]:
         page.locator("smoobu-settings-card").locator('[data-neu="push-reinigung"]').screenshot(path=str(OUT / "einstellungen_reinigung_anbieten.png"))
         browser.close()
         assert not errors, errors
-    return ["reinigung_planen.png", "einstellungen_reinigung_anbieten.png"]
+    return ["reinigung_planen.png", "reinigung_zeiten.png", "einstellungen_reinigung_anbieten.png"]
 
 
 async def test_render_reinigung_planen(socket_enabled, hass: HomeAssistant, aiohttp_client, hass_access_token, hass_admin_user) -> None:

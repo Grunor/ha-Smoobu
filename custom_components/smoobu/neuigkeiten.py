@@ -117,6 +117,11 @@ NEWS: list[dict[str, Any]] = [
      "text": "Wer welche Smoobu-Seiten sehen und was ändern darf (Verwalter, Betrieb, Mitarbeiter …).",
      "text_en": "Who may see which Smoobu pages and change what (manager, operations, staff …)."},
     # --- neue Funktionen („Was ist neu“) -------------------------------------------------------------
+    {"id": "neu-arbeitszeiten", "version": "1.21.0", "art": "funktion", "recht": "reinigung",
+     "seite": "smoobu-reinigung", "sel": "[data-mytimes]",
+     "titel": "Meine Zeiten (Beta)", "titel_en": "My hours (beta)",
+     "text": "Arbeitstage mit Uhrzeit und Abwesenheiten eintragen – offene Reinigungen werden dann nur angeboten, wenn du kannst.",
+     "text_en": "Enter working days with times and absences – open cleanings are then only offered when you are available."},
     {"id": "neu-kalender-plus", "version": "1.20.0", "art": "funktion", "recht": "belegung",
      "seite": "smoobu-kalender", "sel": '[data-act="new"]',
      "titel": "Sperre oder Buchung eintragen (Beta)", "titel_en": "Add block or booking (beta)",

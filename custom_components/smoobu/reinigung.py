@@ -63,6 +63,18 @@ Offene Reinigungen anbieten (v1.20.0b7, Wunsch/Entscheidungen Betreiber 29.11.20
 - Sobald zugewiesen (Button, Board oder Zuweisung): Angebots-Push bei den anderen entfernen (gleicher Tag);
   bei Selbst-Übernahme kurzer Push an alle mit „Reinigung zuweisen“ und Handy (Option `cleaning_phones`).
 - Ruhezeit wie die übrigen Reinigungs-Pushes.
+
+Arbeitszeiten je Reinigungskraft (v1.21.0b2, Wunsch/Entscheidungen Betreiber 29.11.2026, BETA):
+- Je Person Wochentage mit Zeitfenster („tage“: {"0".."6": ["HH:MM", "HH:MM"]}, 0 = Montag) und Abwesenheiten
+  („abwesend“: [{"von", "bis"}], Datum inklusive). Ohne Eintrag = immer verfügbar (bisheriges Verhalten).
+- Verfügbar für eine Reinigung, wenn keine Abwesenheit den Reinigungstag trifft, der Wochentag eingetragen ist und
+  sich das Zeitfenster mit dem Reinigungsfenster um mindestens die Reinigungszeit der Person überschneidet.
+  Reinigungsfenster: am Abreisetag ab Check-out, sonst ab 00:00; bis zum Check-in eines Gastes, der am selben Tag
+  anreist, sonst bis 23:59 (`window_of`).
+- Wirkt (Entscheidung Betreiber) nur auf „Offene Reinigungen anbieten“: der Push geht nur an verfügbare Personen.
+- Pflege: Zuweisende für alle, jede Reinigungskraft für sich selbst (Board „Meine Zeiten“). Speicher eigener Store
+  `smoobu_reinigung_zeiten_<entry_id>` (nicht in den Optionen – sonst müsste die Integration bei jeder Änderung durch
+  eine Reinigungskraft neu laden).
 """
 
 from __future__ import annotations
@@ -189,6 +201,67 @@ def block_range(item: dict[str, Any], planned: str | None, today: date) -> tuple
     return (start, planned) if planned > start else None
 
 
+def _minutes(hhmm: str) -> int:
+    hh, mm = str(hhmm)[:5].split(":")
+    return int(hh) * 60 + int(mm)
+
+
+def window_of(item: dict[str, Any], day: str) -> tuple[int, int]:
+    """Reinigungsfenster in Minuten ab Mitternacht am Tag `day` (siehe Modul-Doku)."""
+    start = _minutes(item.get("check_out") or "11:00") if day == item["datum"] else 0
+    n = item.get("naechste")
+    end = _minutes(n["check_in"]) if n and not n.get("sperre") and n.get("datum") == day and n.get("check_in") else 24 * 60 - 1
+    return start, max(end, start)
+
+
+def available(av: dict[str, Any] | None, day: str, win: tuple[int, int], minutes: float) -> bool:
+    """Ist die Person laut Arbeitszeiten/Abwesenheiten am Tag `day` im Fenster `win` für `minutes` verfügbar?"""
+    if not av:
+        return True
+    if any(a.get("von", "") <= day <= a.get("bis", "") for a in av.get("abwesend") or []):
+        return False
+    days = av.get("tage") or {}
+    if not days:
+        return True  # nur Abwesenheiten gepflegt → an allen anderen Tagen verfügbar
+    slot = days.get(str(date.fromisoformat(day).weekday()))
+    if not slot:
+        return False
+    a, b = _minutes(slot[0]), _minutes(slot[1])
+    return min(b, win[1]) - max(a, win[0]) >= minutes
+
+
+def validate_availability(value: Any) -> dict[str, Any]:
+    """Prüfen und normalisieren; ValueError bei ungültigen Werten."""
+    if not isinstance(value, dict):
+        raise ValueError("invalid")
+    tage: dict[str, list[str]] = {}
+    for k, v in (value.get("tage") or {}).items():
+        if str(k) not in {str(i) for i in range(7)} or not isinstance(v, (list, tuple)) or len(v) != 2:
+            raise ValueError("invalid_day")
+        a, b = (str(x)[:5] for x in v)
+        try:
+            if not 0 <= _minutes(a) < _minutes(b) <= 24 * 60:
+                raise ValueError("invalid_time")
+        except (TypeError, ValueError) as err:
+            raise ValueError("invalid_time") from err
+        tage[str(k)] = [a, b]
+    off = []
+    for x in value.get("abwesend") or []:
+        try:
+            von, bis = date.fromisoformat(str(x.get("von"))[:10]), date.fromisoformat(str(x.get("bis") or x.get("von"))[:10])
+        except (TypeError, ValueError, AttributeError) as err:
+            raise ValueError("invalid_absence") from err
+        if bis < von:
+            raise ValueError("invalid_absence")
+        off.append({"von": von.isoformat(), "bis": bis.isoformat(), **({"grund": str(x["grund"])[:40]} if x.get("grund") else {})})
+    out: dict[str, Any] = {}
+    if tage:
+        out["tage"] = tage
+    if off:
+        out["abwesend"] = sorted(off, key=lambda x: x["von"])[-50:]
+    return out
+
+
 class CleaningBoard:
     """Zuweisungen und Status der Reinigungen eines Kontos (hängt am Coordinator)."""
 
@@ -196,6 +269,9 @@ class CleaningBoard:
         self.hass = hass
         self.c = coordinator
         self.store: Store = Store(hass, 1, f"{DOMAIN}_reinigung_{coordinator.config_entry.entry_id}")
+        # v1.21.0b2: Arbeitszeiten/Abwesenheiten je HA-Benutzer
+        self.times_store: Store = Store(hass, 1, f"{DOMAIN}_reinigung_zeiten_{coordinator.config_entry.entry_id}")
+        self.times: dict[str, dict[str, Any]] = {}
         self.state: dict[str, dict[str, Any]] | None = None
         self._unsubs: list[Callable[[], None]] = []
         self._lock = asyncio.Lock()  # v1.20.0: Sperren nie parallel anlegen/löschen
@@ -208,6 +284,7 @@ class CleaningBoard:
     # --- Lebenszyklus ----------------------------------------------------
     async def async_setup(self) -> None:
         await self._load()
+        self.times = dict(await self.times_store.async_load() or {})
         hh, mm = (_time(self.opts.get(CONF_CLEANING_REMIND_TIME), DEFAULT_CLEANING_REMIND_TIME).split(":") + ["0"])[:2]
         try:
             self._unsubs.append(async_track_time_change(self.hass, self._remind, hour=int(hh), minute=int(mm), second=0))
@@ -223,6 +300,42 @@ class CleaningBoard:
             self.hass.async_create_task(self.async_reconcile(), "smoobu_reinigung_sperren")
         if self.state is not None and self.opts.get(CONF_CLEANING_OFFER) and not self._offering:
             self.hass.async_create_task(self.async_offers(), "smoobu_reinigung_angebote")
+
+    # --- Arbeitszeiten (v1.21.0b2) -------------------------------------------
+    def availability(self, user: Any) -> dict[str, Any]:
+        """Eigene Zeiten bzw. (Recht „reinigung_zuweisen“) alle."""
+        if "reinigung_zuweisen" in rechte.rights_of(user, self.opts):
+            return dict(self.times)
+        uid = getattr(user, "id", None)
+        return {uid: self.times[uid]} if uid in self.times else {}
+
+    async def async_set_availability(self, user: Any, target: str | None, value: Any) -> dict[str, Any]:
+        rights = rechte.rights_of(user, self.opts)
+        me = getattr(user, "id", None)
+        target = target or me
+        if target != me and "reinigung_zuweisen" not in rights:
+            raise CleaningError("unauthorized")
+        if target == me and not ({"reinigung", "reinigung_zuweisen"} & rights):
+            raise CleaningError("unauthorized")
+        tu = await self.hass.auth.async_get_user(target) if target else None
+        if tu is None or not rechte.allowed(tu, self.opts, "reinigung"):
+            raise CleaningError("invalid_user")
+        try:
+            clean = validate_availability(value)
+        except ValueError as err:
+            raise CleaningError(str(err)) from err
+        if clean:
+            self.times[target] = clean
+        else:
+            self.times.pop(target, None)
+        await self.times_store.async_save(self.times)
+        self.c.async_update_listeners()
+        return clean
+
+    def _free_for(self, uid: str, item: dict[str, Any], day: str) -> bool:
+        std = float(self.opts.get("cost_cleaning_minutes", 60) or 60)
+        mins = minutes_of(minutes_by_user(self.opts), uid, std)
+        return available(self.times.get(uid), day, window_of(item, day), mins)
 
     # --- Offene Reinigungen anbieten (v1.20.0b7) ------------------------------
     async def _offer_recipients(self) -> dict[str, str]:
@@ -263,8 +376,12 @@ class CleaningBoard:
                 cur = {**cur, "angeboten": cur.get("angeboten") or today.isoformat()}
                 if why == "erinnerung_angebot" or remind:
                     cur["angebot_erinnert"] = today.isoformat()
+                # v1.21.0b2: nur an Reinigungskräfte, die laut Arbeitszeiten/Abwesenheiten können
+                phones = [svc for uid, svc in recipients.items() if self._free_for(uid, item, day)]
+                if not phones:
+                    continue  # niemand verfügbar → nicht als angeboten merken (kommt später ggf. jemand dazu)
                 state[item["key"]] = cur
-                await self._push_offer(list(recipients.values()), {**item, "tag": day}, why)
+                await self._push_offer(phones, {**item, "tag": day}, why)
                 sent += 1
             if sent:
                 await self.store.async_save(state)
@@ -439,7 +556,8 @@ class CleaningBoard:
         """HA-Benutzer, denen Reinigungen zugewiesen werden können (Recht „reinigung“, inkl. Admins)."""
         opts = self.opts
         return [{"id": u.id, "name": u.name or u.id, "admin": u.is_admin,
-                 "handy": (opts.get(CONF_CLEANING_PHONES) or {}).get(u.id)}
+                 "handy": (opts.get(CONF_CLEANING_PHONES) or {}).get(u.id),
+                 "zeiten": self.times.get(u.id)}  # v1.21.0b2: Arbeitszeiten/Abwesenheiten (für die Einstellungen)
                 for u in await self.hass.auth.async_get_users()
                 if u.is_active and not u.system_generated and rechte.allowed(u, opts, "reinigung")]
 

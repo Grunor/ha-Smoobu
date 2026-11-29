@@ -460,3 +460,60 @@ async def test_reinigung_anbieten(hass, setup, hass_read_only_user, hass_admin_u
     hass.bus.async_fire("mobile_app_notification_action", {"action": action}, context=Context(user_id=other.id))
     await hass.async_block_till_done()
     assert board.state[key]["zugewiesen"] == hass_read_only_user.id and p2[-1].data["title"] == "🧹 Schon vergeben"
+
+
+def test_arbeitszeiten_logik():
+    """v1.21.0b2: Verfügbarkeit nach Wochentag/Zeitfenster und Abwesenheit; Fenster Check-out bis Check-in."""
+    from custom_components.smoobu.reinigung import available, validate_availability, window_of
+
+    item = {"datum": "2026-11-16", "check_out": "10:00", "naechste": {"datum": "2026-11-16", "check_in": "15:00", "sperre": False}}
+    assert window_of(item, "2026-11-16") == (600, 900)
+    assert window_of(item, "2026-11-17") == (0, 1439)  # später geplant: ganzer Tag
+    av = validate_availability({"tage": {"0": ["09:00", "11:00"], "1": ["08:00", "12:00"]},
+                                "abwesend": [{"von": "2026-11-23", "bis": "2026-11-29", "grund": "Urlaub"}]})
+    assert available(None, "2026-11-16", (600, 900), 60)  # ohne Eintrag immer
+    assert available(av, "2026-11-16", (600, 900), 60)  # Mo 10–11 = 60 min
+    assert not available(av, "2026-11-16", (600, 900), 90)
+    assert not available(av, "2026-11-18", (0, 1439), 60)  # Mittwoch nicht eingetragen
+    assert not available(av, "2026-11-24", (0, 1439), 60)  # Urlaub
+    assert available({"abwesend": av["abwesend"]}, "2026-11-18", (0, 1439), 60)  # nur Abwesenheit gepflegt
+    for bad in ({"tage": {"7": ["09:00", "10:00"]}}, {"tage": {"0": ["11:00", "10:00"]}}, {"abwesend": [{"von": "2026-12-02", "bis": "2026-12-01"}]}):
+        try:
+            validate_availability(bad)
+            raise AssertionError(bad)
+        except ValueError:
+            pass
+
+
+async def test_arbeitszeiten_angebot(hass, setup, hass_ws_client, hass_read_only_user, hass_read_only_access_token):  # noqa: F811
+    """Angebot nur an verfügbare Reinigungskräfte; eigene Zeiten pflegen, fremde nur mit „Reinigung zuweisen“."""
+    p1 = async_mock_service(hass, "notify", "mobile_app_putz")
+    p2 = async_mock_service(hass, "notify", "mobile_app_putz2")
+    other = await hass.auth.async_create_user("Putz 2")
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    hass.config_entries.async_update_entry(entry, options={
+        **entry.options, "user_roles": {hass_read_only_user.id: "reinigung", other.id: "reinigung"},
+        "cleaning_phones": {hass_read_only_user.id: "notify.mobile_app_putz", other.id: "notify.mobile_app_putz2"}})
+    await hass.async_block_till_done()
+    eid = entry.entry_id
+    cleaner = await hass_ws_client(hass, hass_read_only_access_token)
+    admin = await hass_ws_client(hass)
+    # Putz 1 trägt sich nur dienstags ein (16.11. = Montag, 21.11. = Samstag) → bekommt kein Angebot
+    r = await _call(cleaner, 1, type="smoobu/cleaning/times/set", entry_id=eid, zeiten={"tage": {"1": ["08:00", "12:00"]}})
+    assert r["success"], r
+    assert (await _call(cleaner, 2, type="smoobu/cleaning/times/set", entry_id=eid, benutzer_id=other.id,
+                        zeiten={}))["error"]["code"] == "unauthorized"
+    assert (await _call(cleaner, 3, type="smoobu/cleaning/times/set", entry_id=eid,
+                        zeiten={"tage": {"1": ["12:00", "08:00"]}}))["error"]["code"] == "invalid_time"
+    # Admin trägt bei Putz 2 Urlaub über den 21.11. ein
+    assert (await _call(admin, 4, type="smoobu/cleaning/times/set", entry_id=eid, benutzer_id=other.id,
+                        zeiten={"abwesend": [{"von": "2026-11-20", "bis": "2026-11-22"}]}))["success"]
+    zeiten = (await _call(admin, 5, type="smoobu/cleaning/times/get", entry_id=eid))["result"]["zeiten"]
+    assert set(zeiten) == {hass_read_only_user.id, other.id}
+    assert set((await _call(cleaner, 6, type="smoobu/cleaning/times/get", entry_id=eid))["result"]["zeiten"]) == {hass_read_only_user.id}
+    # Jetzt anbieten einschalten (lädt neu, Zeiten kommen aus dem eigenen Speicher)
+    hass.config_entries.async_update_entry(entry, options={**entry.options, "cleaning_offer": True})
+    await hass.async_block_till_done()
+    await entry.runtime_data.cleaning.async_offers()
+    await hass.async_block_till_done()
+    assert p1 == [] and [c.data["data"]["tag"] for c in p2] == ["smoobu_reinigung_angebot_1:2026-11-16"]

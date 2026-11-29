@@ -196,6 +196,8 @@ def async_register(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_cleaning_get)
     websocket_api.async_register_command(hass, ws_cleaning_set)
     websocket_api.async_register_command(hass, ws_cleaning_bulk)
+    websocket_api.async_register_command(hass, ws_cleaning_times_get)
+    websocket_api.async_register_command(hass, ws_cleaning_times_set)
     websocket_api.async_register_command(hass, ws_cleaning_stats)
     websocket_api.async_register_command(hass, ws_energy_vacancy)
     websocket_api.async_register_command(hass, ws_focus)
@@ -1371,6 +1373,47 @@ async def ws_cleaning_bulk(hass: HomeAssistant, connection: websocket_api.Active
         connection.send_error(msg["id"], "unauthorized" if err.code == "unauthorized" else err.code, err.code)
         return
     connection.send_result(msg["id"], res)
+
+
+# v1.21.0b2 (BETA): Arbeitszeiten und Abwesenheiten je Reinigungskraft – eigene für alle mit Recht „reinigung“,
+# alle für „reinigung_zuweisen“ (Logik und Prüfung in reinigung.py)
+CLEANING_TIME_MESSAGES = {"invalid_time": "Uhrzeit ungültig (von vor bis, HH:MM)", "invalid_day": "Wochentag ungültig",
+                          "invalid_absence": "Abwesenheit: Datum ungültig oder bis vor von", "invalid": "Ungültige Angaben",
+                          "invalid_user": "Person hat kein Recht „Reinigung übernehmen“"}
+
+
+@websocket_api.websocket_command({vol.Required("type"): "smoobu/cleaning/times/get", vol.Required("entry_id"): str})
+@websocket_api.async_response
+async def ws_cleaning_times_get(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    try:
+        c = next(cc for cc, _ in _targets(hass, {"entry_id": msg["entry_id"], "apartment_id": ALL}))
+    except (vol.Invalid, StopIteration):
+        connection.send_error(msg["id"], "not_found", "Konto nicht gefunden")
+        return
+    if not _cleaning_guard(connection, msg, [c], "reinigung", "reinigung_zuweisen"):
+        return
+    connection.send_result(msg["id"], {"zeiten": c.cleaning.availability(connection.user), "ich": connection.user.id if connection.user else None})
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): "smoobu/cleaning/times/set", vol.Required("entry_id"): str,
+     vol.Optional("benutzer_id"): vol.Any(None, vol.All(str, vol.Length(max=64))), vol.Required("zeiten"): dict}
+)
+@websocket_api.async_response
+async def ws_cleaning_times_set(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    try:
+        c = next(cc for cc, _ in _targets(hass, {"entry_id": msg["entry_id"], "apartment_id": ALL}))
+    except (vol.Invalid, StopIteration):
+        connection.send_error(msg["id"], "not_found", "Konto nicht gefunden")
+        return
+    if not _cleaning_guard(connection, msg, [c], "reinigung", "reinigung_zuweisen"):
+        return
+    try:
+        res = await c.cleaning.async_set_availability(connection.user, msg.get("benutzer_id"), msg["zeiten"])
+    except CleaningError as err:
+        connection.send_error(msg["id"], err.code, CLEANING_TIME_MESSAGES.get(err.code, err.code))
+        return
+    connection.send_result(msg["id"], {"zeiten": res})
 
 
 @websocket_api.websocket_command(
