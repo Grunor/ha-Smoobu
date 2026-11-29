@@ -2,6 +2,8 @@
 
 # Smoobu für Home Assistant / Smoobu for Home Assistant
 
+> 🎭 **Beispieldaten / sample data:** Alle Namen, Buchungen, Beträge und Nachrichten in Bildern, Beispielen und Tests sind frei erfunden; Ähnlichkeiten mit echten Personen oder Unterkünften sind zufällig. / All names, bookings, amounts and messages in images, examples and tests are made up; any resemblance to real people or properties is coincidental.
+
 > 🗺️ **Roadmap:** geplante Funktionen im [Roadmap-Board](https://github.com/users/Grunor/projects/1) und in [ROADMAP.md](ROADMAP.md) / planned features on the [roadmap board](https://github.com/users/Grunor/projects/1) and in [ROADMAP.md](ROADMAP.md)
 
 [![Release](https://img.shields.io/github/v/release/Grunor/ha-Smoobu)](https://github.com/Grunor/ha-Smoobu/releases)
@@ -94,7 +96,7 @@ Diese Integration übernimmt die Signatur und stellt alle Daten nativ in Home As
 
 ### Screenshots
 
-Alle Bilder zeigen eine **erfundene Demo-Ferienwohnung**. Die Bilder stammen aus der echten Integration (Stand 1.20.0), aber mit Demodaten (`tools/screenshots/`). Echte Gäste- oder Umsatzdaten kommen darin nicht vor.
+Alle Bilder zeigen eine **erfundene Demo-Ferienwohnung**. Die Bilder stammen aus der echten Integration (Stand 1.20.0), aber mit Demodaten (`tools/screenshots/`). Echte Gäste- oder Umsatzdaten kommen darin nicht vor: **Alle Namen, Buchungen, Beträge und Nachrichten sind frei erfunden**, Ähnlichkeiten mit echten Personen oder Unterkünften sind zufällig.
 
 **Übersicht, hell und dunkel:** Status heute in einem Satz, aktueller und nächster Gast, Belegung der nächsten 6 Wochen mit Preisen, Kennzahlen mit 12-Monats-Verlauf, nächste Anreisen, freie Zeiträume und das Aufgaben-Board „Wartet auf dich“ mit Reitern und Zählern (Antworten, Zahlungen als erhalten markieren, Preise übernehmen, Lücken anpassen, Einrichtung)
 ![Übersicht hell](https://raw.githubusercontent.com/Grunor/ha-Smoobu/main/docs/screenshots/seite_uebersicht_hell.png)
@@ -881,7 +883,7 @@ This integration handles the signing and exposes all data natively in Home Assis
 
 ### Screenshots
 
-All images show a **fictional demo apartment**. They come from the real integration (version 1.20.0), but with demo data (`tools/screenshots/`). No real guest or revenue data appears in them. The screenshots show the German interface; the cards follow the Home Assistant language.
+All images show a **fictional demo apartment**. They come from the real integration (version 1.20.0), but with demo data (`tools/screenshots/`). No real guest or revenue data appears in them: **all names, bookings, amounts and messages are made up**, any resemblance to real people or properties is coincidental. The screenshots show the German interface; the cards follow the Home Assistant language.
 
 **Overview, light and dark:** today's status in one sentence, current and next guest, occupancy of the next 6 weeks with prices, KPIs with 12-month trend, upcoming arrivals, free periods and the task board "Waiting for you" with tabs and counters (reply, mark payments as received, apply prices, adjust gaps, setup)
 ![Overview light](https://raw.githubusercontent.com/Grunor/ha-Smoobu/main/docs/screenshots/seite_uebersicht_hell.png)
