@@ -22,7 +22,7 @@
  * der Ausgabe maskiert (esc), damit kein fremdes HTML ausgeführt wird.
  */
 
-const SMOOBU_CARDS_VERSION = "1.20.0";
+const SMOOBU_CARDS_VERSION = "1.20.1";
 
 // ---------------------------------------------------------------------------
 // Texte (Deutsch; Englisch für HA-Oberflächen in anderer Sprache)
@@ -93,7 +93,7 @@ const EN = {
   "Aufgaben-Board „Wartet auf dich“": "Task board \"Waiting for you\"", "Anpassen …": "Adjust …", "übernehmen": "apply", "Direktkanal": "direct channel", "keine Buchungen": "no bookings",
   "Provision von Smoobu (24 Monate)": "Commission from Smoobu (24 months)", "Weitere Kanäle mit Buchungen": "Other channels with bookings", "auf die freien Nächte": "on the free nights", "Lücke": "Gap", "Kanalpreise bei": "Channel prices at",
   "Kosten & Preise": "Costs & prices", "Bewertung & Empfehlung": "Assessment & recommendation", "Basispreis heute": "Base price today",
-  "Basispreis": "Base price", "netto je Nacht": "net per night", "Schwach": "Weak", "Normal": "Normal", "Stark": "Strong",
+  "Basispreis": "Base price", "Erlös je Nacht (Kanal)": "revenue after commission per night", "Schwach": "Weak", "Normal": "Normal", "Stark": "Strong",
   "Zu wenig Daten": "Not enough data", "↓ Preis senken": "↓ Lower price", "↑ Preis erhöhen": "↑ Raise price", "→ Preis halten": "→ Keep price",
   "auf": "to", "Untergrenze": "Floor", "teuerster Kanal": "most expensive channel", "Untergrenze je Kanal": "Floor per channel",
   "Variable Kosten je Nacht": "Variable costs per night", "Heizung": "Heating", "Warmwasser": "Hot water", "Strom": "Electricity",
@@ -255,7 +255,7 @@ const EN = {
   "Vorschlag übernommen – mit „Speichern“ übernehmen": "Suggestion applied – confirm with \"Save\"",
   // v1.18.0: Modul Deckungsbeitrag
   "Deckungsbeitrag": "Contribution margin", "DB je belegter Nacht": "CM per occupied night", "Variable Kosten": "Variable costs", "variable Kosten": "variable costs",
-  "Belegte Nächte": "Occupied nights", "Preis je Nacht (netto)": "Price per night (net)", "Weniger Nächte": "Fewer nights",
+  "Belegte Nächte": "Occupied nights", "Preis je Nacht (Erlös)": "Price per night (after commission)", "Weniger Nächte": "Fewer nights",
   "Mehr Nächte": "More nights", "Kosten je Nacht": "Costs per night", "jetzt": "now", "Saisonmix, Preise": "season mix, prices",
   "Höhere Preise je Nacht": "Higher prices per night", "Niedrigere Preise je Nacht": "Lower prices per night", "Ausl.": "Occ.", "die geringere Auslastung kostete": "the lower occupancy cost",
   "die höhere Auslastung brachte": "the higher occupancy brought", "sparte aber": "but saved", "verursachte aber": "but caused",
@@ -279,7 +279,7 @@ const EN = {
   "Gästesprachen": "Guest languages", "Buchungen nach Sprache des Gastes": "Bookings by guest language",
   "Personen je Buchung nach Saison": "Guests per booking by season", "Familien im Sommer, Paare im Winter?": "Families in summer, couples in winter?",
   "Deckungsbeitrag je Monat": "Contribution margin per month", "Erlös minus variable Kosten je Monat": "Revenue after commission minus variable costs per month",
-  "Buchungswert": "Booking value", "Ø Buchungswert brutto als große Zahl": "Ø gross booking value as a big number",
+  "Buchungswert": "Booking value", "Ø Buchungswert (Umsatz) als große Zahl": "Ø booking value (revenue) as a big number",
   // v1.18.0: frühere Aufenthalte des Gastes
   "Stammgast": "Returning guest", "Schon": "Already", "bei uns": "with us", "zuletzt": "last", "Nein – erster Aufenthalt": "No – first stay",
   // v1.18.0: Abweichungs-Indikatoren in der Saison-Matrix
@@ -293,8 +293,7 @@ const EN = {
   "Die Rostige Klobürste": "The Rusty Toilet Brush",
   "Gäste, die man gern wieder sieht": "Guests you'd love to see again",
   "Wanderpokal für besonderen Einsatz": "Challenge trophy for special effort",
-  "netto/Nacht": "net/night",
-  "je Nacht": "per night",
+    "je Nacht": "per night",
   "Abzug": "deducted",
   "Ruhe": "Calm",
   "Pünktlichkeit": "Punctuality",
@@ -551,7 +550,7 @@ const EN = {
   "Titel": "Title", "Tooltip: Anteil am Aufenthaltsmonat": "Tooltip: share of the month of stay",
   "Tresorcode": "Key safe code", "Türcodes": "Door codes",
   "Uhrzeit als HH:MM": "Time as HH:MM", "Umbuchung": "Rebooking",
-  "Umsatz brutto": "Gross revenue", "Umsatz brutto der Nächte im Jahr nach Buchungsdatum, gleicher Tag wie in den Vorjahren": "Gross revenue of the nights in the year by booking date, same day as in previous years",
+  "Umsatz brutto": "Gross revenue", "Umsatz der Nächte im Jahr nach Buchungsdatum, gleicher Tag wie in den Vorjahren": "Revenue of the nights in the year by booking date, same day as in previous years",
   "Umsatz, Kosten und Kennzahlen je Kanal, frei filterbar mit Vergleich": "Revenue, costs and KPIs per channel, freely filterable with comparison", "Unbekannte Rolle": "Unknown role",
   "Unbekannter Schloss-Typ": "Unknown lock type", "Unbekanntes Feld": "Unknown field",
   "Unbekanntes Recht": "Unknown permission", "Ungespeicherte Änderungen verwerfen?": "Discard unsaved changes?",
@@ -680,7 +679,7 @@ const PRICE_DE = { basePrice: ["Base price", "Grundpreis"], cleaningFee: ["Clean
 const priceName = (p) => { const m = PRICE_DE[p.typ]; return LANG === "de" && m && (!p.name || p.name === m[0]) ? m[1] : p.name || p.typ || ""; };
 // v1.17.1: Abkürzungen kurz erklärt – als Legendenzeile unter Kennzahlen/Diagrammen (gloss([...]))
 const GLOSSARY = {
-  ADR: "Ø Preis je belegter Nacht (brutto)",
+  ADR: "Ø Umsatz je belegter Nacht",
   RevPAR: "Umsatz je verfügbarer Nacht = ADR × Auslastung",
   "Erlös-RevPAR": "RevPAR after commission",
   DB: "Deckungsbeitrag = Erlös − variable Kosten (Reinigung, Wäsche, Heizung, Warmwasser, Wasser, Strom)",
@@ -697,7 +696,7 @@ const GLOSSARY = {
   KW: "Kalenderwoche",
 };
 const GLOSSARY_EN = {
-  ADR: "average price per occupied night (gross)", RevPAR: "revenue per available night = ADR × occupancy",
+  ADR: "average revenue per occupied night", RevPAR: "revenue per available night = ADR × occupancy",
   "Erlös-RevPAR": "RevPAR after commission", PP: "percentage points – change of a rate",
   n: "number of bookings the value is based on", "Vgl.": "comparison period", "Ø": "average", N: "nights",
   "Δ": "change vs. comparison", Pace: "booking pace: bookings on hand the same day before the stay",
@@ -1877,7 +1876,7 @@ class SmoobuOverviewCard extends SmoobuCard {
     const year = today.slice(0, 4);
     const k = (l, v, dlt, s, sp, cmp) => `<div class="kpi"><div class="kl">${l}</div><div class="kv">${v}${dlt}</div><div class="ks">${s}</div>${sparkline(sp, cmp)}</div>`;
     return `<section class="kpis">
-      ${k(`${monthName(today)} ${t("brutto")}`, money(month.brutto, cur), delta(month.veraenderung_prozent?.brutto),
+      ${k(`${t("Umsatz")} ${monthName(today)}`, money(month.brutto, cur), delta(month.veraenderung_prozent?.brutto),
         `${t("ggü. Buchungsstand")} ${fdate(month.stichtag_vergleich, { day: "2-digit", month: "2-digit", year: "numeric" })}`, now.brutto, prev.brutto)}
       ${k(`${t("Auslastung")} ${monthName(today)}`, pct(month.auslastung_prozent, 0), delta(month.veraenderung_punkte?.auslastung_prozent, "pp"),
         `${num(month.naechte)} von ${num((month.tage || 30) * units)} ${t("Nächten")}`, now.occ, prev.occ)}
@@ -3163,7 +3162,7 @@ class SmoobuAnalyticsCard extends SmoobuCard {
       if (direct && pb) out.push(`Direktbuchungen sparten rund <b>${money((direct * pk) / pb, cur)}</b> Portalkosten (Ø ${pct((pk / pb) * 100)}).`);
     }
     const best = chans.filter(([, v]) => v.netto_pro_nacht).sort((a, b) => b[1].netto_pro_nacht - a[1].netto_pro_nacht);
-    if (best.length > 1) out.push(`Bester Erlös je Nacht: <b>${esc(chn(best[0][0]))}</b> ${money(best[0][1].netto_pro_nacht, cur)} netto, schwächster: ${esc(chn(best.at(-1)[0]))} ${money(best.at(-1)[1].netto_pro_nacht, cur)}.`);
+    if (best.length > 1) out.push(`Bester Erlös je Nacht: <b>${esc(chn(best[0][0]))}</b> ${money(best[0][1].netto_pro_nacht, cur)}, schwächster: ${esc(chn(best.at(-1)[0]))} ${money(best.at(-1)[1].netto_pro_nacht, cur)}.`);
     const storno = chans.filter(([, v]) => v.stornos > 0 && v.buchungen + v.stornos >= 3).sort((a, b) => b[1].stornoquote_prozent - a[1].stornoquote_prozent);
     if (storno.length) out.push(`Höchste Stornoquote: <b>${esc(chn(storno[0][0]))}</b> ${pct(storno[0][1].stornoquote_prozent)} (${storno[0][1].stornos} von ${storno[0][1].stornos + storno[0][1].buchungen}, ${money(storno[0][1].storno_volumen, cur)}).`);
     const lead = chans.filter(([, v]) => v.vorlauf_schnitt !== null && v.buchungen >= 2).sort((a, b) => a[1].vorlauf_schnitt - b[1].vorlauf_schnitt);
@@ -3172,7 +3171,8 @@ class SmoobuAnalyticsCard extends SmoobuCard {
       const ch = r.veraenderung_prozent.brutto;
       out.push(`Umsatz ${ch >= 0 ? "über" : "unter"} dem Vergleichszeitraum: ${delta(ch)} (${money(r.brutto - r.vergleich.brutto, cur)}).`);
     }
-    if (r.prognose) out.push(`Prognose ${new Date().getFullYear()}: <b>${money(r.prognose.prognose, cur)}</b> brutto (gebucht ${money(r.prognose.gebucht, cur)} + ${t("Nachbuchung wie Vorjahr")} ${money(r.prognose.nachbuchung_vorjahr, cur)}).`);
+    // v1.20.1: Begriffe wie überall seit 1.20.0 – „Umsatz“ statt „brutto“, Erlös ohne Zusatz „netto“
+    if (r.prognose) out.push(`Prognose ${new Date().getFullYear()}: <b>${money(r.prognose.prognose, cur)}</b> Umsatz (gebucht ${money(r.prognose.gebucht, cur)} + ${t("Nachbuchung wie Vorjahr")} ${money(r.prognose.nachbuchung_vorjahr, cur)}).`);
     return out;
   }
   // v1.17.0: Mehrjahres-/Mehrperiodenvergleich als Tabelle (aktueller Zeitraum + alle Vergleiche).
@@ -4361,9 +4361,9 @@ const STATS_MODE_KEY = "smoobu-statistik-modus";
 // Kennzahlenleiste: id = Kennzahl aus stats.MEASURES; pp = Veränderung in Prozentpunkten;
 // invert = höher ist schlecht
 const STATS_KPIS = [
-  { id: "umsatz", label: "Umsatz", hint: "Umsatz brutto, anteilig nach Nächten" },
+  { id: "umsatz", label: "Umsatz", hint: "Umsatz, anteilig nach Nächten" },
   { id: "auslastung", label: "Auslastung", pp: true, hint: "Belegte Nächte ÷ verfügbare Nächte (gesperrte Nächte zählen nicht als verfügbar)" },
-  { id: "adr", label: "ADR", hint: "Ø Preis je belegter Nacht (brutto)" },
+  { id: "adr", label: "ADR", hint: "Ø Umsatz je belegter Nacht" },
   { id: "revpar", label: "RevPAR", hint: "Umsatz je verfügbarer Nacht = ADR × Auslastung" },
   { id: "netto_revpar", label: "Erlös-RevPAR", hint: "Erlös (nach Provision und Gebühren) je verfügbarer Nacht" },
   { id: "vorlauf", label: "Vorlauf", hint: "Median der Tage zwischen Buchung und Anreise (Anreisen im Zeitraum)" },
@@ -4738,7 +4738,7 @@ const STATS_MODULES = {
         const ePreis = N1 * (p1 - p0), eUms = (N1 - N0) * p0, eKost = -(N1 - N0) * c0, eMenge = eUms + eKost, eKn = -N1 * (c1 - c0);
         const steps = [
           { l: `${t("DB")} ${cmpName}`, tot: DB0 },
-          { l: t("Preis je Nacht (netto)"), d: ePreis, s: `${m2(p0)} → ${m2(p1)} ${t("je Nacht")} × ${num(N1)} ${t("Nächte")}` },
+          { l: t("Preis je Nacht (Erlös)"), d: ePreis, s: `${m2(p0)} → ${m2(p1)} ${t("je Nacht")} × ${num(N1)} ${t("Nächte")}` },
           { l: N1 < N0 ? t("Weniger Nächte") : t("Mehr Nächte"), d: eMenge,
             s: `${num(N1 - N0)} ${t("Nächte")}: ${t("Umsatz")} ${eUms >= 0 ? "+" : "−"}${m0(Math.abs(eUms))}, ${t("variable Kosten")} ${eKost >= 0 ? "+" : "−"}${m0(Math.abs(eKost))}` },
           { l: t("Kosten je Nacht"), d: eKn, s: `${m2(c0)} → ${m2(c1)} ${t("je Nacht")} (${t("Saisonmix, Preise")})` },
@@ -4800,7 +4800,7 @@ const STATS_MODULES = {
           ${(w.kanaele || []).map((k) => `<div data-tip="${esc(`${k.kanal}: ${t("Aufschlag")} ${num(k.aufschlag)} %${k.genius ? ` · Genius` : ""} · ${t("Kostenquote")} ${pct(k.kostenquote, 1)} (${t(k.kostenquote_quelle)})
 ${t("Erlös je € Basispreis")}: ${num(k.netto_je_euro, 2)}`)}">
             <div class="kl"><span class="dot" style="background:${chColor(k.kanal)}"></span> ${esc(chn(k.kanal))}</div><div class="kv sm">${money(k.netto_je_nacht, cur)}</div>
-            <div class="ks">${t("netto je Nacht")}${k.aufschlag ? ` · +${num(k.aufschlag)} %` : ""}${k.genius ? " · Genius" : ""}</div></div>`).join("")}</div>`;
+            <div class="ks">${t("Erlös je Nacht (Kanal)")}${k.aufschlag ? ` · +${num(k.aufschlag)} %` : ""}${k.genius ? " · Genius" : ""}</div></div>`).join("")}</div>`;
         const months = (w.monate || []).map((mo) => {
           const [rc, rl] = RATING[mo.bewertung] || ["", mo.bewertung];
           const e = mo.empfehlung || {};
@@ -4958,7 +4958,7 @@ ${t("Erlös je € Basispreis")}: ${num(k.netto_je_euro, 2)}`)}">
       for (const p of pts.sort((a, b) => b.n - a.n)) {
         const r = 6 + 16 * Math.sqrt(p.n / nmax);
         svg += `<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="${r}" fill="${chColor(p.k)}" fill-opacity="${p.n < 5 ? 0.25 : 0.55}" stroke="${chColor(p.k)}" stroke-width="1.5"
-          data-tip="${esc(`${p.k}: ${money(p.y, cur)} ${t("netto je Nacht")} · ${pct(p.x, 0)} ${t("der Nächte")} · n = ${p.n}`)}"/>`;
+          data-tip="${esc(`${p.k}: ${money(p.y, cur)} ${t("Erlös je Nacht (Kanal)")} · ${pct(p.x, 0)} ${t("der Nächte")} · n = ${p.n}`)}"/>`;
         const w = p.k.length * 6.2;
         let lx = X(p.x) + r + 4;
         if (lx + w > W - 2) lx = X(p.x) - r - 4 - w;
@@ -5186,8 +5186,8 @@ ${t("Erlös je € Basispreis")}: ${num(k.netto_je_euro, 2)}`)}">
       const nights = (n) => `${num(n)} ${n === 1 ? t("Nacht") : t("Nächte")}`;
       // Rohwert je Kriterium (für Tooltip) – null = fehlt (zählt neutral 50)
       const raw = {
-        preis: (g) => `${money(g.netto_pro_nacht, cur)} ${t("netto/Nacht")}`,
-        billig: (g) => `${money(g.netto_pro_nacht, cur)} ${t("netto/Nacht")}`,
+        preis: (g) => `${money(g.netto_pro_nacht, cur)} ${t("Erlös/Nacht")}`,
+        billig: (g) => `${money(g.netto_pro_nacht, cur)} ${t("Erlös/Nacht")}`,
         ruhe: (g) => (g.anliegen === null ? null : `${num(g.anliegen)} ${t("Anliegen")}`),
         gespraechig: (g) => (g.nachrichten === null ? null : `${num(g.nachrichten)} ${t("Nachrichten")} (${num(g.nachrichten_je_nacht, 1)} ${t("je Nacht")})`),
         puenktlich: (g) => (g.extra_stunden === null ? null : `+${hrs(g.extra_stunden)}`),
@@ -5393,7 +5393,7 @@ const MODULE_PRESETS = [
   { title: "Deckungsbeitrag je Monat", measure: "db", dimension: "monat", split: "", view: "balken",
     tip: "Erlös minus variable Kosten je Monat" },
   { title: "Buchungswert", measure: "buchungswert", dimension: "monat", split: "", view: "kennzahl",
-    tip: "Ø Buchungswert brutto als große Zahl" },
+    tip: "Ø Buchungswert (Umsatz) als große Zahl" },
 ];
 // Pfade der Ansichten des Dashboards, in dem `node` steckt (über hui-root/hui-view); null = unbekannt.
 // v1.19.0 (Korrektur 21.11.2026): auch für Sprung-Buttons genutzt, damit ein fehlender Reiter nicht auf die Startansicht umleitet.
@@ -5978,7 +5978,7 @@ class SmoobuStatsCard extends SmoobuCard {
     }
     const older = years.slice(2);
     return `<div class="panel"><div class="ph"><h2>${t("Buchungstempo")} ${esc(target)}</h2>
-        <span class="sub">${t("Umsatz brutto der Nächte im Jahr nach Buchungsdatum, gleicher Tag wie in den Vorjahren")}</span>
+        <span class="sub">${t("Umsatz der Nächte im Jahr nach Buchungsdatum, gleicher Tag wie in den Vorjahren")}</span>
         ${this.paceYearSel(d)}</div>
       <svg class="ch" viewBox="0 0 ${W} ${H}" role="img" aria-label="${t("Buchungstempo")}">${svg}</svg>
       <div class="legend"><span><i class="ln solid" style="color:var(--sm-accent)"></i><b>${esc(target)}</b></span>

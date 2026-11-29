@@ -6,7 +6,7 @@ Was zählt als variable Kosten?
 - Nur Kosten, die durch einen Aufenthalt bzw. eine belegte Nacht ZUSÄTZLICH entstehen:
   je Aufenthalt Reinigung + Wäsche, je Nacht Heizung, Warmwasser, Wasser, Strom.
 - Fixkosten (Grundsteuer, Versicherungen, Internet, Streaming …) bleiben draußen – sie
-  ändern sich durch eine Buchung nicht. Deckungsbeitrag = Netto − variable Kosten.
+  ändern sich durch eine Buchung nicht. Deckungsbeitrag = Erlös − variable Kosten.
 
 Heizung und Warmwasser (Jahreskosten aus der Nebenkostenabrechnung):
 - Verteilung auf die Monate nach der Gradtagszahlen-Tabelle (Promille je Monat, wie sie

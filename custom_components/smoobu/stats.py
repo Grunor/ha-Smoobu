@@ -46,7 +46,7 @@ MEASURES: dict[str, tuple[str, str, str]] = {
     "netto_revpar": ("nacht", "Erlös-RevPAR (Erlös je verfügbarer Nacht)", "€"),
     "kostenquote": ("nacht", "Kostenquote", "%"),
     # v1.18.0: variable Kosten (Reinigung, Wäsche, Heizung, Warmwasser, Wasser, Strom) und
-    # Deckungsbeitrag = Netto − variable Kosten (siehe deckungsbeitrag.py)
+    # Deckungsbeitrag = Erlös − variable Kosten (siehe deckungsbeitrag.py)
     "var_kosten": ("nacht", "Variable Kosten", "€"),
     "db": ("nacht", "Deckungsbeitrag", "€"),
     "db_pro_nacht": ("nacht", "Deckungsbeitrag je belegter Nacht", "€"),

@@ -69,7 +69,7 @@
       },
       "provisionen": {
         "title": "Provisionen & Direktkanäle",
-        "description": "Für Nettoumsatz und Direkt vs. Portale. Die %-Werte gelten nur, wenn Smoobu zur Buchung keine Provision liefert (Airbnb und Booking.com liefern sie meist). Die Booking.com-Zahlungsgebühr wird aus der Buchung gelesen.",
+        "description": "Für den Erlös (nach Provision) und Direkt vs. Portale. Die %-Werte gelten nur, wenn Smoobu zur Buchung keine Provision liefert (Airbnb und Booking.com liefern sie meist). Die Booking.com-Zahlungsgebühr wird aus der Buchung gelesen.",
         "data": {
           "commission_airbnb": "Airbnb",
           "commission_booking": "Booking.com",
@@ -88,7 +88,7 @@
       },
       "kosten": {
         "title": "Kosten & Preise",
-        "description": "Variable Kosten für den Deckungsbeitrag (Netto − variable Kosten) und die Preisaufschläge aus dem Smoobu-Preistool für Empfehlungen. Fixkosten (Grundsteuer, Versicherung, Internet …) gehören nicht hierher – sie ändern sich durch eine Buchung nicht. Heizung und Warmwasser werden nach Gradtagszahlen auf die Monate verteilt (Januar ≈ 12× Juli) und auf die Gästenächte des Abrechnungsjahres skaliert.",
+        "description": "Variable Kosten für den Deckungsbeitrag (Erlös − variable Kosten) und die Preisaufschläge aus dem Smoobu-Preistool für Empfehlungen. Fixkosten (Grundsteuer, Versicherung, Internet …) gehören nicht hierher – sie ändern sich durch eine Buchung nicht. Heizung und Warmwasser werden nach Gradtagszahlen auf die Monate verteilt (Januar ≈ 12× Juli) und auf die Gästenächte des Abrechnungsjahres skaliert.",
         "data": {
           "cost_cleaning": "Reinigung: Standard-Stundenlohn",
           "cost_cleaning_minutes": "Reinigung: Standardzeit je Aufenthalt",

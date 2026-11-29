@@ -8,7 +8,17 @@ Changes are collected on the `develop` branch under "Unreleased". A release is c
 
 ## Unveröffentlicht / Unreleased
 
-- Doku: README (DE/EN) und alle Screenshots auf Stand 1.20.0 – Begriffe Umsatz/Erlös, Kalender „＋“, Sperrtitel, Zugangs-Anleitung, statischer Türcode, Umsatzsteuer, BETA-Kennzeichnung; Screenshot-Renderer läuft auch im Dezember (Umbuchen-Bild nutzt eine Buchung im laufenden Jahr) / docs: README (DE/EN) and all screenshots updated to 1.20.0
+## 1.20.1 – 2026-11-29
+
+**Deutsch**
+- **Begriffe vollständig auf Umsatz/Erlös umgestellt:** Finanzen → Erkenntnisse („Bester Erlös je Nacht“ ohne „netto“, „Prognose … Umsatz“), Übersicht („Umsatz <Monat>“ statt „<Monat> brutto“), Statistik (Erlös je Nacht in Empfehlung und Deckungsbeitrags-Brücke, ADR = „Ø Umsatz je belegter Nacht“, Buchungstempo), Last-Minute-Hinweis, „Was ist neu“ und Optionstexte. „brutto/netto“ steht nur noch für inkl./ohne USt (Umsatzsteuer, Lexware)
+- Doku: README und alle Screenshots auf Stand 1.20.x; Beispielnamen in Test und Screenshot-Renderer anonymisiert
+- Nach dem Update Home Assistant neu starten; keine geänderten Entitäts-IDs oder Optionen
+
+**English**
+- **Terms fully switched to revenue / revenue after commission:** finances insights, overview month tile, statistics (recommendation, contribution margin bridge, ADR, booking pace), last-minute notice, "What's new" and option texts. "gross/net" now only means incl./excl. VAT (VAT, Lexware)
+- Docs: README and all screenshots updated to 1.20.x; sample names in tests and screenshot renderer anonymised
+- Restart Home Assistant after the update; no changed entity IDs or options
 
 ## 1.20.0 – 2026-11-29
 
