@@ -3,7 +3,7 @@
 Termine laufen von Anreise (Datum + Check-in-Zeit) bis Abreise
 (Datum + Check-out-Zeit). Fehlt die Zeit in Smoobu, gelten die
 Standardzeiten aus den Optionen (16:00 / 11:00).
-Blockierte Zeiträume erscheinen als „Blockiert“.
+Blockierte Zeiträume erscheinen als „Blockiert“ bzw. „Blockiert: <Titel aus Smoobu>“ (ab 1.20.0b6).
 """
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ from . import SmoobuConfigEntry
 from .api import SmoobuError
 from .coordinator import SmoobuCoordinator
 from .entity import SmoobuEntity
-from .models import booking_end, booking_start, guest_count, guest_name, is_blocked, nights, pet_hint
+from .models import block_title, booking_end, booking_start, guest_count, guest_name, is_blocked, nights, pet_hint
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -50,7 +50,9 @@ class SmoobuCalendar(SmoobuEntity, CalendarEntity):
         if start is None or end is None or end <= start:
             return None
         if is_blocked(booking):
-            summary = "Blockiert"
+            # v1.20.0b6 (Issue #23): Titel der Sperre aus Smoobu anhängen, z. B. „Blockiert: Eigennutzung“
+            title = block_title(booking)
+            summary = f"Blockiert: {title}" if title else "Blockiert"
         else:
             summary = guest_name(booking) or "Gast"
             if pet_hint(booking):

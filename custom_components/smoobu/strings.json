@@ -105,7 +105,9 @@
           "genius_discount": "Booking.com Genius discount",
           "genius_share": "Share of Genius bookings",
           "lastminute_days": "Last-minute window",
-          "lastminute_max_discount": "Maximum last-minute discount"
+          "lastminute_max_discount": "Maximum last-minute discount",
+          "cost_grid_share_mode": "Grid share – source",
+          "cost_grid_share_year": "Grid share for the year (all months)"
         },
         "data_description": {
           "cost_heating_year": "From the utility bill (holiday flat share only).",
@@ -115,7 +117,8 @@
           "channel_markups": "Format: channel=percent; channel=percent (e.g. Airbnb=33; Booking.com=45; HomeToGo=10).",
           "genius_share": "Leave at 100 % if unknown (cautious assumption).",
           "lastminute_days": "A free night this many days before arrival counts as last minute (1–14).",
-          "lastminute_max_discount": "Only for gaps between two guests or weakly booked months, never below the floor."
+          "lastminute_max_discount": "Only for gaps between two guests or weakly booked months, never below the floor.",
+          "cost_grid_share_mode": "Sensor = grid import sensor per apartment (chosen in the settings on the dashboard); Energy dashboard = whole house per hour; Monthly values = 12 values below; Annual value = one value for the whole year. Sensor and energy dashboard only apply with power costs “From meter”."
         }
       },
       "assistent": {
@@ -289,12 +292,59 @@
               "bis": "Until"
             },
             "data_description": {}
+          },
+          "lexware": {
+            "name": "Invoices & payments (Lexware, beta)",
+            "description": "Payment received, deposit missing, balance still open on arrival day.",
+            "data": {
+              "aktiv": "Enabled",
+              "empfaenger": "Recipients",
+              "ruhezeit": "Respects quiet hours"
+            },
+            "data_description": {
+              "ruhezeit": "On: held during quiet hours and delivered when they end. Off: always immediately."
+            }
+          },
+          "tuercode": {
+            "name": "Door code",
+            "description": "Static door code expires soon (no next code entered) or a booking has no valid code.",
+            "data": {
+              "aktiv": "Enabled",
+              "empfaenger": "Recipients",
+              "ruhezeit": "Respects quiet hours"
+            },
+            "data_description": {
+              "ruhezeit": "On: held during quiet hours and delivered when they end. Off: always immediately."
+            }
           }
         }
       },
       "wohnungen": {
         "title": "Property codes",
         "description": "Code per property for dashboard and pushes (up to {max} characters, letters/digits, unique across all Smoobu accounts). Empty = automatic. Automatic codes: {auto}."
+      },
+      "lexware": {
+        "title": "Lexware Office (beta)",
+        "description": "Optional: draft invoices in Lexware Office (Public API, plan XL and up) and payment tracking. API key: {key}. Invoice lines (Lexware article per position) are set up in the settings card, tab \"Lexware\". BETA – please review every draft in Lexware.",
+        "data": {
+          "lexware_enabled": "Enable Lexware",
+          "lexware_api_key": "API key (empty = keep)",
+          "lexware_api_key_loeschen": "Remove stored API key",
+          "lexware_mock": "Test mode (sample data, nothing is sent)",
+          "lexware_tax_private": "Private guests",
+          "lexware_tax_company": "Companies",
+          "lexware_invoice_date": "Invoice date",
+          "lexware_deposit_pct": "Deposit (unless set in Smoobu)",
+          "lexware_deposit_days": "Deposit missing after",
+          "lexware_contact_search": "Find contact by",
+          "paid_direkt": "Meaning of \"paid\" – direct bookings",
+          "paid_portal": "Meaning of \"paid\" – portal bookings"
+        },
+        "data_description": {
+          "lexware_api_key": "Created in Lexware Office under Add-ons → Public API.",
+          "lexware_invoice_date": "Creation date with due date on arrival day: Lexware shows the invoice as open (not overdue) until arrival.",
+          "lexware_deposit_days": "Days after the invoice was created; then a notice and push \"cancellation possible\". Home Assistant never cancels on its own."
+        }
       }
     },
     "error": {
@@ -611,10 +661,10 @@
         "name": "Last guest message"
       },
       "netto_umsatz_monat": {
-        "name": "Net revenue month"
+        "name": "Revenue after commission month"
       },
       "netto_umsatz_jahr": {
-        "name": "Net revenue year"
+        "name": "Revenue after commission year"
       },
       "provision_jahr": {
         "name": "Commission & fees year"
@@ -641,10 +691,10 @@
         "name": "Next guest Commission"
       },
       "aktueller_gast_netto_preis": {
-        "name": "Current guest Net price"
+        "name": "Current guest revenue after commission"
       },
       "naechster_gast_netto_preis": {
-        "name": "Next guest Net price"
+        "name": "Next guest revenue after commission"
       },
       "kanal": {
         "name": "Kanal {kanal}"
@@ -653,10 +703,10 @@
         "name": "Prognose Jahr"
       },
       "auswertung_brutto": {
-        "name": "Auswertung Brutto"
+        "name": "Analysis revenue"
       },
       "auswertung_netto": {
-        "name": "Auswertung Netto"
+        "name": "Analysis revenue after commission"
       },
       "auswertung_kosten": {
         "name": "Auswertung Kosten"
@@ -677,7 +727,7 @@
         "name": "Auswertung Stornoquote"
       },
       "auswertung_netto_pro_nacht": {
-        "name": "Auswertung Netto pro Nacht"
+        "name": "Analysis revenue after commission per night"
       },
       "auswertung_aufenthalt": {
         "name": "Auswertung Aufenthaltsdauer"
@@ -748,6 +798,41 @@
         "streng": "Streng",
         "maximal": "Maximal",
         "individuell": "Individuell"
+      }
+    },
+    "grid_share_mode": {
+      "options": {
+        "sensor": "Sensor (per apartment)",
+        "energie_dashboard": "Energy dashboard (whole house)",
+        "monatswerte": "Fixed monthly values",
+        "jahreswert": "Annual value (static)"
+      }
+    },
+    "lex_tax": {
+      "options": {
+        "gross": "Gross invoice (VAT included)",
+        "net": "Net invoice (plus VAT)"
+      }
+    },
+    "lex_invoice_date": {
+      "options": {
+        "erstellung": "Creation date, due on arrival day (recommended)",
+        "anreise": "Arrival date (backdated/forward-dated – not recommended)"
+      }
+    },
+    "lex_search": {
+      "options": {
+        "name": "Name",
+        "email": "E-mail",
+        "beide": "Name and e-mail"
+      }
+    },
+    "paid_meaning": {
+      "options": {
+        "zahlung": "Payment received (manual)",
+        "rechnung": "Invoice issued, payment tracked elsewhere (manual)",
+        "lexware_zahlung": "Payment according to Lexware (automatic)",
+        "lexware_rechnung": "Invoice issued according to Lexware (automatic)"
       }
     }
   },

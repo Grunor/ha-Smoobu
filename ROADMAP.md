@@ -10,6 +10,12 @@ Aufwand / effort: **S** klein / small · **M** mittel / medium · **L** groß / 
 
 Alle Roadmap-Issues / all roadmap issues: [Label `roadmap`](https://github.com/Grunor/ha-Smoobu/issues?q=label%3Aroadmap)
 
+## In Arbeit / In progress
+
+| Issue | Funktion / Feature | Stand / Status | Aufwand / Effort |
+|---|---|---|---|
+| [#22](https://github.com/Grunor/ha-Smoobu/issues/22) | Lexware Office: Rechnungen und Zahlungen / Lexware Office: invoices and payments | **Beta** seit 1.20.0b1, im Release 1.20.0 enthalten (Modul unter Allgemein → Module, Testmodus ohne XL-Tarif); offen: Test mit echtem Lexware-XL-Konto / **beta** since 1.20.0b1; open: test with a real Lexware XL account | L |
+
 ## Als Nächstes / Next
 
 | Issue | Funktion / Feature | Bereich / Area | Aufwand / Effort |
@@ -52,4 +58,15 @@ What makes this integration unique: booking data from Smoobu meets real sensor d
 
 ## Schon umgesetzt / Already done
 
-Siehe / see [CHANGELOG.md](CHANGELOG.md) – zuletzt 1.19.0: Reinigungsboard, Rollen & Rechte, Fokus-Modus, Türcodes, Zählermessung, Nebenkosten per KI, abschaltbare Module.
+Siehe / see [CHANGELOG.md](CHANGELOG.md).
+
+**1.20.0 (2026-11-29):**
+- Umsatzsteuer optional (Regelbesteuerung/Kleinunternehmer, „USt-pflichtig seit“, Steuerart je Preisbestandteil, Kosten ohne Vorsteuer, Umschalter inkl./ohne USt) / optional VAT
+- Neue Begriffe Umsatz / Erlös / Deckungsbeitrag (Entitäts-IDs automatisch umbenannt) / new terms revenue / revenue after commission
+- Lexware Office (Beta, siehe oben) und „Bedeutung bezahlt“ je Kanalgruppe / Lexware Office (beta) and meaning of "paid" per channel group
+- Reinigung später planen mit automatischer Sperre in Smoobu / plan cleaning later with automatic block in Smoobu
+- Statischer Türcode mit Gültigkeit und nächstem Code / static door code with validity and next code
+- Zugangs-Anleitung für Reinigungskräfte (mehrsprachig), Passwort ändern im Fokus-Modus / access guide for cleaners, password change in focus mode
+- Kalender: Sperre/Direktbuchung über „＋“ (Beta), Titel von Sperrzeiten (#23) / calendar: add block or booking via "＋" (beta), block titles (#23)
+
+**1.19.0:** Reinigungsboard, Rollen & Rechte, Fokus-Modus, Türcodes, Zählermessung, Nebenkosten per KI, abschaltbare Module / cleaning board, roles & permissions, focus mode, door codes, meter readings, utility bills via AI, optional modules

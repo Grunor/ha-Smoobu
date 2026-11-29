@@ -317,6 +317,21 @@ def guest_name(booking: dict[str, Any]) -> str:
     return name
 
 
+# Platzhalter, mit denen die Integration selbst Sperren anlegt, wenn das Smoobu-Konto Gastdaten verlangt (api.py)
+_OWN_BLOCK_NAMES = {"sperre home assistant"}
+
+
+def block_title(booking: dict[str, Any]) -> str:
+    """v1.20.0b6 (Issue #23): Titel einer Sperrzeit – Smoobu legt den Namen, den man der Sperre gibt, in
+    `guest-name` bzw. `firstname`/`lastname` ab (z. B. „Eigennutzung“, „Familie Müller“). Leer = kein Titel;
+    eigene Platzhalter der Integration („Sperre Home Assistant“) zählen nicht als Titel."""
+    name = guest_name(booking)
+    if name.casefold() in _OWN_BLOCK_NAMES:
+        return ""
+    # Sperre mit Titel aus der Kalender-Maske, Nachname vom Konto verlangt → Platzhalter wieder abschneiden
+    return name.removesuffix(" Home Assistant").strip()
+
+
 def first_name(booking: dict[str, Any]) -> str:
     """Vorname (Detaildaten), sonst erstes Wort des Gastnamens."""
     if booking.get("firstname"):

@@ -105,7 +105,9 @@
           "genius_discount": "Booking.com Genius-Rabatt",
           "genius_share": "Anteil Genius-Buchungen",
           "lastminute_days": "Last-Minute-Fenster",
-          "lastminute_max_discount": "Höchster Last-Minute-Rabatt"
+          "lastminute_max_discount": "Höchster Last-Minute-Rabatt",
+          "cost_grid_share_mode": "Netzanteil – Quelle",
+          "cost_grid_share_year": "Netzanteil im Jahr (alle Monate)"
         },
         "data_description": {
           "cost_heating_year": "Aus der Nebenkostenabrechnung (nur der Anteil der Ferienwohnung).",
@@ -115,7 +117,8 @@
           "channel_markups": "Format: Kanal=Prozent; Kanal=Prozent (z. B. Airbnb=33; Booking.com=45; HomeToGo=10).",
           "genius_share": "Ohne Kenntnis 100 % lassen (vorsichtige Annahme).",
           "lastminute_days": "So viele Tage vor Anreise gilt eine freie Nacht als Last-Minute (1–14).",
-          "lastminute_max_discount": "Nur für Lücken zwischen zwei Gästen oder schwach gebuchte Monate, nie unter der Untergrenze."
+          "lastminute_max_discount": "Nur für Lücken zwischen zwei Gästen oder schwach gebuchte Monate, nie unter der Untergrenze.",
+          "cost_grid_share_mode": "Sensor = Netzbezug-Sensor je Wohnung (Auswahl in den Einstellungen im Dashboard); Energie-Dashboard = ganzes Haus je Stunde; Monatswerte = 12 Werte unten; Jahreswert = ein Wert für das ganze Jahr. Sensor und Energie-Dashboard wirken nur bei Stromkosten „Aus Zähler“."
         }
       },
       "assistent": {
@@ -289,12 +292,59 @@
               "bis": "Bis"
             },
             "data_description": {}
+          },
+          "lexware": {
+            "name": "Rechnungen & Zahlungen (Lexware, Beta)",
+            "description": "Zahlungseingang, Anzahlung fehlt, Rest am Anreisetag noch offen.",
+            "data": {
+              "aktiv": "Aktiv",
+              "empfaenger": "Empfänger",
+              "ruhezeit": "Hält Ruhezeit ein"
+            },
+            "data_description": {
+              "ruhezeit": "An: wird in der Ruhezeit gesammelt und zum Ende zugestellt. Aus: kommt immer sofort."
+            }
+          },
+          "tuercode": {
+            "name": "Türcode",
+            "description": "Statischer Türcode läuft bald ab (kein nächster eingetragen) oder eine Buchung hat keinen gültigen Code.",
+            "data": {
+              "aktiv": "Aktiv",
+              "empfaenger": "Empfänger",
+              "ruhezeit": "Hält Ruhezeit ein"
+            },
+            "data_description": {
+              "ruhezeit": "An: wird in der Ruhezeit gesammelt und zum Ende zugestellt. Aus: kommt immer sofort."
+            }
           }
         }
       },
       "wohnungen": {
         "title": "Wohnungskürzel",
         "description": "Kürzel je Wohnung für Dashboard und Pushes (bis {max} Zeichen, Buchstaben/Ziffern, eindeutig über alle Smoobu-Konten). Leer = automatisch. Automatisch wären: {auto}."
+      },
+      "lexware": {
+        "title": "Lexware Office (Beta)",
+        "description": "Optional: Rechnungsentwürfe in Lexware Office (Public API, ab Tarif XL) und Zahlungsüberwachung. API-Key: {key}. Die Positionen (Lexware-Artikel je Position) stellst du in der Einstellungskarte im Reiter „Lexware“ ein. BETA – bitte jeden Entwurf in Lexware prüfen.",
+        "data": {
+          "lexware_enabled": "Lexware einschalten",
+          "lexware_api_key": "API-Key (leer = behalten)",
+          "lexware_api_key_loeschen": "Gespeicherten API-Key entfernen",
+          "lexware_mock": "Testmodus (Beispieldaten, nichts wird gesendet)",
+          "lexware_tax_private": "Privatgäste",
+          "lexware_tax_company": "Firmen",
+          "lexware_invoice_date": "Rechnungsdatum",
+          "lexware_deposit_pct": "Anzahlung (wenn nicht in Smoobu angegeben)",
+          "lexware_deposit_days": "Anzahlung fehlt nach",
+          "lexware_contact_search": "Kontakt suchen über",
+          "paid_direkt": "Bedeutung „bezahlt“ – Direktbuchungen",
+          "paid_portal": "Bedeutung „bezahlt“ – Portal-Buchungen"
+        },
+        "data_description": {
+          "lexware_api_key": "In Lexware Office unter Erweiterungen → Public API erstellen.",
+          "lexware_invoice_date": "Erstellungsdatum mit Fälligkeit am Anreisetag: Lexware zeigt die Rechnung bis zur Anreise als offen (nicht überfällig).",
+          "lexware_deposit_days": "Tage nach Erstellung der Rechnung; danach Hinweis und Push „Storno möglich“. Home Assistant storniert nie selbst."
+        }
       }
     },
     "error": {
@@ -611,10 +661,10 @@
         "name": "Letzte Gästenachricht"
       },
       "netto_umsatz_monat": {
-        "name": "Nettoumsatz Monat"
+        "name": "Erlös Monat"
       },
       "netto_umsatz_jahr": {
-        "name": "Nettoumsatz Jahr"
+        "name": "Erlös Jahr"
       },
       "provision_jahr": {
         "name": "Provision & Gebühren Jahr"
@@ -641,10 +691,10 @@
         "name": "Nächster Gast Provision"
       },
       "aktueller_gast_netto_preis": {
-        "name": "Aktueller Gast Nettopreis"
+        "name": "Aktueller Gast Erlös"
       },
       "naechster_gast_netto_preis": {
-        "name": "Nächster Gast Nettopreis"
+        "name": "Nächster Gast Erlös"
       },
       "kanal": {
         "name": "Kanal {kanal}"
@@ -653,10 +703,10 @@
         "name": "Prognose Jahr"
       },
       "auswertung_brutto": {
-        "name": "Auswertung Brutto"
+        "name": "Auswertung Umsatz"
       },
       "auswertung_netto": {
-        "name": "Auswertung Netto"
+        "name": "Auswertung Erlös"
       },
       "auswertung_kosten": {
         "name": "Auswertung Kosten"
@@ -677,7 +727,7 @@
         "name": "Auswertung Stornoquote"
       },
       "auswertung_netto_pro_nacht": {
-        "name": "Auswertung Netto pro Nacht"
+        "name": "Auswertung Erlös pro Nacht"
       },
       "auswertung_aufenthalt": {
         "name": "Auswertung Aufenthaltsdauer"
@@ -748,6 +798,41 @@
         "streng": "Streng",
         "maximal": "Maximal",
         "individuell": "Individuell"
+      }
+    },
+    "grid_share_mode": {
+      "options": {
+        "sensor": "Sensor (je Wohnung)",
+        "energie_dashboard": "Energie-Dashboard (ganzes Haus)",
+        "monatswerte": "Feste Monatswerte",
+        "jahreswert": "Jahreswert (statisch)"
+      }
+    },
+    "lex_tax": {
+      "options": {
+        "gross": "Bruttorechnung (USt enthalten)",
+        "net": "Nettorechnung (zzgl. USt)"
+      }
+    },
+    "lex_invoice_date": {
+      "options": {
+        "erstellung": "Erstellungsdatum, fällig am Anreisetag (empfohlen)",
+        "anreise": "Anreisedatum (vordatiert – nicht empfohlen)"
+      }
+    },
+    "lex_search": {
+      "options": {
+        "name": "Name",
+        "email": "E-Mail",
+        "beide": "Name und E-Mail"
+      }
+    },
+    "paid_meaning": {
+      "options": {
+        "zahlung": "Zahlung erhalten (von Hand)",
+        "rechnung": "Rechnung gestellt, Zahlung woanders (von Hand)",
+        "lexware_zahlung": "Zahlung laut Lexware (automatisch)",
+        "lexware_rechnung": "Rechnung gestellt laut Lexware (automatisch)"
       }
     }
   },

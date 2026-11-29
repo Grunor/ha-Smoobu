@@ -34,6 +34,7 @@ from .api import SmoobuAuthError, SmoobuClient, SmoobuError
 from .channel_catalog import channel_choices, configured_channels
 from .codes import all_codes, clean_code
 from .deckungsbeitrag import parse_grid_share, parse_markups
+from .energie import CONF_COST_GRID_SHARE_MODE, CONF_COST_GRID_SHARE_YEAR, DEFAULT_COST_GRID_SHARE_YEAR, GRID_SHARE_MODES, grid_share_mode
 from .notifications import opt_enabled, opt_quiet, opt_recipients
 from . import privacy
 from .const import (
@@ -428,6 +429,9 @@ class SmoobuOptionsFlow(OptionsFlow):
                         CONF_GENIUS_DISCOUNT, CONF_GENIUS_SHARE, CONF_LASTMINUTE_MAX_DISCOUNT):
                 data[key] = float(user_input[key])
             data[CONF_COST_REF_YEAR] = int(user_input[CONF_COST_REF_YEAR])
+            # v1.19.1b5: Netzanteil-Quelle + Jahreswert (Sensor je Wohnung: Einstellungen im Dashboard)
+            data[CONF_COST_GRID_SHARE_MODE] = user_input.get(CONF_COST_GRID_SHARE_MODE, grid_share_mode(opts))
+            data[CONF_COST_GRID_SHARE_YEAR] = float(user_input.get(CONF_COST_GRID_SHARE_YEAR, DEFAULT_COST_GRID_SHARE_YEAR))
             data[CONF_LASTMINUTE_DAYS] = int(user_input[CONF_LASTMINUTE_DAYS])
             try:
                 data[CONF_COST_GRID_SHARE] = parse_grid_share(user_input.get(CONF_COST_GRID_SHARE))
@@ -466,7 +470,11 @@ class SmoobuOptionsFlow(OptionsFlow):
         markups = opts.get(CONF_CHANNEL_MARKUPS, DEFAULT_CHANNEL_MARKUPS)
         schema = vol.Schema({
             **dict(fields),
+            vol.Required(CONF_COST_GRID_SHARE_MODE, default=grid_share_mode(opts)): SelectSelector(SelectSelectorConfig(
+                options=list(GRID_SHARE_MODES), translation_key="grid_share_mode", mode=SelectSelectorMode.DROPDOWN)),
             vol.Required(CONF_COST_GRID_SHARE, default=", ".join(f"{float(x):g}" for x in share)): TextSelector(),
+            vol.Required(CONF_COST_GRID_SHARE_YEAR, default=opts.get(CONF_COST_GRID_SHARE_YEAR, DEFAULT_COST_GRID_SHARE_YEAR)):
+                NumberSelector(NumberSelectorConfig(min=0, max=100, step=1, unit_of_measurement="%", mode=NumberSelectorMode.BOX)),
             vol.Optional(CONF_CHANNEL_MARKUPS, default="; ".join(f"{k}={float(v):g}" for k, v in markups.items())):
                 TextSelector(),
         })
@@ -594,6 +602,10 @@ class SmoobuOptionsFlow(OptionsFlow):
                 vol.Optional("luecken"): kind_section("luecken", {
                     vol.Required("uhrzeit", default=_time_default(opts.get(CONF_NOTIFY_GAPS_TIME, DEFAULT_NOTIFY_GAPS_TIME))): hhmm,
                 }),
+                # v1.20.0 (BETA): Lexware – Zahlungseingang, Anzahlung fehlt, Rest am Anreisetag offen
+                vol.Optional("lexware"): kind_section("lexware"),
+                # v1.20.0: statischer Türcode läuft ab / Buchung ohne Code
+                vol.Optional("tuercode"): kind_section("tuercode"),
                 vol.Optional("ruhezeit"): section(vol.Schema({
                     vol.Required("aktiv", default=bool(opts.get(CONF_NOTIFY_QUIET, False))): BooleanSelector(),
                     vol.Required("von", default=_time_default(opts.get(CONF_NOTIFY_QUIET_FROM, DEFAULT_NOTIFY_QUIET_FROM))): hhmm,
@@ -671,7 +683,9 @@ class SmoobuOptionsFlow(OptionsFlow):
                 # Gleiches für ein geleertes „Daten abrufen seit“ → wieder „Jahre Historie“
                 if not self._general.get(CONF_HISTORY_SINCE):
                     merged.pop(CONF_HISTORY_SINCE, None)
-                return self.async_create_entry(data=merged)
+                # v1.20.0: noch ein Schritt „Lexware Office (Beta)“
+                self._merged = merged
+                return await self.async_step_lexware()
         auto = all_codes(self.hass, {entry.entry_id: {}})
         schema = vol.Schema(
             {
@@ -684,3 +698,55 @@ class SmoobuOptionsFlow(OptionsFlow):
         return self.async_show_form(step_id="wohnungen", data_schema=schema, errors=errors,
                                     description_placeholders={"auto": hint, "max": str(MAX_CODE_LEN)})
 
+    async def async_step_lexware(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """v1.20.0 (BETA): Lexware Office – Grundeinstellungen. Die Regelzeilen (Artikel je Position)
+        stellt man in der Einstellungskarte ein (Liste mit Artikel-Auswahl passt nicht in dieses Formular)."""
+        from .lexware import (  # noqa: PLC0415
+            CONF_LEX_DEPOSIT_DAYS, CONF_LEX_DEPOSIT_PCT, CONF_LEX_ENABLED, CONF_LEX_INVOICE_DATE, CONF_LEX_KEY,
+            CONF_LEX_MOCK, CONF_LEX_SEARCH, CONF_LEX_TAX_COMPANY, CONF_LEX_TAX_PRIVATE, CONF_PAID_MEANING, opt,
+        )
+        from .lexware_zahlung import DEFAULT_PAID_MEANING, PAID_MEANINGS  # noqa: PLC0415
+
+        o = self.config_entry.options
+        merged = dict(getattr(self, "_merged", None) or o)
+        if user_input is not None:
+            key = str(user_input.get(CONF_LEX_KEY) or "").strip()
+            merged.update({
+                CONF_LEX_ENABLED: bool(user_input.get(CONF_LEX_ENABLED)),
+                CONF_LEX_MOCK: bool(user_input.get(CONF_LEX_MOCK)),
+                CONF_LEX_TAX_COMPANY: user_input.get(CONF_LEX_TAX_COMPANY, "net"),
+                CONF_LEX_TAX_PRIVATE: user_input.get(CONF_LEX_TAX_PRIVATE, "gross"),
+                CONF_LEX_INVOICE_DATE: user_input.get(CONF_LEX_INVOICE_DATE, "erstellung"),
+                CONF_LEX_DEPOSIT_PCT: float(user_input.get(CONF_LEX_DEPOSIT_PCT, 50)),
+                CONF_LEX_DEPOSIT_DAYS: int(user_input.get(CONF_LEX_DEPOSIT_DAYS, 7)),
+                CONF_LEX_SEARCH: user_input.get(CONF_LEX_SEARCH, "name"),
+                CONF_PAID_MEANING: {"direkt": user_input.get("paid_direkt"), "portal": user_input.get("paid_portal")},
+            })
+            if key:  # leer = bisherigen Schlüssel behalten
+                merged[CONF_LEX_KEY] = key
+            elif user_input.get("lexware_api_key_loeschen"):
+                merged.pop(CONF_LEX_KEY, None)
+            return self.async_create_entry(data=merged)
+        meaning = o.get(CONF_PAID_MEANING) or {}
+
+        def sel(options: tuple[str, ...] | list[str], key: str) -> SelectSelector:
+            return SelectSelector(SelectSelectorConfig(options=list(options), translation_key=key, mode=SelectSelectorMode.DROPDOWN))
+
+        schema = vol.Schema({
+            vol.Required(CONF_LEX_ENABLED, default=bool(opt(o, CONF_LEX_ENABLED))): BooleanSelector(),
+            vol.Optional(CONF_LEX_KEY, description={"suggested_value": ""}): TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD)),
+            vol.Required("lexware_api_key_loeschen", default=False): BooleanSelector(),
+            vol.Required(CONF_LEX_MOCK, default=bool(opt(o, CONF_LEX_MOCK))): BooleanSelector(),
+            vol.Required(CONF_LEX_TAX_PRIVATE, default=opt(o, CONF_LEX_TAX_PRIVATE)): sel(("gross", "net"), "lex_tax"),
+            vol.Required(CONF_LEX_TAX_COMPANY, default=opt(o, CONF_LEX_TAX_COMPANY)): sel(("net", "gross"), "lex_tax"),
+            vol.Required(CONF_LEX_INVOICE_DATE, default=opt(o, CONF_LEX_INVOICE_DATE)): sel(("erstellung", "anreise"), "lex_invoice_date"),
+            vol.Required(CONF_LEX_DEPOSIT_PCT, default=float(opt(o, CONF_LEX_DEPOSIT_PCT))): NumberSelector(
+                NumberSelectorConfig(min=0, max=100, step=1, unit_of_measurement="%", mode=NumberSelectorMode.BOX)),
+            vol.Required(CONF_LEX_DEPOSIT_DAYS, default=int(opt(o, CONF_LEX_DEPOSIT_DAYS))): NumberSelector(
+                NumberSelectorConfig(min=1, max=60, step=1, unit_of_measurement="d", mode=NumberSelectorMode.BOX)),
+            vol.Required(CONF_LEX_SEARCH, default=opt(o, CONF_LEX_SEARCH)): sel(("name", "email", "beide"), "lex_search"),
+            vol.Required("paid_direkt", default=meaning.get("direkt") or DEFAULT_PAID_MEANING["direkt"]): sel(PAID_MEANINGS, "paid_meaning"),
+            vol.Required("paid_portal", default=meaning.get("portal") or DEFAULT_PAID_MEANING["portal"]): sel(PAID_MEANINGS, "paid_meaning"),
+        })
+        return self.async_show_form(step_id="lexware", data_schema=schema,
+                                    description_placeholders={"key": "gesetzt" if o.get(CONF_LEX_KEY) else "nicht gesetzt"})

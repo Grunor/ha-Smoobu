@@ -62,21 +62,21 @@ from .analytics import (
     guest_history,
     period_range,
 )
-from .api import SmoobuError
+from .api import SmoobuError, block_missing_fields
 from .seasons import from_options as seasons_from_options
-from . import neuigkeiten, umbuchung
+from . import neuanlage, neuigkeiten, umbuchung, zugang
 from .reinigung import ACTIONS as CLEANING_ACTIONS, CleaningError
 from .stats import DIMENSIONS, MEASURES, gaps as stats_gaps, pace as stats_pace, query as stats_query
 from .stats import ranking as stats_ranking, service as stats_service, storno as stats_storno
 from .empfehlung import recommend as stats_recommend
-from .const import CONF_TASK_CATEGORIES, DEFAULT_TASK_CATEGORIES, DOMAIN, MODULES, TASK_CATEGORIES, TASK_RIGHTS
+from .const import CONF_TASK_CATEGORIES, CONF_USER_ID, DEFAULT_TASK_CATEGORIES, DOMAIN, MODULES, TASK_CATEGORIES, TASK_RIGHTS
 
 # v1.19.0b10: Aufgaben-Kategorien, die zu einem abschaltbaren Modul gehören
 TASK_MODULES = {"reinigung": "reinigung", "preise": "preise", "lastminute": "preise"}
 from .coordinator import SmoobuCoordinator
 from .models import strip_html
 from . import settings as smoobu_settings
-from . import rechte
+from . import rechte, ust
 
 # Feste, gut unterscheidbare Farben je Kanal (Portalfarben angelehnt an die Marken,
 # Direktkanäle in Grüntönen). Unbekannte Kanäle bekommen Farben aus PALETTE.
@@ -192,16 +192,27 @@ def async_register(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_tasks_get)
     websocket_api.async_register_command(hass, ws_tasks_set)
     websocket_api.async_register_command(hass, ws_booking_move)
+    websocket_api.async_register_command(hass, ws_booking_create)
     websocket_api.async_register_command(hass, ws_cleaning_get)
     websocket_api.async_register_command(hass, ws_cleaning_set)
+    websocket_api.async_register_command(hass, ws_cleaning_bulk)
     websocket_api.async_register_command(hass, ws_cleaning_stats)
     websocket_api.async_register_command(hass, ws_energy_vacancy)
     websocket_api.async_register_command(hass, ws_focus)
+    websocket_api.async_register_command(hass, ws_guide)
     websocket_api.async_register_command(hass, ws_doorcode_get)
+    websocket_api.async_register_command(hass, ws_doorcode_tasks)
     websocket_api.async_register_command(hass, ws_doorcode_renew)
     websocket_api.async_register_command(hass, ws_bills_list)
     websocket_api.async_register_command(hass, ws_bills_analyse)
     websocket_api.async_register_command(hass, ws_bills_delete)
+    # v1.20.0 (BETA): Lexware Office
+    websocket_api.async_register_command(hass, ws_lexware_status)
+    websocket_api.async_register_command(hass, ws_lexware_preview)
+    websocket_api.async_register_command(hass, ws_lexware_create)
+    websocket_api.async_register_command(hass, ws_lexware_tasks)
+    websocket_api.async_register_command(hass, ws_lexware_test)
+    websocket_api.async_register_command(hass, ws_lexware_refresh)
 
 
 _TARGET = {vol.Optional("entry_id"): str, vol.Optional("apartment_id"): _apt_id}
@@ -266,7 +277,11 @@ def ws_info(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg
                                                                   for c in _coordinators(hass)])),
          "wohnungen": result, "zeitraeume": PERIODS, "vergleiche": COMPARES, "sperr_farbe": BLOCKED_COLOR,
          "saisons": seasons_from_options(next(iter(_coordinators(hass)), None).config_entry.options) if _coordinators(hass) else seasons_from_options({}),
-         "heute": dt_util.now().date().isoformat()},
+         "heute": dt_util.now().date().isoformat(),
+         # v1.20.0: Umsatzsteuer – Umschalter brutto / ohne USt in Finanzen und Statistik (erstes Konto mit USt)
+         "ust": next(({"aktiv": True, "ansicht": x["ansicht"], "seit": x["seit"].isoformat() if x["seit"] else None}
+                      for x in (ust.opts_of(c.config_entry.options) for c in _coordinators(hass)) if x["modus"] == "regel"),
+                     {"aktiv": False, "ansicht": "brutto"})},
     )
 
 
@@ -283,6 +298,8 @@ def ws_info(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg
         vol.Optional("compare_count", default=1): vol.All(vol.Coerce(int), vol.Range(min=1, max=10)),
         # v1.18.0b8: Raster der Reihe (Filterleiste der Finanzen wie in der Statistik)
         vol.Optional("raster", default="auto"): vol.In(RASTERS),
+        # v1.20.0: Ansicht brutto / ohne USt (leer = Standard der Einstellungen)
+        vol.Optional("ust"): vol.In(("brutto", "ohne")),
     }
 )
 @callback
@@ -294,7 +311,8 @@ def ws_analytics(hass: HomeAssistant, connection: websocket_api.ActiveConnection
         return
     if not _guard(connection, msg, [c for c, _ in pairs], "finanzen"):
         return
-    recs = [r for c, a in pairs for r in c.records(a)]
+    # v1.20.0: Ansicht brutto / ohne USt (Parameter „ust“, sonst Standard der Einstellungen)
+    recs = [r for c, a in pairs for r in c.records_view(a, msg.get("ust"))]
     today = dt_util.now().date()
     if msg.get("period"):
         first = min((date.fromisoformat(r["anreise"]) for r in recs), default=None)
@@ -310,6 +328,23 @@ def ws_analytics(hass: HomeAssistant, connection: websocket_api.ActiveConnection
                                   count=msg["compare_count"], raster=msg["raster"])
     result["prognose"] = forecast_year(recs, today, channels)
     result["farben"] = channel_colors([ch["name"] for ch in channels_of(recs)])
+    # v1.20.0: Umsatzsteuer im Zeitraum (Leistungsdatum) je Satz + Ansicht
+    cfgs = [ust.opts_of(c.config_entry.options) for c, _a in pairs]
+    if any(x["modus"] == "regel" for x in cfgs):
+        months = {}
+        for c, a in pairs:
+            for k, v in ust.vat_by_month(c.records(a), ust.opts_of(c.config_entry.options)).items():
+                if start.strftime("%Y-%m") <= k < end.strftime("%Y-%m") or k == start.strftime("%Y-%m"):
+                    for p, x in v.items():
+                        months.setdefault(k, {})[p] = round(months.get(k, {}).get(p, 0.0) + x, 2)
+        total = {}
+        for v in months.values():
+            for p, x in v.items():
+                total[p] = round(total.get(p, 0.0) + x, 2)
+        result["umsatzsteuer"] = {"aktiv": True, "ansicht": msg.get("ust") or cfgs[0]["ansicht"], "je_satz": total,
+                                  "summe": round(sum(total.values()), 2), "monate": months}
+    else:
+        result["umsatzsteuer"] = {"aktiv": False, "ansicht": "brutto"}
     connection.send_result(msg["id"], result)
 
 
@@ -335,6 +370,7 @@ def ws_analytics(hass: HomeAssistant, connection: websocket_api.ActiveConnection
         # „Stichtag Vorjahr“ (gleiche Rechnung wie analytics.as_of: später angelegte
         # Buchungen fallen weg, Stornos über das Änderungsdatum angenähert)
         vol.Optional("as_of"): str,
+        vol.Optional("ust"): vol.In(("brutto", "ohne")),  # v1.20.0
     }
 )
 @websocket_api.async_response
@@ -355,7 +391,8 @@ async def ws_stats(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
         return
     if not _guard(connection, msg, [c for c, _ in pairs], "finanzen"):
         return
-    recs = [r for c, a in pairs for r in c.records(a)]
+    # v1.20.0: Ansicht brutto / ohne USt (Parameter „ust“, sonst Standard der Einstellungen)
+    recs = [r for c, a in pairs for r in c.records_view(a, msg.get("ust"))]
     today = dt_util.now().date()
     channels = msg.get("channels") or None
     if msg["mode"] == "pace":
@@ -837,7 +874,7 @@ async def ws_settings_get(hass: HomeAssistant, connection: websocket_api.ActiveC
             "entry_id": entry.entry_id,
             "konten": [{"entry_id": e.entry_id, "title": e.title}
                        for e in smoobu_settings.editable_entries(hass, connection.user)],
-            "werte": smoobu_settings.current(entry),
+            "werte": smoobu_settings.public(smoobu_settings.current(entry)),
             "meta": await smoobu_settings.meta(hass, entry, connection.user),
         },
     )
@@ -857,7 +894,7 @@ async def ws_settings_set(hass: HomeAssistant, connection: websocket_api.ActiveC
         connection.send_result(msg["id"], {"ok": False, "fehler": errors})
         return
     changed = await smoobu_settings.save(hass, entry, options)
-    connection.send_result(msg["id"], {"ok": True, "geaendert": changed, "werte": smoobu_settings.current(entry)})
+    connection.send_result(msg["id"], {"ok": True, "geaendert": changed, "werte": smoobu_settings.public(smoobu_settings.current(entry))})
 
 
 # ---------------------------------------------------------------------------
@@ -1002,6 +1039,125 @@ async def ws_tasks_set(hass: HomeAssistant, connection: websocket_api.ActiveConn
     connection.send_result(msg["id"], {"zustand": state})
 
 
+# Feldnamen aus Smoobu-Pflichtfeld-Fehlern → Beschriftung der Maske
+_FIELD_LABELS = {"firstName": "Vorname", "lastName": "Nachname", "email": "E-Mail", "phone": "Telefon", "address": "Adresse",
+                 "street": "Straße", "postalCode": "PLZ", "location": "Ort", "country": "Land", "arrivalTime": "Ankunftszeit",
+                 "notice": "Notiz", "adults": "Erwachsene"}
+_TEXT = vol.Any(None, vol.All(str, vol.Length(max=200)))
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "smoobu/booking/create",
+        **_TARGET,
+        vol.Required("art"): vol.In(["sperre", "buchung"]),
+        vol.Required("anreise"): str,
+        vol.Required("abreise"): str,  # exklusiv (Abreisetag)
+        vol.Optional("titel"): _TEXT, vol.Optional("notiz"): vol.Any(None, vol.All(str, vol.Length(max=2000))),
+        vol.Optional("vorname"): _TEXT, vol.Optional("nachname"): _TEXT, vol.Optional("email"): _TEXT,
+        vol.Optional("telefon"): _TEXT, vol.Optional("sprache"): vol.Any(None, vol.All(str, vol.Length(max=5))),
+        vol.Optional("check_in"): vol.Any(None, vol.Match(r"^\d{2}:\d{2}$")),
+        vol.Optional("erwachsene"): vol.Any(None, vol.All(vol.Coerce(int), vol.Range(min=0, max=50))),
+        vol.Optional("kinder"): vol.Any(None, vol.All(vol.Coerce(int), vol.Range(min=0, max=50))),
+        vol.Optional("hund", default=False): bool,
+        vol.Optional("kanal_id"): vol.Any(None, vol.Coerce(int)),
+        vol.Optional("preis"): vol.Any(None, vol.All(vol.Coerce(float), vol.Range(min=0, max=100000))),
+        vol.Optional("bezahlt", default=False): bool,
+        vol.Optional("anzahlung"): vol.Any(None, vol.All(vol.Coerce(float), vol.Range(min=0, max=100000))),
+        vol.Optional("anzahlung_bezahlt", default=False): bool,
+        vol.Optional("dry_run", default=True): bool,
+    }
+)
+@websocket_api.async_response
+async def ws_booking_create(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """v1.20.0b6: Sperre oder Direktbuchung über die Kalender-Maske anlegen (siehe neuanlage.py).
+
+    dry_run = nur prüfen (Überschneidungen, Zeitraum) + Preisvorschlag und Kanalauswahl. Rechte: „belegung“,
+    für Buchungen zusätzlich „gaeste“; Preis nur mit „finanzen“ sichtbar/änderbar (ohne: Vorschlag wird übernommen)."""
+    try:
+        c, apt = _resolve(hass, msg)
+    except vol.Invalid as err:
+        connection.send_error(msg["id"], "not_found", str(err))
+        return
+    booking = msg["art"] == "buchung"
+    if not _guard(connection, msg, [c], "belegung") or (booking and not _guard(connection, msg, [c], "gaeste")):
+        return
+    finance = rechte.allowed(connection.user, c.config_entry.options, "finanzen")
+    try:
+        arrival, departure = date.fromisoformat(msg["anreise"][:10]).isoformat(), date.fromisoformat(msg["abreise"][:10]).isoformat()
+    except ValueError:
+        connection.send_error(msg["id"], "invalid_format", "Datum ungültig")
+        return
+    today = dt_util.now().date()
+    records = c.records(apt)
+    errors = neuanlage.check(arrival, departure, today)
+    clash = neuanlage.conflicts(records, arrival, departure) if not errors else []
+    if clash:
+        errors.append("belegt")
+    result: dict[str, Any] = {"moeglich": not errors, "gruende": errors, "konflikte": clash,
+                              "naechte": max((date.fromisoformat(departure) - date.fromisoformat(arrival)).days, 0)}
+    channels = neuanlage.direct_channels(c.records_all(), c.direct_channels)
+    suggestion: dict[str, Any] = {"preis": None, "basis": None, "mindestaufenthalt": None}
+    if booking and not errors:
+        result["kanaele"] = channels
+        guests = (msg.get("erwachsene") or 0) + (msg.get("kinder") or 0) or None
+        # Preisvorschlag: Buchungstool (inkl. Regeln wie Endreinigung/Personen), sonst Summe der Tagespreise
+        try:
+            avail = await c.client.check_availability(int(c.config_entry.data.get(CONF_USER_ID) or 0), arrival, departure, apt, guests)
+            price = ((avail.get("prices") or {}).get(str(apt)) or (avail.get("prices") or {}).get(apt) or {}).get("price")
+            if price is not None:
+                suggestion.update(preis=round(float(price), 2), basis="buchungstool")
+            err = (avail.get("errorMessages") or {}).get(str(apt)) or (avail.get("errorMessages") or {}).get(apt)
+            if err:
+                result["hinweis_smoobu"] = err.get("message")
+        except (SmoobuError, TypeError, ValueError, AttributeError):
+            pass
+        try:
+            rp = neuanlage.rates_price(await c.client.get_rates(apt, arrival, (date.fromisoformat(departure) - timedelta(days=1)).isoformat()),
+                                       arrival, departure)
+            suggestion["mindestaufenthalt"] = rp["mindestaufenthalt"] if rp["mindestaufenthalt"] and rp["mindestaufenthalt"] > result["naechte"] else None
+            if suggestion["preis"] is None and rp["preis"] is not None:
+                suggestion.update(preis=rp["preis"], basis="tagespreise")
+        except SmoobuError:
+            pass
+        result["mindestaufenthalt"] = suggestion["mindestaufenthalt"]
+        if finance:
+            result.update(preis_vorschlag=suggestion["preis"], preis_basis=suggestion["basis"])
+    if msg["dry_run"] or errors:
+        connection.send_result(msg["id"], {**result, "gespeichert": False})
+        return
+    try:
+        if booking:
+            chan = msg.get("kanal_id") or channels[0]["id"]
+            if chan not in {x["id"] for x in channels}:
+                connection.send_error(msg["id"], "invalid_channel", "Nur Direktkanäle")
+                return
+            data = {k: msg.get(k) for k in ("vorname", "nachname", "email", "telefon", "sprache", "check_in", "erwachsene",
+                                            "kinder", "hund", "notiz", "bezahlt", "anzahlung", "anzahlung_bezahlt")}
+            data["preis"] = msg.get("preis") if finance and msg.get("preis") is not None else suggestion["preis"]
+            if not finance:
+                data.update(anzahlung=None, bezahlt=False)
+            res = await c.client.create_reservation(neuanlage.booking_body(apt, chan, arrival, departure, data))
+        else:
+            chan = block_channel_id(c.records(apt)) or block_channel_id(c.records_all())
+            if chan is None:
+                connection.send_error(msg["id"], "no_block_channel", "Keine Sperrzeit in Smoobu gefunden, aus der die ID des Sperr-Kanals "
+                                      "gelesen werden kann. Bitte einmal in Smoobu einen Zeitraum sperren.")
+                return
+            res = await c.client.create_block(neuanlage.block_body(apt, chan, arrival, departure, msg.get("titel"), msg.get("notiz")))
+    except SmoobuError as err:
+        missing = block_missing_fields(err)
+        if missing:
+            names = ", ".join(_FIELD_LABELS.get(m.split(".")[-1], m) for m in missing)
+            connection.send_error(msg["id"], "pflichtfelder", f"Smoobu verlangt: {names}")
+        else:
+            connection.send_error(msg["id"], "smoobu_error", str(err))
+        return
+    c.force_revenue_refresh = True
+    await c.async_request_refresh()
+    connection.send_result(msg["id"], {**result, "gespeichert": True, "id": (res or {}).get("id")})
+
+
 @websocket_api.websocket_command(
     {
         vol.Required("type"): "smoobu/booking/move",
@@ -1095,6 +1251,14 @@ async def ws_booking_move(hass: HomeAssistant, connection: websocket_api.ActiveC
 
 # ---------------------------------------------------------------------------
 # Reinigungsboard (v1.19.0, Wunsch Betreiber 20.11.2026) – Logik und Rechte in reinigung.py
+# v1.20.0: lesbare Meldungen für „Reinigung planen“ (die Karte übersetzt sie ins Englische)
+CLEANING_MESSAGES = {
+    "out_of_range": "Reinigungstag nur von der Abreise bis zur nächsten Anreise möglich",
+    "already_done": "Reinigung ist schon erledigt",
+    "invalid_date": "Ungültiges Datum",
+    "block_failed": "Sperre in Smoobu konnte nicht angepasst werden – Planung unverändert",
+    "no_block_channel": "Keine Sperrzeit in Smoobu gefunden, aus der die ID des Sperr-Kanals gelesen werden kann. Bitte einmal in Smoobu einen Zeitraum sperren.",
+}
 # ---------------------------------------------------------------------------
 def _cleaning_guard(connection, msg, coords, *rights: str) -> bool:
     """Mindestens eines der Rechte in jedem beteiligten Konto (sonst „unauthorized“)."""
@@ -1119,7 +1283,9 @@ def _apartments_by_coord(pairs) -> dict[Any, list[int]]:
     return out
 
 
-@websocket_api.websocket_command({vol.Required("type"): "smoobu/cleaning/get", **_TARGET})
+@websocket_api.websocket_command({vol.Required("type"): "smoobu/cleaning/get", **_TARGET,
+                                  # v1.19.1: nur die Reinigung nach dieser Buchung, ohne Zeitfenster (Buchungsdetails)
+                                  vol.Optional("reservation_id"): vol.Coerce(int)})
 @websocket_api.async_response
 async def ws_cleaning_get(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
     """Reinigungen (−7 bis +60 Tage) mit Zuweisung/Status; Benutzerliste nur für „reinigung_zuweisen“."""
@@ -1136,7 +1302,7 @@ async def ws_cleaning_get(hass: HomeAssistant, connection: websocket_api.ActiveC
     can_assign = can_take = True
     for c, apts in _apartments_by_coord(pairs).items():
         eid = c.config_entry.entry_id
-        for x in await c.cleaning.items(apts, connection.user):
+        for x in await c.cleaning.items(apts, connection.user, msg.get("reservation_id")):
             items.append({**x, "entry_id": eid, "kuerzel": codes.get((eid, x["wohnung_id"]), "")})
         have = rechte.rights_of(connection.user, c.config_entry.options)
         can_assign &= "reinigung_zuweisen" in have
@@ -1157,7 +1323,9 @@ async def ws_cleaning_get(hass: HomeAssistant, connection: websocket_api.ActiveC
      vol.Required("key"): vol.All(str, vol.Length(max=60)), vol.Required("aktion"): vol.In(CLEANING_ACTIONS),
      vol.Optional("benutzer_id"): vol.Any(None, vol.All(str, vol.Length(max=64))),
      # v1.19.0: Aktion „dauer“ – gebuchte Reinigungszeit in Minuten (None = Standard)
-     vol.Optional("minuten"): vol.Any(None, vol.All(vol.Coerce(int), vol.Range(min=1, max=600)))}
+     vol.Optional("minuten"): vol.Any(None, vol.All(vol.Coerce(int), vol.Range(min=1, max=600))),
+     # v1.20.0: Aktion „planen“ – Reinigungstag (JJJJ-MM-TT; leer = Abreisetag)
+     vol.Optional("datum"): vol.Any(None, vol.All(str, vol.Length(max=10)))}
 )
 @websocket_api.async_response
 async def ws_cleaning_set(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
@@ -1169,12 +1337,40 @@ async def ws_cleaning_set(hass: HomeAssistant, connection: websocket_api.ActiveC
     if not _cleaning_guard(connection, msg, [c], "reinigung", "reinigung_zuweisen"):
         return
     try:
-        state = await c.cleaning.async_set(msg["key"], msg["aktion"], connection.user, msg.get("benutzer_id"), msg.get("minuten"))
+        state = await c.cleaning.async_set(msg["key"], msg["aktion"], connection.user, msg.get("benutzer_id"), msg.get("minuten"),
+                                             msg.get("datum"))
     except CleaningError as err:
         connection.send_error(msg["id"], "unauthorized" if err.code in ("unauthorized", "not_yours", "already_assigned") else err.code,
-                              err.code)
+                              CLEANING_MESSAGES.get(err.code, err.code))
         return
     connection.send_result(msg["id"], {"zustand": state})
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): "smoobu/cleaning/bulk", vol.Required("entry_id"): str,
+     vol.Required("benutzer_id"): vol.All(str, vol.Length(max=64)), vol.Required("bis"): str,
+     vol.Optional("von"): str, vol.Optional("ersetzen"): vol.Any(None, vol.All(str, vol.Length(max=64)))}
+)
+@websocket_api.async_response
+async def ws_cleaning_bulk(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """v1.19.1b2: alle offenen vergangenen Reinigungen bis „bis“ (ab „von“) gesammelt nachtragen (ohne Push).
+
+    „ersetzen“: bereits erledigte dieser Person mit umschreiben. Person auch „unbekannt“."""
+    try:
+        c = next(cc for cc, _ in _targets(hass, {"entry_id": msg["entry_id"], "apartment_id": ALL}))
+        bis = _date(msg["bis"]).isoformat()
+        von = _date(msg["von"]).isoformat() if msg.get("von") else None
+    except (vol.Invalid, StopIteration, ValueError):
+        connection.send_error(msg["id"], "not_found", "Konto oder Datum ungültig")
+        return
+    if not _cleaning_guard(connection, msg, [c], "reinigung_zuweisen"):
+        return
+    try:
+        res = await c.cleaning.async_bulk(connection.user, msg["benutzer_id"], bis, von, msg.get("ersetzen"))
+    except CleaningError as err:
+        connection.send_error(msg["id"], "unauthorized" if err.code == "unauthorized" else err.code, err.code)
+        return
+    connection.send_result(msg["id"], res)
 
 
 @websocket_api.websocket_command(
@@ -1347,8 +1543,33 @@ def ws_doorcode_get(hass: HomeAssistant, connection: websocket_api.ActiveConnect
     lock = doors._lock_cfg(_apt) if doors else {"typ": "kein"}  # noqa: SLF001
     connection.send_result(msg["id"], {"aktiv": bool(doors and doors.enabled), "code": doors.for_booking(msg["reservation_id"]) if doors else None,
                                        "schloss": lock.get("typ", "kein"),
-                                       "statisch": bool(doors and doors.static_code(_apt)),
+                                       "statisch": bool(doors and doors.static_mode(_apt)),
                                        "darf_erneuern": rechte.allowed(connection.user, c.config_entry.options, "belegung")})
+
+
+@websocket_api.websocket_command({vol.Required("type"): "smoobu/doorcode/tasks", **_TARGET})
+@callback
+def ws_doorcode_tasks(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """v1.20.0: Hinweise zum statischen Türcode für „Wartet auf dich“ (Recht „einstellungen“ – dort wird er gepflegt)."""
+    try:
+        pairs = _targets(hass, msg)
+    except vol.Invalid as err:
+        connection.send_error(msg["id"], "not_found", str(err))
+        return
+    if not _guard(connection, msg, [c for c, _ in pairs], "einstellungen"):
+        return
+    out = []
+    by_coord: dict[Any, set[Any]] = {}
+    for c, apt in pairs:
+        by_coord.setdefault(c, set()).add(apt)
+    for c, apts in by_coord.items():
+        doors = getattr(c, "doorcodes", None)
+        for h in doors.hints() if doors else []:
+            if h["wohnung_id"] not in apts:
+                continue
+            rec = next((r for r in c.records_all() if r["id"] == h.get("buchung_id")), {}) if h.get("buchung_id") else {}
+            out.append({**h, "entry_id": c.config_entry.entry_id, "gast": rec.get("gast"), "kuerzel": c.apartment_code(h["wohnung_id"])})
+    connection.send_result(msg["id"], {"aufgaben": out})
 
 
 @websocket_api.websocket_command({vol.Required("type"): "smoobu/doorcode/renew", **_TARGET, vol.Required("reservation_id"): vol.Coerce(int)})
@@ -1383,3 +1604,165 @@ def ws_focus(hass: HomeAssistant, connection: websocket_api.ActiveConnection, ms
             connection.send_result(msg["id"], {"aktiv": True, **focus})
             return
     connection.send_result(msg["id"], {"aktiv": False})
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): "smoobu/guide",
+    vol.Optional("entry_id"): str,
+    vol.Required("user_id"): str,
+    vol.Optional("sprache"): vol.In(zugang.LANGS),
+    vol.Optional("kontakt_name"): vol.All(str, vol.Length(max=60)),
+    vol.Optional("kontakt_telefon"): vol.All(str, vol.Length(max=40)),
+})
+@websocket_api.async_response
+async def ws_guide(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """v1.20.0b4: Zugangs-Anleitung als Text (zugang.py). Nur wer die Smoobu-Einstellungen ändern darf; Sprache
+    und Ansprechpartner aus der Karte (Entwurf) haben Vorrang vor den gespeicherten Optionen."""
+    entry = _settings_entry(hass, connection, msg)
+    if entry is None:
+        connection.send_error(msg["id"], "unauthorized", "Keine Berechtigung für die Smoobu-Einstellungen")
+        return
+    try:
+        result = await zugang.async_guide(hass, entry, msg["user_id"], connection.user, msg.get("sprache"),
+                                          msg.get("kontakt_name"), msg.get("kontakt_telefon"))
+    except zugang.GuideError as err:
+        connection.send_error(msg["id"], str(err), str(err))
+        return
+    connection.send_result(msg["id"], result)
+
+
+# ---------------------------------------------------------------------------
+# Lexware Office (v1.20.0, BETA) – Logik in lexware*.py
+# ---------------------------------------------------------------------------
+_LEX_OV = vol.Schema({
+    vol.Optional("hunde"): vol.Any(None, vol.All(vol.Coerce(int), vol.Range(min=0, max=20))),
+    vol.Optional("rabatt"): vol.All(vol.Coerce(float), vol.Range(min=0, max=99)),
+    vol.Optional("ist_firma"): bool,
+    vol.Optional("firma"): vol.All(str, vol.Length(max=120)),
+    vol.Optional("anrede"): vol.In(("", "herr", "frau")),
+    vol.Optional("gruppe"): vol.In(("direkt", "portal")),
+    vol.Optional("neu"): bool,
+    vol.Optional("zeilen"): {vol.Coerce(str): {vol.Optional("menge"): vol.Any(None, vol.Coerce(float)),
+                                                vol.Optional("einzel"): vol.Any(None, vol.Coerce(float))}},
+})
+
+
+def _lex(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any], right: str):
+    """Coordinator + Lexware-Modul oder Fehler senden (None)."""
+    try:
+        c, _apt = _resolve(hass, msg)
+    except vol.Invalid as err:
+        connection.send_error(msg["id"], "not_found", str(err))
+        return None, None
+    if not _guard(connection, msg, [c], right):
+        return None, None
+    return c, getattr(c, "lexware", None)
+
+
+@websocket_api.websocket_command({vol.Required("type"): "smoobu/lexware/status", **_TARGET, vol.Required("reservation_id"): vol.Coerce(int)})
+@callback
+def ws_lexware_status(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Rechnungs-/Zahlungsstand einer Buchung (Recht „finanzen“). `aktiv` = Modul an."""
+    c, lex = _lex(hass, connection, msg, "finanzen")
+    if c is None:
+        return
+    on = bool(lex and lex.enabled)
+    from .lexware import paid_meaning  # noqa: PLC0415
+
+    rec = next((r for r in c.records_all() if r.get("id") == msg["reservation_id"]), {}) or {}
+    group = "direkt" if rec.get("gruppe") == "Direkt" else "portal"
+    connection.send_result(msg["id"], {
+        "aktiv": on, "testmodus": bool(lex and lex.mock),
+        # Bedeutung des Smoobu-Hakens „bezahlt“ (gilt auch ohne Lexware: Beschriftung der Buttons)
+        "gruppe": group, "bedeutung": paid_meaning(c.config_entry.options, group),
+        "stand": lex.evaluate(msg["reservation_id"]) if on else None,
+        "darf_erstellen": rechte.allowed(connection.user, c.config_entry.options, "rechnungen"),
+    })
+
+
+@websocket_api.websocket_command({vol.Required("type"): "smoobu/lexware/preview", **_TARGET, vol.Required("reservation_id"): vol.Coerce(int),
+                                  vol.Optional("overrides", default={}): _LEX_OV})
+@websocket_api.async_response
+async def ws_lexware_preview(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    c, lex = _lex(hass, connection, msg, "rechnungen")
+    if c is None:
+        return
+    if not lex or not lex.enabled:
+        connection.send_error(msg["id"], "disabled", "Lexware ist in den Einstellungen aus")
+        return
+    try:
+        connection.send_result(msg["id"], await lex.preview(msg["reservation_id"], msg["overrides"]))
+    except ValueError as err:
+        connection.send_error(msg["id"], "invalid", str(err))
+
+
+@websocket_api.websocket_command({vol.Required("type"): "smoobu/lexware/create", **_TARGET, vol.Required("reservation_id"): vol.Coerce(int),
+                                  vol.Optional("overrides", default={}): _LEX_OV, vol.Optional("contact_id"): vol.Any(None, str)})
+@websocket_api.async_response
+async def ws_lexware_create(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    c, lex = _lex(hass, connection, msg, "rechnungen")
+    if c is None:
+        return
+    if not lex or not lex.enabled:
+        connection.send_error(msg["id"], "disabled", "Lexware ist in den Einstellungen aus")
+        return
+    try:
+        connection.send_result(msg["id"], await lex.create(msg["reservation_id"], msg["overrides"], msg.get("contact_id")))
+    except ValueError as err:
+        connection.send_error(msg["id"], "invalid", str(err))
+
+
+@websocket_api.websocket_command({vol.Required("type"): "smoobu/lexware/tasks", **_TARGET})
+@callback
+def ws_lexware_tasks(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Aufgaben für „Wartet auf dich“ (Kategorie „Rechnungen“) über alle gewählten Konten/Wohnungen."""
+    try:
+        pairs = _targets(hass, msg)
+    except vol.Invalid as err:
+        connection.send_error(msg["id"], "not_found", str(err))
+        return
+    coords = [c for c, _a in pairs]
+    if not _guard(connection, msg, coords, "finanzen"):
+        return
+    out: list[dict[str, Any]] = []
+    for c in dict.fromkeys(coords):
+        lex = getattr(c, "lexware", None)
+        if lex and lex.enabled:
+            apts = {a for cc, a in pairs if cc is c}
+            out += [{**t, "entry_id": c.config_entry.entry_id} for t in lex.tasks(apartment_ids=apts)]
+    from .lexware import paid_meaning  # noqa: PLC0415
+
+    first = coords[0].config_entry.options if coords else {}
+    connection.send_result(msg["id"], {"aufgaben": out, "aktiv": any(getattr(c, "lexware", None) and c.lexware.enabled for c in coords),
+                                       "bedeutung": {g: paid_meaning(first, g) for g in ("direkt", "portal")}})
+
+
+@websocket_api.websocket_command({vol.Required("type"): "smoobu/lexware/test", **_TARGET})
+@websocket_api.async_response
+async def ws_lexware_test(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Verbindung prüfen und Artikel neu laden (Recht „einstellungen“)."""
+    c, lex = _lex(hass, connection, msg, "einstellungen")
+    if c is None:
+        return
+    if not lex or not lex.enabled:
+        connection.send_result(msg["id"], {"ok": False, "fehler": "Lexware ist aus oder es fehlt der API-Key"})
+        return
+    res = await lex.test_connection()
+    if res.get("ok"):
+        await lex.refresh_articles()
+    connection.send_result(msg["id"], {**res, "artikel": lex.articles_choice()})
+
+
+@websocket_api.websocket_command({vol.Required("type"): "smoobu/lexware/refresh", **_TARGET, vol.Optional("reservation_id"): vol.Coerce(int)})
+@websocket_api.async_response
+async def ws_lexware_refresh(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Zahlungsstand sofort bei Lexware nachlesen (Button „Aktualisieren“)."""
+    c, lex = _lex(hass, connection, msg, "finanzen")
+    if c is None:
+        return
+    if not lex or not lex.enabled:
+        connection.send_error(msg["id"], "disabled", "Lexware ist in den Einstellungen aus")
+        return
+    await lex.async_poll(only=str(msg["reservation_id"]) if msg.get("reservation_id") else None)
+    connection.send_result(msg["id"], {"stand": lex.evaluate(msg["reservation_id"]) if msg.get("reservation_id") else None,
+                                       "status": dict(lex.status)})
