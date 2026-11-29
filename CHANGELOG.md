@@ -8,6 +8,8 @@ Changes are collected on the `develop` branch under "Unreleased". A release is c
 
 ## Unveröffentlicht / Unreleased
 
+- Wartung: neue GitHub-Action „Release-Vorschlag“ (sonntags) – fasst develop vs. main, Changelog, Versionsvorschlag, Doku-Stand und offene BETA-Kennzeichnungen in einem Issue zusammen / maintenance: weekly "release proposal" GitHub Action
+
 ## 1.20.1 – 2026-11-29
 
 **Deutsch**

@@ -1,0 +1,44 @@
+# Wöchentlicher Release-Vorschlag (seit v1.20.1, Entscheidung Betreiber 29.11.2026)
+#
+# Zweck: Die festen Prüfungen vor einem Release laufen hier statt in einer KI-Sitzung:
+# develop vs. main, Changelog, Versionsvorschlag, Doku-Stand (Screenshots/README) und offene
+# BETA-Kennzeichnungen. Ergebnis = ein Issue mit Label „release-vorschlag“, das bei jedem Lauf
+# aktualisiert wird (kein neues Issue je Woche).
+# Veröffentlicht wird hier NICHTS – Freigabe, Merge, Installation und Neustart bleiben beim Betreiber.
+name: Release-Vorschlag
+
+on:
+  schedule:
+    - cron: "0 10 * * 0"   # sonntags 10:00 UTC (= 11:00 Winterzeit / 12:00 Sommerzeit), vor der Freigabe-Abfrage
+  workflow_dispatch:        # manuell: Actions → Release-Vorschlag → Run workflow
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  vorschlag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # volle Historie: Tags und Datum der Screenshots
+
+      - name: Branches und Tags holen
+        run: git fetch --tags origin main develop
+
+      - name: Vorschlag erzeugen
+        run: python3 .github/scripts/release_vorschlag.py > vorschlag.md && cat vorschlag.md
+
+      - name: Issue anlegen oder aktualisieren
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh label create release-vorschlag --color 1f6f43 --description "Wöchentlicher Release-Vorschlag" --force
+          NR=$(gh issue list --label release-vorschlag --state open --json number -q '.[0].number')
+          TITEL="Release-Vorschlag $(date +%Y-%m-%d): $(head -1 vorschlag.md | sed 's/^## //')"
+          if [ -n "$NR" ]; then
+            gh issue edit "$NR" --title "$TITEL" --body-file vorschlag.md
+          else
+            gh issue create --title "$TITEL" --body-file vorschlag.md --label release-vorschlag
+          fi
