@@ -28,6 +28,7 @@ from typing import Any
 
 from .channels import GROUP_DIRECT, GROUP_PORTAL
 from .models import (
+    block_title,
     first_name,
     guest_count,
     guest_name,
@@ -177,6 +178,8 @@ def booking_record(
         "storniert": cancelled,
         "blockiert": blocked,
         "gast": guest_name(booking) if not blocked else None,
+        # v1.20.0b6 (Issue #23): Titel der Sperrzeit aus Smoobu (guest-name), sonst None
+        "sperre_titel": (block_title(booking) or None) if blocked else None,
         # v1.17.0: für die Stammgast-Erkennung (Smoobu-Gast-ID, sonst E-Mail/Name)
         "gast_id": booking.get("guestId") if not blocked else None,
         "vorname": first_name(booking) if not blocked else None,

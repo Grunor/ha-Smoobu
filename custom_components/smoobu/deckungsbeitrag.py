@@ -82,6 +82,11 @@ def config_from_options(options: Any) -> CostConfig:
     share = list(o.get(CONF_COST_GRID_SHARE) or DEFAULT_COST_GRID_SHARE)
     if len(share) != 12:
         share = list(DEFAULT_COST_GRID_SHARE)
+    # v1.19.1b5: Modus „jahreswert“ = ein Netzanteil für alle Monate (statisch über das Jahr)
+    from .energie import CONF_COST_GRID_SHARE_YEAR, DEFAULT_COST_GRID_SHARE_YEAR, grid_share_mode
+
+    if grid_share_mode(o) == "jahreswert":
+        share = [float(o.get(CONF_COST_GRID_SHARE_YEAR, DEFAULT_COST_GRID_SHARE_YEAR))] * 12
     return CostConfig(
         # v1.19.0 (Wunsch Betreiber 20.11.2026): Reinigung = Zeit × Stundenlohn. Die alte Option „€ je Aufenthalt“
         # ist jetzt der Standard-Stundenlohn – bei Standardzeit 60 min bleibt der Betrag gleich (17 € = 17 €/h × 1 h).
@@ -202,7 +207,7 @@ def build_table(records: list[dict[str, Any]], cfg: CostConfig) -> CostTable:
 
 
 def apply(records: list[dict[str, Any]], table: CostTable, measured: dict[str, Any] | None = None,
-          cleaning: dict[Any, float] | None = None) -> None:
+          cleaning: dict[Any, float] | None = None, vat: dict[str, Any] | None = None) -> None:
     """Je Gästebuchung variable Kosten und Deckungsbeitrag ergänzen (in place).
 
     `var_naechte` = Kosten je Nacht inkl. anteiliger Reinigung/Wäsche (Aufenthaltskosten
@@ -245,4 +250,16 @@ def apply(records: list[dict[str, Any]], table: CostTable, measured: dict[str, A
         per_night = [round(n["heizung"] + n["warmwasser"] + n["wasser"] + n["strom"] + stay_part, 4) for n in nights]
         r["var_naechte"] = per_night
         r["var_kosten"] = round(sum(per_night), 2)
+        # v1.20.0: Kosten ohne Vorsteuer (Umsatzsteuer aktiv, Nächte ab „USt-pflichtig seit“) – ust.py
+        if vat and vat.get("modus") == "regel":
+            from .ust import cost_net  # noqa: PLC0415
+
+            net = []
+            for i, n in enumerate(nights):
+                day = arrival + timedelta(days=i)
+                net.append(round(sum(cost_net(k, n[k], day, vat) for k in ("heizung", "warmwasser", "wasser", "strom"))
+                                 + cost_net("reinigung", clean / r["naechte"], day, vat)
+                                 + cost_net("waesche", table.cfg.laundry / r["naechte"], day, vat), 4))
+            r["var_naechte_ohne_ust"] = net
+            r["var_kosten_ohne_ust"] = round(sum(net), 2)
         r["db"] = round(r["netto"] - r["var_kosten"], 2)

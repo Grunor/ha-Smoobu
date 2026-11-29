@@ -8,7 +8,110 @@ Changes are collected on the `develop` branch under "Unreleased". A release is c
 
 ## Unveröffentlicht / Unreleased
 
-- Roadmap: `ROADMAP.md` mit geplanten Funktionen (je ein Issue mit Label `roadmap`) / roadmap file with planned features (one issue each, label `roadmap`)
+## 1.20.0 – 2026-11-29
+
+**Deutsch**
+- Stabiler Release mit allen Änderungen der Betas 1.19.1b1–1.19.1b6 und 1.20.0b1–1.20.0b6 (Einzelheiten in den Abschnitten unten). Die wichtigsten Neuerungen:
+  - **Umsatzsteuer (optional):** neuer Reiter, „USt-pflichtig seit“, Steuersätze mit Gültigkeit, Steuerart je Preisbestandteil, Kosten ohne Vorsteuer, Umschalter Brutto / ohne USt, Kachel „Umsatzsteuer“
+  - **Lexware Office (BETA, optional, Modul):** Rechnungsentwurf aus den Buchungsdetails, Zahlungsstand per Webhook, Hinweise in „Wartet auf dich“, Push-Art „Rechnungen & Zahlungen“, Recht „Rechnungen erstellen (Lexware)“
+  - **Neue Begriffe** „Umsatz“ (bisher Brutto) und „Erlös“ (bisher Netto); Einstellung **Bedeutung „bezahlt“** je Kanalgruppe
+  - **Reinigung:** später planen mit automatischer Sperre in Smoobu, nachtragen (auch „Unbekannt“ und als Sammel-Nachtragen), Reinigungszeit je Person, Person nach Frist anonymisieren (Standard 10 Jahre)
+  - **Türcodes:** statischer Code mit Gültigkeit und nächstem Code, Erinnerung vor Ablauf, Push-Art „Türcode“
+  - **Kalender:** Sperre oder Direktbuchung über „＋“ anlegen (BETA), Titel von Sperrzeiten ([#23](https://github.com/Grunor/ha-Smoobu/issues/23))
+  - **Zugangs-Anleitung** für Reinigungskräfte (5 Sprachen) unter Benutzer & Rechte; Passwort ändern im Fokus-Modus
+  - **Netzanteil der Stromkosten** wählbar (Sensor, Energie-Dashboard, Monatswerte, Jahreswert); Einstellungen neu geordnet („Preise & Kanäle“, „Kosten“)
+  - Neue Funktionen tragen das Label **BETA** (Liste in `docs/BETA.md`)
+- **Hinweise beim Umstieg von 1.19.0**
+  - ⚠️ **Geänderte Entitäts-IDs:** `…_nettoumsatz_monat/_jahr` → `…_erlos_monat/_jahr`, `…_aktueller_gast_nettopreis` / `…_nachster_gast_nettopreis` → `…_aktueller_gast_erlos` / `…_nachster_gast_erlos`, `…_auswertung_brutto` → `…_auswertung_umsatz`, `…_auswertung_netto` → `…_auswertung_erlos`, `…_auswertung_netto_pro_nacht` → `…_auswertung_erlos_pro_nacht`. Die Umbenennung erfolgt automatisch (Historie bleibt) – **Automationen, Skripte und Dashboards mit den alten IDs bitte anpassen**
+  - Nach dem Update Home Assistant neu starten
+  - Umsatzsteuer und Lexware sind standardmäßig aus; Lexware-Entwürfe immer in Lexware prüfen
+
+**English**
+- Stable release with all changes of betas 1.19.1b1–1.19.1b6 and 1.20.0b1–1.20.0b6 (details in the sections below). Main changes:
+  - **VAT (optional):** new tab, "VAT liable since", rates with validity, tax type per price element, costs without input VAT, toggle gross / excl. VAT, tile "VAT"
+  - **Lexware Office (BETA, optional, module):** draft invoice from the booking details, payment status via webhook, notices in "Waiting for you", push type "Invoices & payments", permission "Create invoices (Lexware)"
+  - **New terms** "revenue" (formerly gross) and "revenue after commission" (formerly net); setting **meaning of "paid"** per channel group
+  - **Cleaning:** plan later with automatic block in Smoobu, record past cleanings (also "Unknown" and in bulk), cleaning time per person, anonymise person after retention period (default 10 years)
+  - **Door codes:** static code with validity and next code, reminder before expiry, push type "door code"
+  - **Calendar:** add block or direct booking via "＋" (BETA), block titles (#23)
+  - **Access guide** for cleaners (5 languages) under Users & permissions; password change in focus mode
+  - **Grid share of power costs** selectable (sensor, energy dashboard, monthly values, annual value); settings reorganised ("Prices & channels", "Costs")
+  - New features carry the label **BETA** (list in `docs/BETA.md`)
+- **Notes when upgrading from 1.19.0**
+  - ⚠️ **Changed entity IDs** (see German list above, English: `…_revenue_after_commission…`, `…_analysis_revenue`). Renamed automatically (history kept) – **please update automations, scripts and dashboards using the old IDs**
+  - Restart Home Assistant after the update
+  - VAT and Lexware are off by default; always review Lexware drafts in Lexware
+
+## 1.20.0b6
+
+- **Kalender: „＋“ – Sperre oder Direktbuchung anlegen** (BETA): Maske mit Umschalter Sperre/Buchung. Sperre mit **Titel** (erscheint als „Blockiert: <Titel>“) und Notiz. Direktbuchung mit Gastdaten, Personen, Hund, Ankunftszeit, Sprache, Direktkanal, **Preisvorschlag aus Smoobu** (Buchungstool, sonst Summe der Tagespreise; änderbar), Anzahlung und Bezahlt-Status; danach öffnen sich die Buchungsdetails. Vorher Prüfung auf Überschneidungen. Recht „Kalender ändern“, für Buchungen zusätzlich „Gästedaten sehen“; Preis nur mit „Finanzen“. Ob Smoobu dem Gast eine Bestätigung schickt, entscheidet die Smoobu-Einstellung. „🔒 Sperren“ nach Markierung im Kalender öffnet dieselbe Maske. Neuer Befehl `smoobu/booking/create` (mit `dry_run`) / **calendar "＋" – add block or direct booking** (BETA): block with title and note, direct booking with guest data, price suggestion from Smoobu, deposit and paid status
+- **BETA-Kennzeichnung für alle neuen Funktionen:** zentrale Liste in der Kartendatei, offene Labels in `docs/BETA.md`. Das Label verschwindet erst mit einem stabilen Release nach einzelner Freigabe / **BETA label for all new features**, open labels listed in `docs/BETA.md`
+
+- **Titel von Sperrzeiten** ([#23](https://github.com/Grunor/ha-Smoobu/issues/23)): Den Namen, den man einer Sperre in Smoobu gibt (z. B. „Eigennutzung“, „Familie Müller“), zeigt die Integration jetzt an – im Belegungskalender als „Blockiert: <Titel>“, in Kalender-, Buchungs- und Übersichtskarten und in den Buchungsdetails (neues Feld `sperre_titel`; sichtbar mit Recht „Gästedaten sehen“). Ohne Titel wie bisher „Blockiert“ / **block titles** (#23): the name given to a block in Smoobu is now shown – calendar "Blockiert: <title>", cards and booking details (new field `sperre_titel`, visible with permission "see guest data")
+
+## 1.20.0b5
+
+- **Zugangs-Anleitung umgezogen:** jetzt unter Einstellungen → Benutzer & Rechte (unter „Rollen der Benutzer“), damit Benutzer anlegen, Rolle vergeben und Zugang schicken an einer Stelle liegen. Verwalter sehen den Block weiterhin. Einträge (Ansprechpartner, Sprachen) bleiben erhalten / **Access guide moved** to Settings → Users & permissions
+
+## 1.20.0b4
+
+- **Zugangs-Anleitung für Reinigungskräfte:** Einstellungen → Reinigung & Zugang → „Zugangs-Anleitung“ (ab 1.20.0b5 unter Benutzer & Rechte). Je Reinigungskraft (ohne Admins) Sprache wählen (Deutsch, English, Polski, Nederlands, Français) und „Anleitung erstellen“: fertiger Text mit App-Links (iPhone/Android), externer Adresse (Nabu Casa bevorzugt), Benutzername, Link „Passwort ändern“ und Kurzanleitung Reinigungsboard – zum Kopieren, Teilen oder direkt per WhatsApp. Das Passwort steht nie im Text. Ansprechpartner (Name, Telefon) einstellbar, leer = wer die Anleitung erstellt. Nur mit Recht „Einstellungen“ / **Access guide for cleaners:** ready-made text per cleaner and language with app links, external address, username, change-password link and a short board guide – copy, share or WhatsApp; never contains the password
+- **Fokus-Modus:** Die Profilseite „Sicherheit“ (`/profile/security`) ist jetzt erlaubt, damit Reinigungskräfte ihr Passwort selbst ändern können (Home Assistant kann einen Wechsel beim ersten Login nicht erzwingen). Auf der Reinigungsseite gibt es dafür den Button 🔑 „Passwort ändern“ / **Focus mode:** the profile security page is allowed so cleaners can change their own password; 🔑 button on the cleaning page
+
+## 1.20.0b3
+
+- **Lexware ist jetzt ein Modul:** Ein-/Ausschalten unter Allgemein & Abruf → Module („Lexware Office (Beta)“, gleiche Einstellung wie bisher). Der Reiter „Lexware (Beta)“ erscheint nur mit eingeschaltetem Modul; einschalten geht auch ohne API-Key (Hinweis „API-Key fehlt“, Modul bleibt bis Key/Testmodus inaktiv). „Bedeutung bezahlt“ steht ohne Lexware im Reiter Preise & Kanäle / **Lexware is now a module:** switch it on/off under General & sync → Modules; the Lexware tab only shows with the module on; "meaning of paid" moves to Prices & channels without Lexware
+
+## 1.20.0b2
+
+- Umsatzsteuer → „Steuerart je Preisbestandteil“: Liste nur noch aus **Direktbuchungen mit Nächten ab „USt-pflichtig seit“** (Portal-Buchungen nutzen die Zuordnung nicht); ältere Bestandteile ausgeblendet, außer schon zugeordnet – per „Ältere zeigen“ einblendbar / VAT → tax type per price element: list only from **direct bookings with nights since "VAT liable since"**; older elements hidden unless already mapped ("show older")
+
+## 1.20.0b1
+
+⚠️ **Vor dem Update lesen:** Entitäts-IDs mit „nettoumsatz/nettopreis/auswertung_brutto/netto“ werden automatisch auf „erlos/umsatz“ umbenannt (Historie bleibt) – Automationen, Skripte und Dashboards mit den alten IDs bitte anpassen. Lexware ist **BETA**: jeden Entwurf in Lexware prüfen / **read before updating:** entity IDs are renamed automatically (history kept) – update automations, scripts and dashboards using the old IDs. Lexware is **BETA**: review every draft in Lexware.
+
+- **Statischer Türcode mit Gültigkeit:** Je Wohnung „gültig ab/bis“ (ganze Tage) und ein **nächster Code** mit eigenem Zeitraum (Einstellungen → Reinigung & Zugang → Türcodes). Jede Buchung bekommt den Code, der an ihrem **Anreisetag** gilt; Gäste, die schon da sind, behalten ihren. Am Starttag rückt der nächste Code automatisch nach. Gilt für eine Buchung kein Code, bekommt sie keinen (Platzhalter „Code folgt“), dazu Aufgabe in „Wartet auf dich“ und Push (neue Push-Art „Türcode“); Erinnerung 14 Tage vor Ablauf, solange kein nächster Code eingetragen ist (einstellbar) / **static door code with validity:** "valid from/until" per property plus a **next code** with its own period; each booking gets the code valid on its arrival day, the next code moves up automatically; bookings without a valid code and an expiring code without successor create a task and a push (new push type "door code")
+- **Reinigung später planen:** Im Reinigungsboard und in den Buchungsdetails lässt sich der Reinigungstag wählen (Recht „Reinigung zuweisen“) – vom Abreisetag bis höchstens zur nächsten Belegung (Gast oder Sperre). Liegt er nach der Abreise, sperrt die Integration die Nächte bis zum Vortag der Reinigung automatisch in Smoobu (Hinweis „Reinigung geplant (HA)“); am Reinigungstag bleibt eine Anreise möglich. Verschieben passt die Sperre an, zurück auf den Abreisetag gibt sie frei, früher erledigt gibt den Rest ab dem Folgetag frei. Storno oder geänderte Abreise räumt die Sperre automatisch weg. Board, Aufgaben, Push und Vorabend-Erinnerung richten sich nach dem geplanten Tag / **plan cleaning later:** choose the cleaning day (permission "assign cleaning") from departure up to the next occupancy; a later day automatically blocks the nights in between in Smoobu, moving adjusts it, resetting or finishing early releases it; cancellations clean it up automatically
+- **Begriffe neu (⚠️ geänderte Entitäts-IDs):** „Umsatz“ = was der Gast zahlt (bisher „Brutto“), „Erlös“ = nach Provision und Gebühren (bisher „Netto“), Deckungsbeitrag unverändert; Umsatzsteuer als eigene Achse **inkl. USt / ohne USt**; ADR und RevPAR bleiben („Erlös-RevPAR“ statt „Netto-RevPAR“). Die Entitäts-IDs werden beim Update **automatisch umbenannt**, sofern sie noch der Standard-ID entsprechen (Historie bleibt erhalten): `…_nettoumsatz_monat/_jahr` → `…_erlos_monat/_jahr`, `…_aktueller_gast_nettopreis` / `…_nachster_gast_nettopreis` → `…_aktueller_gast_erlos` / `…_nachster_gast_erlos`, `…_auswertung_brutto` → `…_auswertung_umsatz`, `…_auswertung_netto` → `…_auswertung_erlos`, `…_auswertung_netto_pro_nacht` → `…_auswertung_erlos_pro_nacht` (englisch: `…_revenue_after_commission…`, `…_analysis_revenue`). **Automationen, Skripte und Dashboards mit den alten IDs bitte anpassen.** Attribut-Schlüssel (`brutto`, `netto`) bleiben unverändert / **new terms (⚠️ changed entity IDs):** "revenue" = what the guest pays (formerly "gross"), "revenue after commission" (formerly "net"); VAT as its own axis **incl./excl. VAT**; ADR and RevPAR stay. Entity IDs are **renamed automatically** on update if they still match the default ID (history kept) – **please update automations, scripts and dashboards using the old IDs.** Attribute keys (`brutto`, `netto`) unchanged
+- **Umsatzsteuer (optional)** – neuer Reiter „Umsatzsteuer“: Besteuerung (aus / Kleinunternehmer / Regelbesteuerung), **„USt-pflichtig seit“** (Nächte davor ohne USt), Steuersätze mit Gültigkeit (deutsche Sätze inkl. 2. Halbjahr 2020 voreingetragen), Steuerart je Smoobu-Preisbestandteil (Standard ermäßigt, Portale komplett), optional Nettobetrag aus der Lexware-Rechnung, Kosten ohne Vorsteuer je Kostenart; Provisionen per Reverse Charge wie berechnet. Wirkt in Finanzen, Statistik und Umsatz-Sensoren; Umschalter **Brutto / ohne USt** in der Filterleiste, Kachel „Umsatzsteuer“ je Satz. Bisheriges „Netto“ heißt jetzt **„Erlös“** / **VAT (optional)** – new tab "VAT": taxation (off / small business / standard), **"VAT liable since"** (nights before without VAT), rates with validity (German rates incl. H2 2020 prefilled), tax type per Smoobu price element (default reduced, portals as a whole), optionally the net amount from the Lexware invoice, costs without input VAT per cost type; commissions under reverse charge as charged. Applies to finances, statistics and revenue sensors; toggle **gross / excl. VAT** in the filter bar, tile "VAT" per rate. Former "Net" is now called **"revenue after commission"**
+- **Lexware Office (BETA, optional)** – neuer Reiter „Lexware (Beta)“ und Options-Schritt: Rechnungsentwurf per Button in den Buchungsdetails nach Regelzeilen aus Lexware-Artikeln (Mengen je Nacht/Person/Zusatzperson/Kind/Hund, Bedingungen, Rest aus dem Buchungspreis, Gesamtrabatt, Platzhalter `[Portal]`/`[n]`), Vorschau mit Kontaktsuche über den Namen (Firmen: Firmenname, Gast als Ansprechpartner), Privat brutto / Firma netto, Rechnungsdatum heute mit Fälligkeit am Anreisetag; Zahlungsstand per Webhook + stündlich, Hinweise „Rechnung fehlt“, „Entwurf offen“, „Anzahlung fehlt – Storno möglich“, „Rest offen“ in „Wartet auf dich“ und neue Push-Art „Rechnungen & Zahlungen“; neues Recht „Rechnungen erstellen (Lexware)“; Testmodus mit Beispiel-Lexware / **Lexware Office (BETA, optional)** – new tab "Lexware (beta)" and options step: draft invoice by button in the booking details from rules based on Lexware articles (quantities per night/person/extra person/child/dog, conditions, remainder of the booking price, total discount, placeholders), preview with contact lookup by name (companies: company name, guest as contact person), private gross / company net, invoice date today due on arrival day; payment status via webhook + hourly, notices in "Waiting for you" and new push type "Invoices & payments"; new permission "Create invoices (Lexware)"; test mode with sample Lexware
+- Neue Einstellung **Bedeutung „bezahlt“** je Kanalgruppe (Direkt/Portal), auch ohne Lexware: „Zahlung erhalten“ oder „Rechnung gestellt“ – Buttons und „Wartet auf dich“ beschriften sich passend; mit Lexware automatisch aus Lexware / new setting **meaning of "paid"** per channel group, also without Lexware: "payment received" or "invoice issued" – buttons and "Waiting for you" are labelled accordingly; with Lexware set automatically
+
+- Roadmap: `ROADMAP.md` mit geplanten Funktionen (je ein Issue mit Label `roadmap`) / roadmap file with planned features (one issue each, label `roadmap`) und öffentliches [Roadmap-Board](https://github.com/users/Grunor/projects/1) / and public roadmap board
+
+## 1.19.1b6
+
+- Einstellungen neu geordnet: **Aufschläge je Kanal, Booking.com Genius und Last-Minute** liegen jetzt im Reiter **„Preise & Kanäle“** (vorher „Provisionen & Kanäle“) bei Provisionen, Direktkanälen und Portal-Zahlung; der Reiter **„Kosten“** (vorher „Kosten & Preise“) enthält nur noch die Kosten und ist nur mit Modul Kosten sichtbar. Werte und Berechnung unverändert / settings reorganised: **channel markups, Booking.com Genius and last-minute** moved to the tab **"Prices & channels"** (formerly "Commissions & channels"); the tab **"Costs"** (formerly "Costs & prices") only holds costs and is only shown with the costs module. Values and calculation unchanged
+- Einstellungen → Stromkosten, Messergebnis: zeigt jetzt die Quelle des Netzanteils und den Sensor („Netzanteil aus sensor.…“); in 1.19.1b5 fehlten diese Angaben in der Karte / settings → power costs, measured result: now shows the grid share source and sensor (missing in the card in 1.19.1b5)
+
+## 1.19.1b5
+
+- **Netzanteil der Stromkosten wählbar** (Einstellungen → Kosten & Preise → „Netzanteil“, auch im Options-Dialog): **Sensor** je Wohnung (Netzbezug in kWh, z. B. Verbrauch der Wohnung zeitgleich nach Autarkie auf Netz/PV aufgeteilt; Anteil je Stunde = Sensor ÷ Stromzähler, Lücken im Sensor wie importierte Monats- oder Tageswerte werden über die Lücke gemittelt), **Energie-Dashboard** (ganzes Haus, wie bisher), **feste Monatswerte** oder **Jahreswert** (ein Wert für alle Monate, wirkt auch bei Strom „Konstant“). Der bisherige Schalter „Netzanteil stündlich messen“ wird übernommen; ohne Messwert gelten die Monatswerte. Messergebnis zeigt Quelle und Sensor / **grid share of power costs selectable**: **sensor** per property (grid import in kWh; share per hour = sensor ÷ power meter, gaps such as imported monthly/daily values are averaged over the gap), **energy dashboard** (whole house, as before), **fixed monthly values** or **annual value** (one value for all months, also with power "Constant"). The previous switch "Measure grid share hourly" is taken over; without a measured value the monthly values apply
+
+## 1.19.1b4
+
+- Reinigungszeit je Person: in Einstellungen → Reinigung & Zugang neben dem Stundenlohn eine eigene Standardzeit (Minuten) je Reinigungskraft. Reihenfolge: je Reinigung gebuchte Dauer > Zeit der Person > allgemeiner Standard. Gilt für Kosten/Deckungsbeitrag, Statistik und als Vorschlag im Board und in den Buchungsdetails / cleaning time per person next to the hourly wage; order: booked duration > person's time > general default; used for costs, statistics and as placeholder on the board and in booking details
+
+## 1.19.1b3
+
+- Datenschutz: neue Einstellung **„Person aufbewahren“** (Reinigung & Zugang → Datenschutz, Standard 10 Jahre). Danach wird in erledigten Reinigungen die Person zu „Unbekannt“ und „abgehakt von“ entfernt; Tag, Wohnung, Dauer und Kosten bleiben für die Statistik. Geprüft beim Start und täglich / privacy: new setting **"Keep person for"** (default 10 years); afterwards the person in completed cleanings becomes "Unknown" and "checked off by" is removed; date, property, duration and costs stay
+- README: Datenschutz-Hinweis zu Reinigungsdaten (Beschäftigtendaten, Informationspflicht) und zur Verantwortlichkeit / README: privacy note on cleaning data (staff data, duty to inform) and controller role
+
+## 1.19.1b2
+
+- Reinigung nachtragen mit Person „Unbekannt“ – für Altfälle, bei denen niemand mehr weiß, wer gereinigt hat; Stundenlohn 0 €/h (eigener Wert über `cleaning_wages` → `unbekannt` möglich) / record cleanings with person "Unknown" for old stays; wage 0 €/h (own value via `cleaning_wages` → `unbekannt`)
+- Sammel-Nachtragen: `smoobu/cleaning/bulk` hakt alle offenen vergangenen Reinigungen bis zu einem Datum (optional ab einem Datum) ohne Push ab; `ersetzen` schreibt bereits nachgetragene einer Person um / bulk recording: `smoobu/cleaning/bulk` marks all open past cleanings up to a date as done without push; `ersetzen` reassigns ones already recorded for a person
+- Erledigte Reinigungen bleiben dauerhaft gespeichert (vorher 3 Jahre), damit die Statistik auch für nachgetragene Jahre ab 2020 stimmt / completed cleanings are kept permanently (previously 3 years)
+
+## 1.19.1b1
+
+**Reinigung nachtragen.** Vergangene Reinigungen lassen sich jetzt nachträglich erfassen – auch Monate zurück, z. B. für die Zeit vor v1.19.0 oder wenn im Urlaub jemand anderes gereinigt hat.
+**Record past cleanings.** Past cleanings can now be recorded afterwards – even months back, e.g. for the time before v1.19.0 or when someone else cleaned during your holiday.
+
+- Buchungsdetails: Bei einer vergangenen, noch nicht erfassten Reinigung erscheint im Abschnitt „Reinigung“ die Auswahl „Wer hat gereinigt?“, optional die Dauer und der Knopf „✓ Nachtragen“ (Recht „Reinigung zuweisen“) / booking details: for a past cleaning that was not recorded, the "Cleaning" section shows "Who cleaned?", an optional duration and a "✓ Record" button (right "Assign cleaning")
+- Nachtragen setzt „gereinigt von“ und „erledigt“ in einem Schritt – ohne Push an die Person und ohne Abhak-Zeitpunkt, damit „Ø Minuten bis zum Abhaken“ nicht verfälscht wird; Kosten und Reinigungsstatistik zählen sie normal mit (Liste: „nachgetragen“) / recording sets "cleaned by" and "done" in one step – no push to the person and no check-off time, so "avg. minutes until checked off" stays correct; costs and cleaning statistics include it as usual (list: "recorded later")
+- Nachgetragene Reinigungen lassen sich in den Buchungsdetails wieder öffnen oder in der Dauer korrigieren / recorded cleanings can be reopened or their duration corrected in the booking details
+- Schnittstelle: `smoobu/cleaning/set` mit `aktion: nachtragen`; `smoobu/cleaning/get` mit `reservation_id` liefert die Reinigung einer Buchung ohne Zeitfenster / API: `smoobu/cleaning/set` with `aktion: nachtragen`; `smoobu/cleaning/get` with `reservation_id` returns one booking's cleaning without a time window
 
 ## 1.19.0 – 2026-11-21
 

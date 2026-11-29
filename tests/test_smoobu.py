@@ -235,8 +235,17 @@ async def test_options_and_unload(hass, setup):
     bad = await hass.config_entries.options.async_configure(result["flow_id"], {label: "#!"})
     assert bad["errors"] == {label: "invalid_code"}
     result = await hass.config_entries.options.async_configure(result["flow_id"], {label: "fw1x"})
+    # v1.20.0: Schritt „Lexware Office (Beta)“ – Testmodus an, kein API-Key
+    assert result["type"] == "form" and result["step_id"] == "lexware"
+    result = await hass.config_entries.options.async_configure(result["flow_id"], {
+        "lexware_enabled": True, "lexware_api_key": "", "lexware_api_key_loeschen": False, "lexware_mock": True,
+        "lexware_tax_private": "gross", "lexware_tax_company": "net", "lexware_invoice_date": "erstellung",
+        "lexware_deposit_pct": 50, "lexware_deposit_days": 7, "lexware_contact_search": "name",
+        "paid_direkt": "lexware_zahlung", "paid_portal": "lexware_rechnung"})
     assert result["type"] == "create_entry"
     o = setup.options
+    assert o["lexware_enabled"] is True and o["lexware_mock"] is True and "lexware_api_key" not in o
+    assert o["paid_meaning"] == {"direkt": "lexware_zahlung", "portal": "lexware_rechnung"}
     assert o["commissions"]["Airbnb"] == 20 and o["commissions"]["Expedia"] == 18
     assert o["cost_cleaning"] == 20 and o["cost_grid_share"][0] == 70 and o["channel_markups"] == {"Airbnb": 33.0}
     assert o["notify_buchung"] is True and o["notify_buchung_to"] == ["notify.mobile_app_test"]
@@ -384,13 +393,13 @@ async def test_direct_vs_portal(hass, setup):
     assert float(share.state) == 60.0, share.state
     assert share.attributes["kanaele"]["Airbnb"]["provision"] == 46.5
     assert share.attributes["ersparnis_direkt"] == round(450.5 * 0.155, 2)
-    net = hass.states.get("sensor.smoobu_ferienwohnung_nettoumsatz_jahr")
+    net = hass.states.get("sensor.smoobu_ferienwohnung_erlos_jahr")
     assert float(net.state) == 704.0
     assert float(hass.states.get("sensor.smoobu_ferienwohnung_umsatz_direkt_jahr").state) == 450.5
     assert float(hass.states.get("sensor.smoobu_ferienwohnung_umsatz_portale_jahr").state) == 300.0
     assert float(hass.states.get("sensor.smoobu_ferienwohnung_provision_gebuhren_jahr").state) == 46.5
     assert hass.states.get("sensor.smoobu_ferienwohnung_aktueller_gast_kanalgruppe").state == "Portal"
-    assert float(hass.states.get("sensor.smoobu_ferienwohnung_aktueller_gast_nettopreis").state) == 253.5
+    assert float(hass.states.get("sensor.smoobu_ferienwohnung_aktueller_gast_erlos").state) == 253.5
     p = hass.states.get("sensor.smoobu_ferienwohnung_preis_aktueller_gast")
     assert p.attributes["kanal_gruppe"] == "Portal" and p.attributes["netto"] == 253.5
 
@@ -409,7 +418,7 @@ async def test_channel_and_selection(hass, setup):
         "select", "select_option",
         {"entity_id": "select.smoobu_ferienwohnung_auswertung_zeitraum", "option": "monat"}, blocking=True)
     await hass.async_block_till_done()
-    brutto = hass.states.get("sensor.smoobu_ferienwohnung_auswertung_brutto")
+    brutto = hass.states.get("sensor.smoobu_ferienwohnung_auswertung_umsatz")
     assert brutto.attributes["kanal"] == "Airbnb" and brutto.attributes["zeitraum"] == "monat"
     # Airbnb-Buchung 13.–16.11.: 3 Nächte à 100 € im November
     assert float(brutto.state) == 300.0

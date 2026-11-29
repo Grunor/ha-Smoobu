@@ -33,6 +33,12 @@ from . import rechte
 from . import energie
 from .energie import (
     CONF_COST_GRID_SHARE_AUTO,
+    CONF_COST_GRID_SHARE_ENTITIES,
+    CONF_COST_GRID_SHARE_MODE,
+    CONF_COST_GRID_SHARE_YEAR,
+    DEFAULT_COST_GRID_SHARE_YEAR,
+    GRID_SHARE_MODES,
+    grid_share_mode,
     CONF_COST_POWER_ENTITIES,
     CONF_COST_POWER_SOURCE,
     CONF_COST_PREHEAT_ENTITIES,
@@ -54,16 +60,22 @@ from .energie import (
     DEFAULT_COST_PREHEAT_HOURS,
     POWER_SOURCES,
 )
+from . import lexware as lex
+from . import ust as ust_mod
+from . import lexware_regeln as lex_regeln
+from .lexware_zahlung import DEFAULT_PAID_MEANING, PAID_MEANINGS
 from .tuercode import (
     CONF_DOOR_CODE_AFTER,
     CONF_DOOR_CODE_BEFORE,
     CONF_DOOR_CODE_DIGITS,
     CONF_DOOR_CODE_ENABLED,
     CONF_DOOR_CODE_NOTE,
+    CONF_DOOR_CODE_REMIND,
     CONF_DOOR_LOCKS,
     DEFAULT_AFTER_H,
     DEFAULT_BEFORE_H,
     DEFAULT_DIGITS,
+    DEFAULT_REMIND_DAYS,
     LOCK_TYPES,
     MODES,
     STATIC_RE,
@@ -72,6 +84,9 @@ from .reinigung import (
     CONF_CLEANING_NOTIFY,
     CONF_CLEANING_PHONES,
     CONF_CLEANING_REMIND_TIME,
+    CONF_CLEANING_KEEP_YEARS,
+    CONF_CLEANING_MINUTES_BY_USER,
+    DEFAULT_CLEANING_KEEP_YEARS,
     DEFAULT_CLEANING_REMIND_TIME,
 )
 from .const import (
@@ -173,6 +188,7 @@ from .const import (
 )
 from .notifications import opt_enabled, opt_quiet, opt_recipients
 from . import privacy
+from . import zugang
 
 
 _HHMM_RE = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
@@ -264,10 +280,18 @@ def current(entry: ConfigEntry) -> dict[str, Any]:
         CONF_CLEANING_NOTIFY: bool(o.get(CONF_CLEANING_NOTIFY, True)),
         CONF_CLEANING_REMIND_TIME: str(o.get(CONF_CLEANING_REMIND_TIME, DEFAULT_CLEANING_REMIND_TIME))[:5],
         CONF_CLEANING_PHONES: {str(k): str(v) for k, v in (o.get(CONF_CLEANING_PHONES) or {}).items() if v},
+        # v1.19.1b3: Datenschutz – Person in erledigten Reinigungen nach N Jahren anonymisieren
+        CONF_CLEANING_KEEP_YEARS: int(o.get(CONF_CLEANING_KEEP_YEARS, DEFAULT_CLEANING_KEEP_YEARS)),
+        # v1.20.0b4: Zugangs-Anleitung – Sprache je Benutzer, Ansprechpartner (leer = wer den Text erzeugt)
+        zugang.CONF_GUIDE_LANGS: {str(k): str(v) for k, v in (o.get(zugang.CONF_GUIDE_LANGS) or {}).items() if v in zugang.LANGS},
+        zugang.CONF_GUIDE_CONTACT_NAME: str(o.get(zugang.CONF_GUIDE_CONTACT_NAME) or ""),
+        zugang.CONF_GUIDE_CONTACT_PHONE: str(o.get(zugang.CONF_GUIDE_CONTACT_PHONE) or ""),
         # Kosten & Preise (v1.18.0)
         CONF_COST_CLEANING: float(o.get(CONF_COST_CLEANING, DEFAULT_COST_CLEANING)),  # ab v1.19.0: €/h
         CONF_COST_CLEANING_MINUTES: float(o.get(CONF_COST_CLEANING_MINUTES, DEFAULT_COST_CLEANING_MINUTES)),
-        CONF_CLEANING_WAGES: {str(k): float(v) for k, v in (o.get(CONF_CLEANING_WAGES) or {}).items() if v not in (None, "")},  # 0 €/h bleibt sichtbar
+        CONF_CLEANING_WAGES: {str(k): float(v) for k, v in (o.get(CONF_CLEANING_WAGES) or {}).items() if v not in (None, "")},
+        # v1.19.1b4: Standard-Reinigungszeit je Person (Minuten)
+        CONF_CLEANING_MINUTES_BY_USER: {str(k): float(v) for k, v in (o.get(CONF_CLEANING_MINUTES_BY_USER) or {}).items() if v not in (None, "")},  # 0 €/h bleibt sichtbar
         CONF_COST_LAUNDRY: float(o.get(CONF_COST_LAUNDRY, DEFAULT_COST_LAUNDRY)),
         CONF_COST_HEATING_YEAR: float(o.get(CONF_COST_HEATING_YEAR, DEFAULT_COST_HEATING_YEAR)),
         CONF_COST_HOT_WATER_YEAR: float(o.get(CONF_COST_HOT_WATER_YEAR, DEFAULT_COST_HOT_WATER_YEAR)),
@@ -282,6 +306,10 @@ def current(entry: ConfigEntry) -> dict[str, Any]:
         CONF_COST_POWER_ENTITIES: {str(k): str(v) for k, v in (o.get(CONF_COST_POWER_ENTITIES) or {}).items() if v},
         CONF_COST_PRICE_ENTITY: o.get(CONF_COST_PRICE_ENTITY) or None,
         CONF_COST_GRID_SHARE_AUTO: bool(o.get(CONF_COST_GRID_SHARE_AUTO, True)),
+        # v1.19.1b5: Netzanteil aus Sensor / Energie-Dashboard / Monatswerten / Jahreswert (alter Schalter wird übernommen)
+        CONF_COST_GRID_SHARE_MODE: grid_share_mode(o),
+        CONF_COST_GRID_SHARE_ENTITIES: {str(k): str(v) for k, v in (o.get(CONF_COST_GRID_SHARE_ENTITIES) or {}).items() if v},
+        CONF_COST_GRID_SHARE_YEAR: float(o.get(CONF_COST_GRID_SHARE_YEAR, DEFAULT_COST_GRID_SHARE_YEAR)),
         CONF_COST_PREHEAT_ENTITIES: {str(k): str(v) for k, v in (o.get(CONF_COST_PREHEAT_ENTITIES) or {}).items() if v},
         CONF_COST_PREHEAT_HOURS: float(o.get(CONF_COST_PREHEAT_HOURS, DEFAULT_COST_PREHEAT_HOURS)),
         CONF_COST_VACANCY_MODE: str(o.get(CONF_COST_VACANCY_MODE, DEFAULT_COST_VACANCY_MODE)),
@@ -292,6 +320,7 @@ def current(entry: ConfigEntry) -> dict[str, Any]:
         CONF_DOOR_CODE_AFTER: float(o.get(CONF_DOOR_CODE_AFTER, DEFAULT_AFTER_H)),
         CONF_DOOR_CODE_NOTE: bool(o.get(CONF_DOOR_CODE_NOTE, True)),
         CONF_DOOR_LOCKS: {str(k): dict(v) for k, v in (o.get(CONF_DOOR_LOCKS) or {}).items()},
+        CONF_DOOR_CODE_REMIND: int(o.get(CONF_DOOR_CODE_REMIND, DEFAULT_REMIND_DAYS)),  # v1.20.0
         # v1.19.0: Wasser und Heizung ebenfalls konstant (Standard) oder aus Zähler
         CONF_COST_WATER_SOURCE: str(o.get(CONF_COST_WATER_SOURCE, "konstant")),
         CONF_COST_WATER_ENTITIES: {str(k): str(v) for k, v in (o.get(CONF_COST_WATER_ENTITIES) or {}).items() if v},
@@ -310,6 +339,28 @@ def current(entry: ConfigEntry) -> dict[str, Any]:
         CONF_LASTMINUTE_MAX_DISCOUNT: float(o.get(CONF_LASTMINUTE_MAX_DISCOUNT, DEFAULT_LASTMINUTE_MAX_DISCOUNT)),
         # v1.18.0: Saisons (Statistik/Finanzen: Zeitraum „Saison“, Gruppierung „Saison“)
         "saisons": season_cfg.from_options(o),
+        # v1.20.0 (BETA): Lexware Office (lexware.py). Der API-Key geht nie an die Karte (siehe public()).
+        lex.CONF_LEX_ENABLED: bool(lex.opt(o, lex.CONF_LEX_ENABLED)),
+        lex.CONF_LEX_KEY: str(o.get(lex.CONF_LEX_KEY) or ""),
+        lex.CONF_LEX_MOCK: bool(lex.opt(o, lex.CONF_LEX_MOCK)),
+        lex.CONF_LEX_RULES: {g: [dict(r) for r in (o.get(lex.CONF_LEX_RULES) or {}).get(g, [])] for g in lex_regeln.GROUPS},
+        lex.CONF_LEX_TAX_COMPANY: str(lex.opt(o, lex.CONF_LEX_TAX_COMPANY)),
+        lex.CONF_LEX_TAX_PRIVATE: str(lex.opt(o, lex.CONF_LEX_TAX_PRIVATE)),
+        lex.CONF_LEX_INVOICE_DATE: str(lex.opt(o, lex.CONF_LEX_INVOICE_DATE)),
+        lex.CONF_LEX_PAYMENT_TEXT: {g: str((o.get(lex.CONF_LEX_PAYMENT_TEXT) or {}).get(g) or lex_regeln.DEFAULT_PAYMENT_TEXT[g])
+                                    for g in lex_regeln.GROUPS},
+        lex.CONF_LEX_DEPOSIT_PCT: float(lex.opt(o, lex.CONF_LEX_DEPOSIT_PCT)),
+        lex.CONF_LEX_DEPOSIT_DAYS: int(lex.opt(o, lex.CONF_LEX_DEPOSIT_DAYS)),
+        lex.CONF_LEX_DRAFT_DAYS: int(lex.opt(o, lex.CONF_LEX_DRAFT_DAYS)),
+        lex.CONF_LEX_MISSING_DAYS: int(lex.opt(o, lex.CONF_LEX_MISSING_DAYS)),
+        lex.CONF_LEX_SEARCH: str(lex.opt(o, lex.CONF_LEX_SEARCH)),
+        lex.CONF_LEX_COUNTRY: str(lex.opt(o, lex.CONF_LEX_COUNTRY)),
+        lex.CONF_LEX_WEBHOOK: bool(lex.opt(o, lex.CONF_LEX_WEBHOOK)),
+        lex.CONF_LEX_SYNC: bool(lex.opt(o, lex.CONF_LEX_SYNC)),
+        # v1.20.0: Umsatzsteuer (ust.py) – Grundschalter, „USt-pflichtig seit“, Ansicht, Sätze, Zuordnung, Kosten
+        **_ust_values(o),
+        # Bedeutung des Smoobu-Hakens „bezahlt“ je Kanalgruppe – gilt auch ohne Lexware
+        lex.CONF_PAID_MEANING: {g: str((o.get(lex.CONF_PAID_MEANING) or {}).get(g) or DEFAULT_PAID_MEANING[g]) for g in lex_regeln.GROUPS},
     }
     # Je Push-Art an/aus und Empfänger (gleiche Rückfallregeln wie der Benachrichtigungsdienst)
     for kind in NOTIFY_TYPES:
@@ -434,6 +485,18 @@ async def meta(hass: HomeAssistant, entry: ConfigEntry, user: Any) -> dict[str, 
         "saison_standard": season_cfg.DEFAULT_SEASONS,
         # v1.19.0: Auswahl für Stromzähler, Strompreis und Vorheizstart + Messergebnis je Wohnung
         **energy_meta(hass, coordinator),
+        # v1.20.0: Umsatzsteuer – Preisbestandteile aus den Buchungen (für die Zuordnung)
+        "ust": {"bestandteile": ust_mod.elements_seen(coordinator.records_all(), (o.get(ust_mod.CONF_UST_SINCE) or None))
+                if coordinator else [],
+                "standard_saetze": ust_mod.DEFAULT_RATES, "kostenarten": list(ust_mod.COST_KINDS)},
+        # v1.20.0 (BETA): Lexware – Artikel-Auswahl, Vorlage der Regelzeilen, Verbindungsstand
+        "lexware": {
+            "artikel": coordinator.lexware.articles_choice() if coordinator and getattr(coordinator, "lexware", None) else [],
+            "vorlage": lex_regeln.TEMPLATE, "mengen": list(lex_regeln.QUANTITIES), "bedingungen": list(lex_regeln.CONDITIONS),
+            "bedeutungen": list(PAID_MEANINGS),
+            "status": dict(coordinator.lexware.status) if coordinator and getattr(coordinator, "lexware", None) else {},
+            "aktiv": bool(coordinator and getattr(coordinator, "lexware", None) and coordinator.lexware.enabled),
+        },
     }
 
 
@@ -485,6 +548,8 @@ def energy_meta(hass: HomeAssistant, coordinator: Any) -> dict[str, Any]:
         return {
             "entitaet": res.get("entitaet"), "von": res.get("von"), "bis": res.get("bis"), "fehler": res.get("fehler"),
             "netzanteil_gemessen": res.get("netzanteil_gemessen"), "preis_entitaet": res.get("preis_entitaet"),
+            # v1.19.1b5: Quelle des Netzanteils (sensor/energie_dashboard/monatswerte/jahreswert) und Sensor
+            "netzanteil_modus": res.get("netzanteil_modus"), "netzanteil_entitaet": res.get("netzanteil_entitaet"),
             "leerstand_modus": res.get("leerstand_modus"), "einheit": res.get("einheit") or "kWh",
             "monate": [{"monat": k, **v} for k, v in months],
             "buchungen_gemessen": len(res.get("buchungen", {})),
@@ -714,6 +779,112 @@ def _wages(value: Any) -> dict[str, float]:
     return out
 
 
+def _user_minutes(value: Any) -> dict[str, float]:
+    """v1.19.1b4: {HA-Benutzer-ID: Minuten 1–600}; leer = allgemeine Standard-Reinigungszeit."""
+    if not isinstance(value, dict):
+        raise vol.Invalid("invalid_list")
+    out = {}
+    for uid, mins in value.items():
+        if mins in (None, ""):
+            continue
+        try:
+            m = float(mins)
+        except (TypeError, ValueError) as err:
+            raise vol.Invalid("invalid_number") from err
+        if not 1 <= m <= 600:
+            raise vol.Invalid("invalid_number")
+        out[str(uid)] = round(m)
+    return out
+
+
+def _lex_rules(value: Any) -> dict[str, list[dict[str, Any]]]:
+    """v1.20.0: Regelzeilen je Kanalgruppe (Lexware). Nur bekannte Schlüssel, höchstens 30 Zeilen je Gruppe."""
+    if not isinstance(value, dict):
+        raise vol.Invalid("invalid_rules")
+    out: dict[str, list[dict[str, Any]]] = {}
+    for group in lex_regeln.GROUPS:
+        rows = value.get(group) or []
+        if not isinstance(rows, list) or len(rows) > 30:
+            raise vol.Invalid("invalid_rules")
+        clean = []
+        for r in rows:
+            if not isinstance(r, dict):
+                raise vol.Invalid("invalid_rules")
+            row = {k: r[k] for k in ("artikel", "hinweis", "menge", "ab", "max", "anzahl", "bedingung", "wert", "preis") if r.get(k) not in (None, "")}
+            row.setdefault("menge", "pauschal")
+            row.setdefault("preis", "artikel")
+            clean.append(row)
+        errs = lex_regeln.validate_rules(clean)
+        if errs:
+            raise vol.Invalid("invalid_" + errs[0].removeprefix("invalid_"))
+        out[group] = clean
+    return out
+
+
+def _lex_texts(value: Any) -> dict[str, str]:
+    if not isinstance(value, dict):
+        raise vol.Invalid("invalid")
+    return {g: str(value.get(g) or "")[:500] for g in lex_regeln.GROUPS}
+
+
+def _paid_meaning(value: Any) -> dict[str, str]:
+    if not isinstance(value, dict) or any(value.get(g) not in PAID_MEANINGS for g in lex_regeln.GROUPS):
+        raise vol.Invalid("invalid")
+    return {g: value[g] for g in lex_regeln.GROUPS}
+
+
+def _ust_values(o: Any) -> dict[str, Any]:
+    cfg = ust_mod.opts_of(dict(o))
+    return {
+        ust_mod.CONF_UST_MODE: cfg["modus"],
+        ust_mod.CONF_UST_SINCE: cfg["seit"].isoformat() if cfg["seit"] else None,
+        ust_mod.CONF_UST_VIEW: cfg["ansicht"],
+        ust_mod.CONF_UST_RATES: [{"ab": str(r.get("ab"))[:10], "ermaessigt": float(r.get("ermaessigt") or 0), "regel": float(r.get("regel") or 0)}
+                                 for r in cfg["saetze"]],
+        ust_mod.CONF_UST_MAP: dict(cfg["zuordnung"]),
+        ust_mod.CONF_UST_PORTAL: cfg["portal"],
+        ust_mod.CONF_UST_DEFAULT: cfg["standard"],
+        ust_mod.CONF_UST_COSTS: dict(cfg["kosten"]),
+        ust_mod.CONF_UST_LEXWARE: cfg["lexware"],
+    }
+
+
+def _ust_rates(value: Any) -> list[dict[str, Any]]:
+    if not isinstance(value, list) or not 1 <= len(value) <= 20:
+        raise vol.Invalid("invalid_ust_rates")
+    out = []
+    for r in value:
+        try:
+            ab = date.fromisoformat(str(r.get("ab"))[:10]).isoformat()
+            e, g = float(r.get("ermaessigt")), float(r.get("regel"))
+        except (TypeError, ValueError, AttributeError) as err:
+            raise vol.Invalid("invalid_ust_rates") from err
+        if not (0 <= e <= 50 and 0 <= g <= 50):
+            raise vol.Invalid("invalid_ust_rates")
+        out.append({"ab": ab, "ermaessigt": e, "regel": g})
+    return sorted(out, key=lambda x: x["ab"])
+
+
+def _ust_map(value: Any) -> dict[str, str]:
+    if not isinstance(value, dict) or len(value) > 100 or any(v not in ust_mod.KINDS for v in value.values()):
+        raise vol.Invalid("invalid")
+    return {str(k)[:120]: v for k, v in value.items()}
+
+
+def _ust_costs(value: Any) -> dict[str, str]:
+    if not isinstance(value, dict) or any(k not in ust_mod.COST_KINDS or v not in ust_mod.KINDS for k, v in value.items()):
+        raise vol.Invalid("invalid")
+    return dict(value)
+
+
+def public(values: dict[str, Any]) -> dict[str, Any]:
+    """Werte für die Karte: API-Key nie im Klartext, nur ob einer gespeichert ist (v1.20.0)."""
+    out = dict(values)
+    out["lexware_api_key_gesetzt"] = bool(out.get(lex.CONF_LEX_KEY))
+    out[lex.CONF_LEX_KEY] = ""
+    return out
+
+
 def _locks(value: Any) -> dict[str, dict[str, Any]]:
     """{Wohnungs-ID: {typ, entitaet, slot_von, slot_bis, modus, code}} – Schloss-Adapter und Code-Modus
     für Türcodes (v1.19.0; Modus „statisch“ z. B. für einen Schlüsseltresor ab v1.19.0b2)."""
@@ -730,7 +901,7 @@ def _locks(value: Any) -> dict[str, dict[str, Any]]:
             code = str(cfg.get("code") or "").strip()
             if not STATIC_RE.fullmatch(code):
                 raise vol.Invalid("invalid_static_code")
-            mode = {"modus": "statisch", "code": code}
+            mode = {"modus": "statisch", "code": code, **_static_validity(cfg, code)}
         if typ == "kein":
             out[str(apt)] = {"typ": "kein", **mode}
             continue
@@ -748,6 +919,39 @@ def _locks(value: Any) -> dict[str, dict[str, Any]]:
     return out
 
 
+def _day(value: Any) -> str | None:
+    """Datum JJJJ-MM-TT oder leer."""
+    if value in (None, ""):
+        return None
+    try:
+        return date.fromisoformat(str(value)[:10]).isoformat()
+    except ValueError as err:
+        raise vol.Invalid("invalid_static_dates") from err
+
+
+def _static_validity(cfg: dict[str, Any], code: str) -> dict[str, Any]:
+    """v1.20.0: Gültigkeit des statischen Codes (ganze Tage) und nächster Code mit eigenem Zeitraum.
+
+    Regeln: bis ≥ ab; nächster Code braucht „ab“; er beginnt nach dem aktuellen (nach „ab“ und nach „bis“,
+    falls gesetzt), sein „bis“ ≥ sein „ab“. Leere Felder werden nicht gespeichert."""
+    ab, bis = _day(cfg.get("ab")), _day(cfg.get("bis"))
+    if ab and bis and bis < ab:
+        raise vol.Invalid("invalid_static_dates")
+    out: dict[str, Any] = {k: v for k, v in (("ab", ab), ("bis", bis)) if v}
+    nxt = str(cfg.get("naechster_code") or "").strip()
+    if not nxt:
+        return out
+    if not STATIC_RE.fullmatch(nxt):
+        raise vol.Invalid("invalid_static_code")
+    nab, nbis = _day(cfg.get("naechster_ab")), _day(cfg.get("naechster_bis"))
+    if not nab or (ab and nab <= ab) or (bis and nab <= bis) or (nbis and nbis < nab):
+        raise vol.Invalid("invalid_static_dates")
+    out.update({"naechster_code": nxt, "naechster_ab": nab})
+    if nbis:
+        out["naechster_bis"] = nbis
+    return out
+
+
 def _phones(value: Any) -> dict[str, str]:
     if not isinstance(value, dict):
         raise vol.Invalid("invalid_list")
@@ -758,6 +962,20 @@ def _phones(value: Any) -> dict[str, str]:
         if not _NOTIFY_RE.fullmatch(str(svc)):
             raise vol.Invalid("invalid_entity")
         out[str(uid)] = str(svc)
+    return out
+
+
+def _guide_langs(value: Any) -> dict[str, str]:
+    """v1.20.0b4: {Benutzer-ID: Sprache} der Zugangs-Anleitung; leer = Deutsch (wird nicht gespeichert)."""
+    if not isinstance(value, dict):
+        raise vol.Invalid("invalid_list")
+    out = {}
+    for uid, lang in value.items():
+        if lang in (None, ""):
+            continue
+        if lang not in zugang.LANGS:
+            raise vol.Invalid("invalid_lang")
+        out[str(uid)] = str(lang)
     return out
 
 
@@ -810,9 +1028,15 @@ FIELDS: dict[str, Any] = {
     CONF_CLEANING_NOTIFY: bool,
     CONF_CLEANING_REMIND_TIME: _hhmm,
     CONF_CLEANING_PHONES: _phones,
+    CONF_CLEANING_KEEP_YEARS: _int(1, 30),
+    zugang.CONF_GUIDE_LANGS: _guide_langs,
+    zugang.CONF_GUIDE_CONTACT_NAME: vol.All(vol.Coerce(str), vol.Strip, vol.Length(max=60)),
+    zugang.CONF_GUIDE_CONTACT_PHONE: vol.All(vol.Coerce(str), vol.Strip, vol.Length(max=40),
+                                             vol.Match(r"^[0-9+()/ .\-]*$", msg="invalid_phone")),
     CONF_COST_CLEANING: _num(0, 1000),
     CONF_COST_CLEANING_MINUTES: _num(0, 600),
     CONF_CLEANING_WAGES: _wages,
+    CONF_CLEANING_MINUTES_BY_USER: _user_minutes,
     CONF_COST_LAUNDRY: _num(0, 1000),
     CONF_COST_HEATING_YEAR: _num(0, 100000),
     CONF_COST_HOT_WATER_YEAR: _num(0, 100000),
@@ -826,6 +1050,9 @@ FIELDS: dict[str, Any] = {
     CONF_COST_POWER_ENTITIES: _entity_map,
     CONF_COST_PRICE_ENTITY: vol.Any(None, "", vol.Match(r"^(sensor|input_number|number)\.[a-z0-9_]+$")),
     CONF_COST_GRID_SHARE_AUTO: bool,
+    CONF_COST_GRID_SHARE_MODE: vol.In(GRID_SHARE_MODES),
+    CONF_COST_GRID_SHARE_ENTITIES: _entity_map,
+    CONF_COST_GRID_SHARE_YEAR: _num(0, 100),
     CONF_COST_PREHEAT_ENTITIES: _entity_map,
     CONF_COST_PREHEAT_HOURS: _num(0, 24),
     CONF_COST_VACANCY_MODE: vol.In(VACANCY_MODES),
@@ -835,6 +1062,7 @@ FIELDS: dict[str, Any] = {
     CONF_DOOR_CODE_AFTER: _num(0, 48),
     CONF_DOOR_CODE_NOTE: bool,
     CONF_DOOR_LOCKS: _locks,
+    CONF_DOOR_CODE_REMIND: _int(0, 90),  # v1.20.0: Erinnerung vor Ablauf des statischen Codes (0 = aus)
     CONF_COST_WATER_SOURCE: vol.In(POWER_SOURCES),
     CONF_COST_WATER_ENTITIES: _entity_map,
     CONF_COST_WATER_PRICE: _num(0, 100),
@@ -851,6 +1079,33 @@ FIELDS: dict[str, Any] = {
     CONF_LASTMINUTE_DAYS: _int(1, 14),
     CONF_LASTMINUTE_MAX_DISCOUNT: _num(0, 30),
     "saisons": season_cfg.validate,
+    lex.CONF_LEX_ENABLED: bool,
+    lex.CONF_LEX_KEY: vol.All(str, vol.Length(max=200)),
+    "lexware_api_key_loeschen": bool,
+    lex.CONF_LEX_MOCK: bool,
+    lex.CONF_LEX_RULES: _lex_rules,
+    lex.CONF_LEX_TAX_COMPANY: vol.In(lex_regeln.TAX_TYPES),
+    lex.CONF_LEX_TAX_PRIVATE: vol.In(lex_regeln.TAX_TYPES),
+    lex.CONF_LEX_INVOICE_DATE: vol.In(lex_regeln.INVOICE_DATES),
+    lex.CONF_LEX_PAYMENT_TEXT: _lex_texts,
+    lex.CONF_LEX_DEPOSIT_PCT: _num(0, 100),
+    lex.CONF_LEX_DEPOSIT_DAYS: _int(1, 60),
+    lex.CONF_LEX_DRAFT_DAYS: _int(0, 30),
+    lex.CONF_LEX_MISSING_DAYS: _int(0, 365),
+    lex.CONF_LEX_SEARCH: vol.In(("name", "email", "beide")),
+    lex.CONF_LEX_COUNTRY: vol.Match(r"^[A-Z]{2}$"),
+    lex.CONF_LEX_WEBHOOK: bool,
+    lex.CONF_LEX_SYNC: bool,
+    lex.CONF_PAID_MEANING: _paid_meaning,
+    ust_mod.CONF_UST_MODE: vol.In(ust_mod.MODES),
+    ust_mod.CONF_UST_SINCE: vol.Any(None, "", vol.All(str, vol.Match(r"^\d{4}-\d{2}-\d{2}$", msg="invalid_date"))),
+    ust_mod.CONF_UST_VIEW: vol.In(ust_mod.VIEWS),
+    ust_mod.CONF_UST_RATES: _ust_rates,
+    ust_mod.CONF_UST_MAP: _ust_map,
+    ust_mod.CONF_UST_PORTAL: vol.In(ust_mod.KINDS),
+    ust_mod.CONF_UST_DEFAULT: vol.In(ust_mod.KINDS),
+    ust_mod.CONF_UST_COSTS: _ust_costs,
+    ust_mod.CONF_UST_LEXWARE: bool,
     **{f"notify_{kind}": bool for kind in NOTIFY_TYPES},
     **{f"notify_{kind}_to": _pattern_list(_NOTIFY_RE) for kind in NOTIFY_TYPES},
     **{f"notify_{kind}_quiet": bool for kind in NOTIFY_TYPES},
@@ -872,6 +1127,15 @@ def validate(hass: HomeAssistant, entry: ConfigEntry, changes: dict[str, Any], u
             # Eigene Fehlercodes durchreichen, sonst allgemein „ungültig“
             msg = str(err.msg) if getattr(err, "msg", None) else ""
             errors[key] = msg if msg.startswith(("invalid_", "duplicate_")) else "invalid"
+
+    # v1.20.0: leerer API-Key aus der Karte = bisherigen behalten; entfernen nur über „lexware_api_key_loeschen“
+    if lex.CONF_LEX_KEY in changes and not str(changes.get(lex.CONF_LEX_KEY) or "").strip():
+        values[lex.CONF_LEX_KEY] = current(entry)[lex.CONF_LEX_KEY]
+    if values.pop("lexware_api_key_loeschen", False):
+        values[lex.CONF_LEX_KEY] = ""
+    # v1.20.0b3 (Wunsch Betreiber 28.11.2026): Lexware ist ein Modul unter „Allgemein“ – einschalten geht auch ohne
+    # API-Key (Reiter „Lexware“ erscheint, dort Key oder Testmodus eintragen); ohne beides bleibt es inaktiv
+    # (LexwareModule.enabled), der Reiter zeigt „API-Key fehlt“.
 
     # Wer im Dashboard ändern darf und welche Rolle jemand hat, legen nur Admins fest
     if not (user and user.is_admin):
@@ -897,6 +1161,11 @@ def validate(hass: HomeAssistant, entry: ConfigEntry, changes: dict[str, Any], u
     # v1.19.0: Modus „zaehler“ braucht mindestens einen Zähler
     if values[CONF_COST_POWER_SOURCE] == "zaehler" and not values[CONF_COST_POWER_ENTITIES] and CONF_COST_POWER_ENTITIES not in errors:
         errors[CONF_COST_POWER_ENTITIES] = "power_entity_required"
+    # v1.19.1b5: Netzanteil aus Sensor braucht je gemessener Wohnung einen Netz-Sensor
+    if (values[CONF_COST_GRID_SHARE_MODE] == "sensor" and values[CONF_COST_POWER_SOURCE] == "zaehler"
+            and CONF_COST_GRID_SHARE_ENTITIES not in errors
+            and any(apt not in values[CONF_COST_GRID_SHARE_ENTITIES] for apt in values[CONF_COST_POWER_ENTITIES])):
+        errors[CONF_COST_GRID_SHARE_ENTITIES] = "grid_share_entity_required"
     # Wasser/Heizung aus Zähler: Zähler und ein Preis (fest oder Entität) nötig
     for src, ents, price, pent in ((CONF_COST_WATER_SOURCE, CONF_COST_WATER_ENTITIES, CONF_COST_WATER_PRICE, CONF_COST_WATER_PRICE_ENTITY),
                                    (CONF_COST_HEAT_SOURCE, CONF_COST_HEAT_ENTITIES, CONF_COST_HEAT_PRICE, CONF_COST_HEAT_PRICE_ENTITY)):
@@ -959,7 +1228,10 @@ def validate(hass: HomeAssistant, entry: ConfigEntry, changes: dict[str, Any], u
     merged[CONF_ASSIST_GAPS] = merged["notify_luecken"]
     merged[CONF_NOTIFY_QUIET_MESSAGES] = not merged["notify_nachricht_quiet"]
     # Leere Werte entfernen statt als None speichern (gleiches Verhalten wie der Options-Dialog)
-    for key in (CONF_AI_ENTITY, CONF_HISTORY_SINCE):
+    # v1.20.0: Ansicht nur speichern, wenn bewusst gewählt – sonst folgt sie dem Modus (Regelbesteuerung → ohne USt)
+    if ust_mod.CONF_UST_VIEW not in changes and ust_mod.CONF_UST_VIEW not in entry.options:
+        merged.pop(ust_mod.CONF_UST_VIEW, None)
+    for key in (CONF_AI_ENTITY, CONF_HISTORY_SINCE, lex.CONF_LEX_KEY, ust_mod.CONF_UST_SINCE):
         if not merged.get(key):
             merged.pop(key, None)
     return merged, {}

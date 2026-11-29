@@ -22,12 +22,58 @@
  * der Ausgabe maskiert (esc), damit kein fremdes HTML ausgeführt wird.
  */
 
-const SMOOBU_CARDS_VERSION = "1.19.0";
+const SMOOBU_CARDS_VERSION = "1.20.0";
 
 // ---------------------------------------------------------------------------
 // Texte (Deutsch; Englisch für HA-Oberflächen in anderer Sprache)
 // ---------------------------------------------------------------------------
 const EN = {
+  // v1.20.0b4: Zugangs-Anleitung
+  "Zugangs-Anleitung": "Access guide", "Anleitung erstellen": "Create guide", "Anleitung für": "Guide for", "Text kopieren": "Copy text",
+  "Teilen": "Share", "Leer = wer die Anleitung erstellt.": "Empty = whoever creates the guide.", "Passwort ändern": "Change password",
+  "Fertiger Text für neue Reinigungskräfte: App installieren, mit Home Assistant verbinden, anmelden, Passwort ändern, Reinigungsboard.":
+    "Ready-made text for new cleaners: install the app, connect to Home Assistant, log in, change password, cleaning board.",
+  "Noch keine Reinigungskraft ohne Admin-Rechte (Reiter Benutzer & Rechte).": "No cleaner without admin rights yet (Users & permissions tab).",
+  "Das Passwort steht bewusst nicht im Text – bitte auf einem anderen Weg schicken (z. B. SMS oder mündlich).":
+    "The password is deliberately not in the text – please send it another way (e.g. SMS or in person).",
+  "Text markiert – bitte kopieren": "Text selected – please copy",
+  "Keine externe Adresse – Nabu Casa oder externe URL in den HA-Netzwerkeinstellungen fehlt.": "No external address – Nabu Casa or an external URL in the HA network settings is missing.",
+  "Für Admins gibt es keine Anleitung.": "There is no guide for admins.", "Benutzer nicht gefunden.": "User not found.",
+  "Nur Ziffern, Leerzeichen und + ( ) / . -": "Only digits, spaces and + ( ) / . -", "Unbekannte Sprache": "Unknown language",
+  // v1.20.0: Umsatzsteuer
+  "Umsatzsteuer": "VAT", "inkl. USt": "incl. VAT", "Erlös-RevPAR (Erlös je verfügbarer Nacht)": "RevPAR after commission (per available night)", "ohne USt": "excl. VAT", "Erlös je belegter Nacht": "Revenue after commission per occupied night", "Erlös je verfügbarer Nacht": "Revenue after commission per available night", "Umsatz ohne USt": "Revenue excl. VAT", "Umsatz ohne USt/Nacht": "Revenue excl. VAT/night", "keine im Zeitraum": "none in period",
+  "Beträge mit oder ohne Umsatzsteuer": "Amounts with or without VAT", "USt ab": "VAT from", "Erlös (nach Provision und Gebühren) je verfügbarer Nacht": "Revenue after commission and fees per available night",
+  // v1.20.0 (BETA): Lexware Office
+  "Rechnung": "Invoice", "keine Rechnung": "no invoice", "Entwurf": "Draft", "offen": "open", "Anzahlung unvollständig": "Deposit incomplete",
+  "Anzahlung erhalten": "Deposit received", "bezahlt": "paid", "storniert": "cancelled", "Testmodus": "Test mode",
+  "Rechnungsentwurf erstellen": "Create draft invoice", "In Lexware öffnen": "Open in Lexware", "Aktualisieren": "Refresh",
+  "Betrag": "Amount", "Anzahlung (Soll)": "Deposit (due)", "Gezahlt": "Paid", "gezahlt": "paid", "Fällig": "Due", "Zahlungen": "Payments",
+  "Für diese Buchung gibt es noch keine Rechnung in Lexware.": "There is no invoice in Lexware for this booking yet.",
+  "Entwurf noch nicht in Lexware finalisiert": "Draft not finalised in Lexware yet", "Anzahlung fehlt – Storno möglich": "Deposit missing – cancellation possible",
+  "Restzahlung offen (Anreise erreicht)": "Balance open (arrival reached)", "Rechnung fehlt": "Invoice missing", "Rechnung erstellen": "Create invoice",
+  "Vorschau Rechnungsentwurf": "Draft invoice preview", "Vorschau wird berechnet …": "Calculating preview …", "Firma": "Company", "Firmenname": "Company name",
+  "Anrede": "Salutation", "Herr": "Mr", "Frau": "Ms", "Hunde": "Dogs", "Gesamtrabatt": "Total discount", "Kontakt": "Contact", "Ansprechpartner": "Contact person",
+  "– Kontakt wählen –": "– choose contact –", "Neuen Kontakt anlegen": "Create new contact", "Kundennr.": "Customer no.", "Neuer Kontakt wird angelegt": "A new contact will be created",
+  "Position": "Line", "Menge": "Quantity", "brutto": "gross", "USt": "VAT", "Rest aus Buchungspreis": "remainder of booking price",
+  "Nettorechnung": "Net invoice", "Bruttorechnung": "Gross invoice", "Rabatt": "Discount", "netto": "net", "Rechnungsdatum": "Invoice date", "fällig": "due",
+  "Neu berechnen": "Recalculate", "Entwurf in Lexware anlegen": "Create draft in Lexware", "Rechnungsentwurf in Lexware anlegen?": "Create draft invoice in Lexware?",
+  "Entwurf in Lexware angelegt": "Draft created in Lexware", "Aus Lexware aktualisiert": "Refreshed from Lexware",
+  "Lexware bekommt nur einen Entwurf – prüfen und finalisieren in Lexware.": "Lexware only receives a draft – review and finalise it in Lexware.",
+  "Zahlungsstatus kommt automatisch aus Lexware": "Payment status comes automatically from Lexware",
+  "„Bezahlt“ = Rechnung gestellt – kommt automatisch aus Lexware": "\"Paid\" = invoice issued – set automatically from Lexware",
+  "Rechnung gestellt": "Invoice issued", "Rechnung nicht gestellt": "Invoice not issued", "Rechnung nicht als gestellt markiert": "Invoice not marked as issued",
+  "Hund erkannt – Anzahl eintragen": "Dog detected – enter number", "Firmenname fehlt": "Company name missing",
+  "Summe weicht vom Smoobu-Preis ab": "Total differs from the Smoobu price", "Rechnungsdatum liegt in der Zukunft (vordatiert)": "Invoice date is in the future (forward-dated)",
+  "Rest-Preis weicht deutlich vom Artikelpreis ab (Rabatt/Saisonpreis?)": "Remainder price differs clearly from the article price (discount/seasonal price?)",
+  "Lexware (Beta)": "Lexware (beta)", "Lexware einschalten": "Enable Lexware", "API-Key": "API key", "Verbindung": "Connection",
+  "Verbindung testen & Artikel laden": "Test connection & load articles", "Artikel": "Articles", "verbunden": "connected", "Lexware verbunden": "Lexware connected",
+  "Abgleich per Webhook": "Sync via webhook", "Haken in Smoobu setzen": "Set ticks in Smoobu", "Positionen – Direktbuchungen": "Lines – direct bookings",
+  "Positionen – Portal-Buchungen": "Lines – portal bookings", "Zeile": "Line", "Vorlage übernehmen": "Use template", "Zahlungstext": "Payment text",
+  "Bedeutung „bezahlt“": "Meaning of \"paid\"", "Privatgäste": "Private guests", "Firmen": "Companies", "Kontakt suchen über": "Find contact by",
+  "Land (Standard)": "Country (default)", "Anzahlung fehlt nach": "Deposit missing after", "Entwurf offen nach": "Draft open after",
+  "„Rechnung fehlt“ ab": "\"Invoice missing\" from", "Bedingung": "Condition", "ab Person": "from person", "max.": "max.",
+  "Noch keine Regelzeilen.": "No lines yet.", "Vorhandene Zeilen durch die Vorlage ersetzen?": "Replace existing lines with the template?",
+  "Rechnungen & Zahlungen (Lexware, Beta)": "Invoices & payments (Lexware, beta)",
   // v1.18.0: Kosten & Preise, Bewertung & Empfehlung
   "Übernehmen …": "Apply …", "Preis anpassen …": "Adjust price …", "Preis anpassen": "Adjust price", "Übernehmen": "Apply", "Vorschau": "Preview",
   "Neuer Basispreis je Nacht": "New base price per night", "Änderung zum bisherigen Tagespreis": "Change to the current daily price",
@@ -52,7 +98,7 @@ const EN = {
   "auf": "to", "Untergrenze": "Floor", "teuerster Kanal": "most expensive channel", "Untergrenze je Kanal": "Floor per channel",
   "Variable Kosten je Nacht": "Variable costs per night", "Heizung": "Heating", "Warmwasser": "Hot water", "Strom": "Electricity",
   "Wasser": "Water", "je Aufenthalt": "per stay", "Nächte frei": "nights free", "Hinweise": "Notes",
-  "Vorjahre": "Previous years", "Vorjahre am gleichen Tag": "Previous years on the same day",   "In den Vorjahren belegt": "Booked in previous years", "so nicht buchbar": "not bookable this way",   "Aufschlag": "Markup", "Netto je € Basispreis": "Net per € base price", "gemessen": "measured",
+  "Vorjahre": "Previous years", "Vorjahre am gleichen Tag": "Previous years on the same day",   "In den Vorjahren belegt": "Booked in previous years", "so nicht buchbar": "not bookable this way",   "Aufschlag": "Markup", "Erlös je € Basispreis": "Revenue after commission per € base price", "gemessen": "measured",
   "Option": "option", "direkt": "direct", "gleich an allen": "same on all",   "der Nächte werden im selben oder im Vormonat gebucht": "of nights are booked in the same or the previous month",
   "Buchungsstand gegen die Vorjahre am gleichen Tag · Preisuntergrenzen aus den variablen Kosten": "Bookings on hand vs. previous years on the same day · price floors from variable costs",
   "Je Aufenthalt": "Per stay", "Wäsche": "Laundry", "Heizung & Warmwasser": "Heating & hot water",
@@ -66,7 +112,7 @@ const EN = {
   "Letzte KI-Anfrage": "Last AI request", "Probelauf nächste Buchung": "Dry run next booking", "Was geht an die KI?": "What goes to the AI?",
   "Eigene Namen": "Own names", "Nachrichten aus dem Verlauf": "Messages from the history",
   "Einstellungen": "Settings", "Benachrichtigungen": "Notifications", "KI-Assistent": "AI assistant",
-  "Provisionen & Kanäle": "Commissions & channels", "Allgemein & Abruf": "General & polling", "Speichern": "Save",
+  "Provisionen & Kanäle": "Commissions & channels", "Preise & Kanäle": "Prices & channels", "Allgemein & Abruf": "General & polling", "Speichern": "Save",
   // v1.18.0: Ruhezeit je Push-Art
   "Hält Ruhezeit ein": "Respects quiet hours", "Wird in der Ruhezeit gesammelt und zum Ende zugestellt.": "Held during quiet hours and delivered when they end.",
   "Kommt auch in der Ruhezeit sofort.": "Arrives immediately, even during quiet hours.", "Ruhezeit ist aus – wirkt erst, wenn sie eingeschaltet ist.": "Quiet hours are off – takes effect once they are on.",
@@ -89,10 +135,10 @@ const EN = {
   "PP = Prozentpunkte": "PP = percentage points",
   "Aktueller Gast": "Current guest", "Nächster Gast": "Next guest", "Nächste Anreisen": "Upcoming arrivals",
   "Lücken": "Gaps", "Offene Zahlungen": "Open payments", "keine": "none", "Nächte": "nights",
-  "Nacht": "night", "Personen": "guests", "Brutto": "Gross", "Netto": "Net", "Kosten": "Costs",
+  "Nacht": "night", "Personen": "guests", "Umsatz": "Revenue", "Erlös": "Revenue after commission", "Kosten": "Costs",
   "Auslastung": "Occupancy", "Buchungen": "Bookings", "Stornos": "Cancellations", "Stornoquote": "Cancellation rate",
   "Ø Aufenthalt": "Avg. stay", "Ø Vorlauf": "Avg. lead time", "Ø Personen": "Avg. guests", "Direktanteil": "Direct share",
-  "Prognose Jahr": "Forecast year", "Netto/Nacht": "Net/night", "Brutto/Nacht": "Gross/night", "Tage": "days",
+  "Prognose Jahr": "Forecast year", "Erlös/Nacht": "Revenue after commission/night", "Umsatz/Nacht": "Revenue/night", "Tage": "days",
   "Monat": "Month", "Jahr bis heute": "Year to date", "Kanal": "Channel", "Kanäle": "Channels", "Zeitraum": "Period",
   "Vergleich": "Comparison", "Alle": "All", "Direkt": "Direct", "Portale": "Portals", "Suche": "Search",
   "Provisionen": "Commissions", "Provision & Gebühren": "Commission & fees", "Kostenquote": "Cost ratio",
@@ -155,7 +201,7 @@ const EN = {
   "Belegt bis": "Occupied until", "Frei bis": "Vacant until", "Abreise bis": "Check-out by", "Bezahlt über": "Paid via",
   "Hund dabei": "Dog included", "Person": "guest", "Tagen": "days", "Die nächsten": "Next", "Wochen": "weeks", "brutto": "gross",
   "ggü. Buchungsstand": "vs. booking status", "Nächten": "nights", "netto": "net", "Prognose": "Forecast", "schon gebucht": "already booked",
-  "Netto je Nacht": "Net per night", "spart rund": "saves about", "Anteil am Umsatz": "Share of revenue", "Freie Zeiträume": "Free periods",
+  "Erlös je Nacht": "Revenue after commission per night", "spart rund": "saves about", "Anteil am Umsatz": "Share of revenue", "Freie Zeiträume": "Free periods",
   "nächste": "next", "Wartet auf dich": "Waiting for you", "wartet auf Antwort": "awaits reply", "Zahlung offen": "Payment open",
   "Buchung öffnen": "Open booking", "Alles erledigt.": "All done.", "Keine Anreisen geplant.": "No arrivals planned.", "Keine Lücken.": "No gaps.",
   "Reinigung": "Cleaning", "ab": "from", "Heute keine An- oder Abreise": "No arrival or departure today", "Nachricht": "message",
@@ -213,9 +259,9 @@ const EN = {
   "Mehr Nächte": "More nights", "Kosten je Nacht": "Costs per night", "jetzt": "now", "Saisonmix, Preise": "season mix, prices",
   "Höhere Preise je Nacht": "Higher prices per night", "Niedrigere Preise je Nacht": "Lower prices per night", "Ausl.": "Occ.", "die geringere Auslastung kostete": "the lower occupancy cost",
   "die höhere Auslastung brachte": "the higher occupancy brought", "sparte aber": "but saved", "verursachte aber": "but caused",
-  "Netto − variable Kosten": "Net − variable costs", "Was hat den DB verändert?": "What changed the CM?", "DB je Monat": "CM per month",
+  "Erlös − variable Kosten": "Revenue after commission − variable costs", "Was hat den DB verändert?": "What changed the CM?", "DB je Monat": "CM per month",
   "Linie = Vergleich": "line = comparison", "Keine variablen Kosten hinterlegt – Einstellungen → Kosten": "No variable costs set – Settings → Costs",
-  "Netto − variable Kosten (Reinigung, Wäsche, Heizung, Warmwasser, Wasser, Strom); Fixkosten nicht enthalten": "Net − variable costs (cleaning, laundry, heating, hot water, water, power); fixed costs not included",
+  "Erlös − variable Kosten (Reinigung, Wäsche, Heizung, Warmwasser, Wasser, Strom); Fixkosten nicht enthalten": "Revenue after commission − variable costs (cleaning, laundry, heating, hot water, water, power); fixed costs not included",
   "Fixkosten (Grundsteuer, Versicherung, Internet …) sind nicht enthalten. Variable Kosten aus Einstellungen → Kosten; Heizung/Warmwasser nach Gradtagszahlen je Monat verteilt.": "Fixed costs (property tax, insurance, internet …) are not included. Variable costs from Settings → Costs; heating/hot water distributed by monthly degree days.",
   // v1.18.0: Baukasten – Bearbeiten, Vorschau, Vorlagen
   "Bearbeiten": "Edit", "Modul bearbeiten": "Edit module", "Änderungen speichern": "Save changes", "Als neues Modul": "As new module",
@@ -224,15 +270,15 @@ const EN = {
   "Umsatz je Monat nach Kanal": "Revenue per month by channel", "Welcher Kanal trägt in welchem Monat den Umsatz?": "Which channel carries revenue in which month?",
   "Auslastung nach Wochentag": "Occupancy by weekday", "Welche Nächte bleiben am häufigsten leer?": "Which nights stay empty most often?",
   "Preis je Nacht nach Saison und Kanal": "Price per night by season and channel", "Wo ist der Preis je Nacht je Saison am höchsten?": "Where is the price per night highest per season?",
-  "Netto je Nacht nach Aufenthaltsdauer": "Net per night by length of stay", "Bringen kurze Aufenthalte mehr je Nacht?": "Do short stays earn more per night?",
+  "Erlös je Nacht nach Aufenthaltsdauer": "Revenue after commission per night by length of stay", "Bringen kurze Aufenthalte mehr je Nacht?": "Do short stays earn more per night?",
   "Vorlauf nach Kanal": "Lead time by channel", "Wie früh buchen Gäste je Kanal (Median)?": "How early do guests book per channel (median)?",
-  "Stammgäste und Neukunden": "Returning and new guests", "Netto je Nacht von Stammgästen im Vergleich": "Net per night of returning guests compared",
+  "Stammgäste und Neukunden": "Returning and new guests", "Erlös je Nacht von Stammgästen im Vergleich": "Revenue after commission per night of returning guests compared",
   "Stornoquote je Kanal": "Cancellation rate by channel", "Welcher Kanal storniert am häufigsten?": "Which channel cancels most often?",
   "Gäste mit Hund je Saison": "Guests with dogs by season", "Wann kommen die meisten Hunde?": "When do most dogs come?",
   "Aufenthaltsdauer im Jahresverlauf": "Length of stay over the year", "Median der Nächte je Anreisemonat": "Median nights per arrival month",
   "Gästesprachen": "Guest languages", "Buchungen nach Sprache des Gastes": "Bookings by guest language",
   "Personen je Buchung nach Saison": "Guests per booking by season", "Familien im Sommer, Paare im Winter?": "Families in summer, couples in winter?",
-  "Deckungsbeitrag je Monat": "Contribution margin per month", "Netto minus variable Kosten je Monat": "Net minus variable costs per month",
+  "Deckungsbeitrag je Monat": "Contribution margin per month", "Erlös minus variable Kosten je Monat": "Revenue after commission minus variable costs per month",
   "Buchungswert": "Booking value", "Ø Buchungswert brutto als große Zahl": "Ø gross booking value as a big number",
   // v1.18.0: frühere Aufenthalte des Gastes
   "Stammgast": "Returning guest", "Schon": "Already", "bei uns": "with us", "zuletzt": "last", "Nein – erster Aufenthalt": "No – first stay",
@@ -321,11 +367,11 @@ const EN = {
   "Automatisch": "Automatic", "Automatische Antwortvorschläge": "Automatic reply suggestions",
   "Basis": "Base", "Belegung mit Preisen und Mindestaufenthalt; sperren und Preise setzen": "Occupancy with prices and minimum stay; block dates and set prices",
   "Belegung nach Wochentag": "Occupancy by weekday", "Benachrichtigungen, KI-Assistent, Provisionen und Abruf direkt im Dashboard ändern": "Change notifications, AI assistant, commissions and polling directly in the dashboard",
-  "Benutzer dieser Rollen sehen in Home Assistant nur Smoobu: keine Seitenleiste, keine Menüs, andere Seiten leiten auf die Startseite um. Eingestellt hier – kein Eingriff am Handy nötig. Admins sind nie betroffen.": "Users of these roles only see Smoobu in Home Assistant: no sidebar, no menus, other pages redirect to the start page. Set here – no access to the phone needed. Admins are never affected.", "Bewertung & Empfehlung, Preis- und Last-Minute-Aufgaben, Aufschläge, Genius und Last-Minute-Einstellungen. Preise im Kalender setzen bleibt möglich.": "Rating & recommendation, price and last-minute tasks, markups, Genius and last-minute settings. Setting prices in the calendar stays possible.",
+  "Benutzer dieser Rollen sehen in Home Assistant nur Smoobu: keine Seitenleiste, keine Menüs, andere Seiten leiten auf die Startseite um. Eingestellt hier – kein Eingriff am Handy nötig. Admins sind nie betroffen.": "Users of these roles only see Smoobu in Home Assistant: no sidebar, no menus, other pages redirect to the start page. Set here – no access to the phone needed. Admins are never affected.", "Bewertung & Empfehlung, Preis- und Last-Minute-Aufgaben, Aufschläge, Genius und Last-Minute-Einstellungen (Reiter Preise & Kanäle). Preise im Kalender setzen bleibt möglich.": "Rating & recommendation, price and last-minute tasks, markups, Genius and last-minute settings. Setting prices in the calendar stays possible.",
   "Bis": "To", "Bitte Preis oder Preis-Entität angeben": "Please enter a price or a price entity",
   "Bitte eine Datei wählen": "Please choose a file", "Bitte eine KI wählen oder „KI erlauben“ ausschalten": "Please choose an AI or switch off \"Allow AI\"",
   "Bitte einen Stromzähler wählen oder „Konstant“": "Please choose an energy meter or \"Constant\"", "Bitte einen Zähler wählen oder „Konstant“": "Please choose a meter or \"Constant\"",
-  "Booking.com-Buchungen der letzten 24 Monate waren Genius-Gäste": "Booking.com bookings of the last 24 months were Genius guests", "Brutto der stornierten Buchungen": "Gross of cancelled bookings",
+  "Booking.com-Buchungen der letzten 24 Monate waren Genius-Gäste": "Booking.com bookings of the last 24 months were Genius guests", "Umsatz der stornierten Buchungen": "Revenue of cancelled bookings",
   "Buchungen dieser Kanäle zählen nicht als offene Zahlung.": "Bookings of these channels do not count as open payments.", "Buchungen im Filter (inkl. Stornos)": "Bookings in the filter (incl. cancellations)",
   "Buchungen mit Anreise im Zeitraum": "Bookings with arrival in the period", "Buchungen mit Nachrichten-Verlauf": "Bookings with message history",
   "Buchungen mit Provision von Smoobu": "Bookings with commission from Smoobu", "Buchungsfenster & Aufenthalt": "Booking window & stay",
@@ -407,8 +453,16 @@ const EN = {
   "Monate × Jahre seit": "Months × years since", "Nachrichten der Gäste lesen und beantworten": "Read and answer guest messages",
   "Nachrichten werden im Hintergrund gedrosselt nachgeladen (einmalig ab 2020, danach stündlich neue)": "Messages are loaded throttled in the background (once from 2020, then new ones hourly)", "Nacht von … auf …, je Kalenderwoche": "Night from … to …, per calendar week",
   "Name 1–30 Zeichen": "Name 1–30 characters", "Nebenkostenabrechnung auswerten (KI)": "Analyse utility bill (AI)",
-  "Netto und Provision/Gebühren (schraffiert) je Kanal": "Net and commission/fees (hatched) per channel", "Netto-RevPAR": "Net RevPAR",
-  "Netzanteil": "Grid share", "Netzanteil stündlich messen": "Measure grid share hourly",
+  "Erlös und Provision/Gebühren (schraffiert) je Kanal": "Revenue after commission and commission/fees (hatched) per channel", "Erlös-RevPAR": "RevPAR after commission",
+  "Netzanteil": "Grid share", "Netzanteil stündlich messen": "Measure grid share hourly", "Energie-Dashboard": "Energy dashboard", "Monatswerte": "Monthly values", "Jahreswert": "Annual value",
+  "Monatswerte (Rückfall)": "Monthly values (fallback)", "Netzanteil im Jahr": "Grid share for the year", "Netzbezug-Sensor": "Grid import sensor",
+  "Gelten vor dem ersten Messwert und für künftige Buchungen.": "Used before the first measured value and for future bookings.",
+  "Wirkt nur bei Stromkosten „Aus Zähler“ – bei „Konstant“ gelten die Monatswerte.": "Only applies with power costs “From meter” – with “Constant” the monthly values apply.",
+  "Netzbezug-Sensor der Wohnung (kWh) ÷ Stromzähler, je Stunde – z. B. ein Sensor, der den Verbrauch der Wohnung zeitgleich nach Autarkie auf Netz und PV aufteilt.": "Grid import sensor of the apartment (kWh) ÷ power meter, per hour – e.g. a sensor that splits the apartment's consumption into grid and PV by self-sufficiency at the same time.",
+  "Netzbezug ÷ Hausverbrauch je Stunde aus dem Energie-Dashboard (ganzes Haus).": "Grid import ÷ house consumption per hour from the energy dashboard (whole house).",
+  "12 feste Werte: Netzbezug ÷ Hausverbrauch je Monat.": "12 fixed values: grid import ÷ house consumption per month.",
+  "Ein fester Wert für alle Monate des Jahres.": "One fixed value for all months of the year.",
+  "Energie-Sensor (kWh) mit dem Netzanteil des Verbrauchs dieser Wohnung.": "Energy sensor (kWh) with the grid part of this apartment's consumption.",
   "Netzbezug ÷ Hausverbrauch je Stunde aus dem Energie-Dashboard. Aus: feste Monatswerte oben.": "Grid import ÷ house consumption per hour from the energy dashboard. Off: fixed monthly values above.", "Netzbezug ÷ Hausverbrauch, z. B. aus dem Energie-Dashboard.": "Grid import ÷ house consumption, e.g. from the energy dashboard.",
   "Neu auswerten": "Analyse again", "Neu erzeugen": "Renew",
   "Neue Buchung": "New booking", "Neue Nachricht eines Gastes. Mit KI-Vorschlag kommt stattdessen der Vorschlag.": "New guest message. With an AI suggestion, the suggestion is sent instead.",
@@ -434,6 +488,38 @@ const EN = {
   "Reinigungsboard, Reinigung in den Buchungsdetails, Reinigungs-Pushes und -Aufgaben, Statistik-Modul. Aus: Reinigungskosten nach Standardlohn.": "Cleaning board, cleaning in the booking details, cleaning pushes and tasks, statistics module. Off: cleaning costs at the default wage.", "Reinigungsboard: Reinigungen je Abreise zuweisen, übernehmen und abhaken": "Cleaning board: assign, take over and tick off cleanings per departure",
   "Reinigungskosten": "Cleaning costs", "Reinigungszeit (Standard)": "Cleaning time (default)",
   "Reinigungszeit (leer = Standard)": "Cleaning time (empty = default)", "Reinigungszeit gespeichert": "Cleaning time saved",
+  "Reinigungstag gespeichert": "Cleaning day saved",
+  "Sperre oder Buchung eintragen": "Add block or booking", "🔒 Sperre": "🔒 Block", "🛏 Buchung": "🛏 Booking", "Neue Direktbuchung": "New direct booking",
+  "Zeitraum sperren": "Block dates", "Titel (optional)": "Title (optional)", "z. B. Eigennutzung, Renovierung": "e.g. own use, renovation",
+  "Notiz (optional)": "Note (optional)", "Vorname": "First name", "Nachname": "Last name", "Telefon": "Phone", "Erwachsene": "Adults", "Kinder": "Children",
+  "Ankunftszeit (optional)": "Arrival time (optional)", "Sprache": "Language", "Mit Hund": "With dog", "Kanal": "Channel", "Gesamtpreis": "Total price",
+  "Anzahlung (optional)": "Deposit (optional)", "Komplett bezahlt": "Fully paid", "Anzahlung bezahlt": "Deposit paid",
+  "Ob Smoobu dem Gast eine Buchungsbestätigung schickt, hängt von deiner Smoobu-Einstellung für Direktbuchungen ab.": "Whether Smoobu sends the guest a booking confirmation depends on your Smoobu settings for direct bookings.",
+  "Buchung anlegen": "Create booking", "Abreise muss nach der Anreise liegen": "Departure must be after arrival", "Anreise liegt in der Vergangenheit": "Arrival is in the past",
+  "Höchstens 365 Nächte": "At most 365 nights", "Zeitraum ist schon belegt": "Dates are already taken", "Frei": "Available", "Preisvorschlag": "Suggested price",
+  "Buchungstool": "booking tool", "Tagespreise": "daily rates", "Bitte einen Namen eintragen": "Please enter a name", "Direktbuchung für": "Direct booking for",
+  "in Smoobu anlegen?": "create in Smoobu?", "Zeitraum gesperrt": "Dates blocked", "Buchung angelegt": "Booking created",
+  "Was der Haken „bezahlt“ je Kanalgruppe bedeutet – beschriftet Buttons und „Wartet auf dich“.": "What the \"paid\" tick means per channel group – labels buttons and \"Waiting for you\".",
+  "Lexware Office": "Lexware Office", "API-Key fehlt": "API key missing",
+  "Ein- und ausschalten unter Allgemein & Abruf → Module. Ohne API-Key bzw. Testmodus bleibt das Modul inaktiv.": "Switch on and off under General & sync → Modules. Without API key or test mode the module stays inactive.",
+  "Rechnungsentwürfe, Zahlungsstand und Hinweise in „Wartet auf dich“ (ab Tarif XL). An: Reiter „Lexware (Beta)“ erscheint – dort API-Key oder Testmodus eintragen.": "Draft invoices, payment status and hints in \"Waiting for you\" (plan XL and up). On: the tab \"Lexware (beta)\" appears – enter API key or test mode there.",
+  "nur vor dem Stichtag": "only before the cut-off date", "Ältere ausblenden": "Hide older", "Ältere zeigen": "Show older",
+  "Keine Preisbestandteile in Direktbuchungen ab dem Stichtag.": "No price elements in direct bookings since the cut-off date.",
+  "Nur Direktbuchungen mit Nächten ab „USt-pflichtig seit“ – Portal-Buchungen nutzen die Zuordnung nicht.": "Only direct bookings with nights since \"VAT liable since\" – portal bookings don't use the mapping.",
+  "gültig ab": "valid from", "Nächster Code": "Next code", "optional": "optional", "Erinnerung statischer Code": "Static code reminder",
+  "Tage vor Ablauf": "days before expiry", "Kein Türcode": "No door code", "Buchung ohne Türcode": "Booking without door code",
+  "Türcode läuft ab": "Door code expires", "Statischer Code gilt bis": "Static code valid until",
+  "noch kein nächster Code eingetragen.": "no next code entered yet.", "für diesen Tag ist kein statischer Code eingetragen.": "no static code is entered for this day.",
+  "Für den Anreisetag gilt kein statischer Code – nächsten Code in den Einstellungen eintragen.": "No static code applies on the arrival day – enter the next code in the settings.",
+  "4–12 Ziffern/Buchstaben. Gilt ganze Tage ab 00:00, leer = unbegrenzt. Jede Buchung bekommt den Code, der an ihrem Anreisetag gilt; ändern hier tauscht ihn bei allen noch kommenden Buchungen (Notiz, Schloss).": "4–12 digits/letters. Valid whole days from 00:00, empty = unlimited. Each booking gets the code valid on its arrival day; changing it here swaps it for all upcoming bookings (note, lock).",
+  "Buchungen mit Anreise ab diesem Tag bekommen den nächsten Code. Am Starttag wird er zum aktuellen Code, das Feld ist danach wieder frei.": "Bookings arriving from this day get the next code. On its start day it becomes the current code and this field is free again.",
+  "Aufgabe und Push, wenn der statische Code bald abläuft und noch kein nächster eingetragen ist (0 = aus). Buchungen ohne gültigen Code melden sich immer.": "Task and push when the static code expires soon and no next code is entered (0 = off). Bookings without a valid code are always reported.",
+  "Türcode": "Door code", "Statischer Türcode läuft bald ab (kein nächster eingetragen) oder eine Buchung hat keinen gültigen Code.": "Static door code expires soon (no next code entered) or a booking has no valid code.", "Reinigungstag": "Cleaning day", "Abreise am": "Departure on",
+  "In Smoobu gesperrt bis einschließlich": "Blocked in Smoobu up to and including", "spätestens": "at the latest",
+  "Reinigungstag (bis zur nächsten Anreise; später = Nächte dazwischen in Smoobu sperren)": "Cleaning day (up to the next arrival; later = block the nights in between in Smoobu)",
+  "Reinigungstag nur von der Abreise bis zur nächsten Anreise möglich": "Cleaning day only possible from departure up to the next arrival",
+  "Reinigung ist schon erledigt": "Cleaning is already done", "Ungültiges Datum": "Invalid date",
+  "Sperre in Smoobu konnte nicht angepasst werden – Planung unverändert": "Block in Smoobu could not be adjusted – planning unchanged",
   "Rolle löschen": "Delete role", "Rollenname schon vergeben": "Role name already taken",
   "Saisonnamen doppelt": "Duplicate season names", "Schließen": "Close",
   "Schloss": "Lock", "Schloss-Entität bzw. Skript prüfen": "Check the lock entity or script",
@@ -490,7 +576,10 @@ const EN = {
   "Weniger anzeigen": "Show less", "Wenn die Buchung keine Abreisezeit hat.": "If the booking has no departure time.",
   "Wenn die Buchung keine Ankunftszeit hat.": "If the booking has no arrival time.", "Wer hat wann welche Wohnung gereinigt": "Who cleaned which apartment when",
   "Werkbank öffnen": "Open workbench", "Wert": "Value",
-  "Werte übernommen – mit „Speichern“ übernehmen": "Values applied – confirm with \"Save\"", "Wieder offen": "Reopen",
+  "Werte übernommen – mit „Speichern“ übernehmen": "Values applied – confirm with \"Save\"", "Wieder offen": "Reopen", "Nachtragen": "Record", "Wer hat gereinigt?": "Who cleaned?", "vergangen, nicht erfasst": "past, not recorded",
+  "gereinigt von": "cleaned by", "nachgetragen": "recorded later", "Reinigung nachgetragen": "Cleaning recorded", "Unbekannt": "Unknown", "Reinigungszeit der Person": "Cleaning time of this person", "Stundenlohn / Zeit": "Wage / time",
+  "Stundenlohn und Reinigungszeit je Person; leer = Standard. Gilt für Reinigungen, die die Person laut Reinigungsboard erledigt hat oder die ihr zugewiesen sind. Eine je Reinigung gebuchte Dauer hat Vorrang.": "Hourly wage and cleaning time per person; empty = default. Applies to cleanings the person completed or is assigned to on the cleaning board. A duration booked per cleaning takes precedence.", "Person aufbewahren": "Keep person for", "Standard 10 Jahre (steuerliche Aufbewahrungsfrist).": "Default 10 years (tax retention period).",
+  "Erledigte Reinigungen speichern, wer gereinigt hat. Nach Ablauf der Frist wird daraus „Unbekannt“; Tag, Wohnung, Dauer und Kosten bleiben für die Statistik.": "Completed cleanings store who cleaned. After the period this becomes \"Unknown\"; date, property, duration and costs stay for the statistics.",
   "Wiederbelegt": "Re-let", "Wird auf diesem Gerät gespeichert und erscheint unten in der Werkbank": "Saved on this device and shown at the bottom of the workbench",
   "Wird ignoriert, wenn „Daten abrufen seit“ gesetzt ist.": "Ignored if \"Fetch data since\" is set.", "Wirkt nur, wenn die KI erlaubt ist.": "Only applies if AI is allowed.",
   "Wohnungskürzel": "Apartment codes", "Zahlung über das Portal": "Payment via the portal",
@@ -540,7 +629,7 @@ const EN = {
   "– keine –": "– none –", "– niemand –": "– nobody –",
   "Aus = keinerlei KI-Aufruf, keine Daten an KI-Anbieter.": "Off = no AI call at all, no data to AI providers.",
   "Diese Preisänderung rückgängig machen? Die vorherigen Tagespreise werden in Smoobu wieder gesetzt.": "Undo this price change? The previous daily prices are set in Smoobu again.",
-  "Kanal-Matrix: Netto je Nacht × Anteil Nächte, Blase = Buchungen": "Channel matrix: net per night × share of nights, bubble = bookings",
+  "Kanal-Matrix: Erlös je Nacht × Anteil Nächte, Blase = Buchungen": "Channel matrix: revenue after commission per night × share of nights, bubble = bookings",
   "Leer = automatisch": "Empty = automatic",
   "Neuen Türcode erzeugen? Der alte gilt dann nicht mehr (auch im Schloss).": "Create a new door code? The old one will no longer be valid (also in the lock).",
   "Spalte = Abstand Buchungsmonat → Aufenthaltsmonat": "Column = distance booking month → month of stay",
@@ -549,7 +638,7 @@ const EN = {
   "Sperrt die Oberfläche, nicht die HA-API: Home Assistant kennt keine Rechte je Benutzer und Gerät. Die Smoobu-Daten prüft weiterhin der Server. Automatisch = Seite Reinigung für reine Reinigungsrollen, sonst die Übersicht.": "Locks the UI, not the HA API: Home Assistant has no permissions per user and device. The server still checks the Smoobu data. Automatic = cleaning page for cleaning-only roles, otherwise the overview.",
   "Strompreis je Monat = Netzanteil × Netzpreis + Rest × Wert des PV-Stroms (entgangene Einspeisevergütung).": "Electricity price per month = grid share × grid price + rest × value of PV power (lost feed-in tariff).",
   "Tage in Smoobu ändern? Smoobu überträgt den Basispreis mit den Aufschlägen an alle Portale.": "Change days in Smoobu? Smoobu transfers the base price with the markups to all portals.",
-  "Variable Kosten = Kosten, die nur durch einen Aufenthalt entstehen. Deckungsbeitrag = Netto − variable Kosten. Fixkosten (Grundsteuer, Versicherung, Internet) gehören nicht hierher.": "Variable costs = costs that only arise from a stay. Contribution margin = net − variable costs. Fixed costs (property tax, insurance, internet) do not belong here.",
+  "Variable Kosten = Kosten, die nur durch einen Aufenthalt entstehen. Deckungsbeitrag = Erlös − variable Kosten. Fixkosten (Grundsteuer, Versicherung, Internet) gehören nicht hierher.": "Variable costs = costs that only arise from a stay. Contribution margin = net − variable costs. Fixed costs (property tax, insurance, internet) do not belong here.",
   "Verläufe: kräftige Linie = letzte 12 Monate bzw. dieses Jahr, blasse Linie = Vorjahr.": "Trends: bold line = last 12 months or this year, pale line = previous year.",
   "Wie im Smoobu-Preistool: Kanalpreis = Basispreis + Aufschlag. Grundlage für Preisuntergrenzen und Empfehlungen.": "As in the Smoobu price tool: channel price = base price + markup. Basis for price floors and recommendations.",
   "Zahlen oben = Kalenderwoche": "Numbers on top = calendar week",
@@ -593,8 +682,8 @@ const priceName = (p) => { const m = PRICE_DE[p.typ]; return LANG === "de" && m 
 const GLOSSARY = {
   ADR: "Ø Preis je belegter Nacht (brutto)",
   RevPAR: "Umsatz je verfügbarer Nacht = ADR × Auslastung",
-  "Netto-RevPAR": "Netto (nach Provision und Gebühren) je verfügbarer Nacht",
-  DB: "Deckungsbeitrag = Netto − variable Kosten (Reinigung, Wäsche, Heizung, Warmwasser, Wasser, Strom)",
+  "Erlös-RevPAR": "RevPAR after commission",
+  DB: "Deckungsbeitrag = Erlös − variable Kosten (Reinigung, Wäsche, Heizung, Warmwasser, Wasser, Strom)",
   "DB-RevPAR": "Deckungsbeitrag je verfügbarer Nacht",
   Untergrenze: "Basispreis, ab dem eine Buchung über diesen Kanal noch einen positiven Deckungsbeitrag bringt",
   PP: "Prozentpunkte – Veränderung einer Quote",
@@ -609,7 +698,7 @@ const GLOSSARY = {
 };
 const GLOSSARY_EN = {
   ADR: "average price per occupied night (gross)", RevPAR: "revenue per available night = ADR × occupancy",
-  "Netto-RevPAR": "net (after commission and fees) per available night", PP: "percentage points – change of a rate",
+  "Erlös-RevPAR": "RevPAR after commission", PP: "percentage points – change of a rate",
   n: "number of bookings the value is based on", "Vgl.": "comparison period", "Ø": "average", N: "nights",
   "Δ": "change vs. comparison", Pace: "booking pace: bookings on hand the same day before the stay",
   "P10–P90": "range covering 80 % of prior years' late bookings", KW: "calendar week",
@@ -700,7 +789,43 @@ const CSS_VARS = (p) => `--sm-bg:${p.bg};--sm-surf:${p.surf};--sm-surf2:${p.surf
 
 // v1.17.1: Übergabe Übersicht → Belegungsplan (nur für diesen Tab, wird beim Lesen gelöscht)
 // v1.18.0: Beta-Kennzeichnung „Umbuchen“ – nach Bestätigung mit echten Buchungen entfernen (Konstante + Stellen)
-const BETA_UMBUCHEN = `<span class="beta" title="Beta: Smoobu dokumentiert das Umbuchen per Schnittstelle nicht – Ergebnis wird bei Smoobu nachgelesen">BETA</span>`;
+// v1.20.0: Lexware Office ist BETA (Wunsch Betreiber 27.11.2026: „unbedingt mit Beta labeln“) – Suche: BETA_LEX
+// v1.20.0b6 – Regel Betreiber (29.11.2026): JEDE neue Funktion trägt in der Oberfläche „BETA“, bis der Betreiber sie für
+// einen stabilen Release einzeln freigibt. Freigeben = Eintrag hier löschen (Liste der offenen Labels: docs/BETA.md).
+// Neue Funktion → hier eintragen und an der Stelle beta("<id>") ausgeben. [Version, Hinweis im Tooltip]
+const BETA = {
+  umbuchen: ["1.18.0", "Smoobu dokumentiert das Umbuchen per Schnittstelle nicht – Ergebnis wird bei Smoobu nachgelesen"],
+  reinigung_nachtragen: ["1.19.1b1", "Vergangene Reinigung nachtragen (auch Person „Unbekannt“)"],
+  person_aufbewahren: ["1.19.1b3", "Person nach der Frist automatisch anonymisieren"],
+  reinigungszeit_person: ["1.19.1b4", "Eigene Standard-Reinigungszeit je Person"],
+  netzanteil: ["1.19.1b5", "Netzanteil der Stromkosten aus Sensor, Energie-Dashboard oder festen Werten"],
+  umsatzsteuer: ["1.20.0b1", "Umsatzsteuer: Beträge ohne USt in Finanzen, Statistik und Sensoren"],
+  lexware: ["1.20.0b1", "Lexware-Anbindung ist neu und noch nicht mit einem echten Lexware-Konto bestätigt – jeden Entwurf in Lexware prüfen"],
+  bedeutung_bezahlt: ["1.20.0b1", "Bedeutung des Hakens „bezahlt“ je Kanalgruppe"],
+  reinigung_planen: ["1.20.0b1", "Reinigung später planen – sperrt die Nächte dazwischen automatisch in Smoobu"],
+  tuercode_gueltig: ["1.20.0b1", "Statischer Türcode mit Gültigkeit und nächstem Code"],
+  zugang: ["1.20.0b4", "Zugangs-Anleitung für Reinigungskräfte"],
+  sperre_titel: ["1.20.0b6", "Titel von Sperrzeiten aus Smoobu"],
+  kalender_neu: ["1.20.0b6", "Sperre oder Direktbuchung über die Kalender-Maske anlegen"],
+};
+const beta = (id) => (BETA[id] ? `<span class="beta" title="${esc(`Beta (seit ${BETA[id][0]}): ${BETA[id][1]}`)}">BETA</span>` : "");
+// Für Dialoge mit Inline-Stilen (ohne Karten-CSS)
+const betaInline = (id) => (BETA[id] ? `<span title="${esc(`Beta (seit ${BETA[id][0]}): ${BETA[id][1]}`)}" style="display:inline-block;margin-left:6px;padding:1px 6px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.06em;vertical-align:2px;color:#B7791F;border:1px solid #B7791F">BETA</span>` : "");
+const BETA_LEX = beta("lexware");
+const LEX_STATUS = { keine: ["", "keine Rechnung"], entwurf: ["warn", "Entwurf"], offen: ["bad", "offen"],
+  anzahlung_teilweise: ["warn", "Anzahlung unvollständig"], anzahlung: ["good", "Anzahlung erhalten"], bezahlt: ["good", "bezahlt"],
+  storniert: ["", "storniert"] };
+const LEX_HINT = { entwurf_offen: "Entwurf noch nicht in Lexware finalisiert", anzahlung_fehlt: "Anzahlung fehlt – Storno möglich",
+  rest_offen: "Restzahlung offen (Anreise erreicht)", rechnung_fehlt: "Rechnung fehlt" };
+const LEX_MSG = { hunde_unbekannt: "Hund erkannt – Anzahl eintragen", keine_regeln: "Keine Regelzeilen für diese Kanalgruppe (Einstellungen → Lexware)",
+  keine_artikel: "Keinem Regelposten ist ein Lexware-Artikel zugeordnet (Einstellungen → Lexware)", mehrere_rest: "Mehrere Zeilen mit „Rest aus Buchungspreis“",
+  artikel_fehlt: "Ein zugeordneter Artikel fehlt in Lexware", rest_negativ: "Rest-Position wäre negativ – Mengen/Preise prüfen",
+  keine_positionen: "Keine Positionen", firmenname_fehlt: "Firmenname fehlt", rest_abweichung: "Rest-Preis weicht deutlich vom Artikelpreis ab (Rabatt/Saisonpreis?)",
+  summe_abweichung: "Summe weicht vom Smoobu-Preis ab", rechnungsdatum_zukunft: "Rechnungsdatum liegt in der Zukunft (vordatiert)" };
+// Bedeutung des Smoobu-Hakens „bezahlt“ (Einstellung je Kanalgruppe): lexware_* = automatisch aus Lexware, von Hand gesperrt
+const paidLocked = (m) => String(m || "").startsWith("lexware_");
+const paidIsInvoice = (m) => m === "rechnung" || m === "lexware_rechnung";
+const BETA_UMBUCHEN = beta("umbuchen");
 // v1.18.0 (Entscheidung Betreiber 20.11.2026): Kalender-Auswahl wie eine Buchung – erster Tipp = Anreise,
 // zweiter Tipp = Abreise (19. + 20. = 1 Nacht). Nur ein Tipp (oder zweimal derselbe Tag) = 1 Nacht ab diesem Tag.
 // Ergebnis [Anreise, Abreise) – Abreise exklusiv wie bei Smoobu-Buchungen. Vorher zählte jeder Tag als Nacht.
@@ -822,6 +947,12 @@ const codeTag = (code) => (code ? `<em class="ak">${esc(code)}</em>` : "");
 // ---------------------------------------------------------------------------
 // Gemeinsamer Datenspeicher: eine Verbindung, ein Abo für alle Karten
 // ---------------------------------------------------------------------------
+// v1.20.0: Ansicht der Beträge (brutto / ohne USt) – je Browser gemerkt, leer = Standard der Einstellungen.
+// Gilt für Finanzen und Statistik (smoobu/analytics, smoobu/stats); Sensoren folgen dem Standard.
+const UstView = {
+  get() { try { return localStorage.getItem("smoobu-ust") || ""; } catch (e) { return ""; } },
+  set(v) { try { if (v) localStorage.setItem("smoobu-ust", v); else localStorage.removeItem("smoobu-ust"); } catch (e) { /* privat */ } },
+};
 class SmoobuStore {
   constructor(hass) {
     this.hass = hass;
@@ -839,6 +970,10 @@ class SmoobuStore {
     return window.__smoobuStore;
   }
   async ws(type, params = {}, { cache = true } = {}) {
+    // v1.20.0: gewählte USt-Ansicht mitschicken (nur wenn die Umsatzsteuer aktiv ist)
+    if ((type === "smoobu/analytics" || type === "smoobu/stats") && params.ust === undefined && UstView.get() && this.info?.ust?.aktiv) {
+      params = { ...params, ust: UstView.get() };
+    }
     const key = JSON.stringify([type, params]);
     if (cache && this._cache.has(key)) return this._cache.get(key);
     const p = this.hass.callWS({ type, ...params });
@@ -906,6 +1041,12 @@ class SmoobuStore {
 // Gemeinsames Aussehen
 // ---------------------------------------------------------------------------
 const BASE_CSS = `
+  /* v1.20.0: BETA-Kennzeichnung für alle Karten (Lexware); im Dialog zusätzlich in DIALOG_CSS */
+  .beta { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 999px; font-size: .66rem; font-weight: 700;
+    letter-spacing: .06em; vertical-align: 2px; color: var(--sm-warn); border: 1px solid var(--sm-warn);
+    background: color-mix(in srgb, var(--sm-warn) 12%, transparent); }
+  .lexlist { display: grid; gap: 0; font-size: .88rem; }
+  .lexpos { display: grid; gap: 4px; padding: 6px 0; border-bottom: 1px solid var(--sm-line); }
   /* v1.18.0: „NEU“-Markierung + Hervorhebung beim Ansprung */
   .neu { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 999px; font-size: .64rem; font-weight: 700; letter-spacing: .06em;
     vertical-align: 2px; color: var(--sm-acc-ink); background: var(--sm-accent); cursor: pointer; }
@@ -1532,7 +1673,7 @@ class SmoobuOverviewCard extends SmoobuCard {
     // v1.18.0: Finanzen nur mit Recht „finanzen“ (sonst bleibt die Übersicht ohne Umsatz-Kacheln nutzbar)
     const fin = can("finanzen", tg.apartment_id);
     const none = Promise.resolve(null);
-    const [month, ytd, last12, prevYear, list, portalList, taskState, emp, cleaning, ...rates] = await Promise.all([
+    const [month, ytd, last12, prevYear, list, portalList, taskState, emp, cleaning, lexT, doorT, ...rates] = await Promise.all([
       fin ? this.store.ws("smoobu/analytics", { ...tg, period: "monat", compare: "vorjahr_stand" }) : none,
       fin ? this.store.ws("smoobu/analytics", { ...tg, period: "jahr_bis_heute", compare: "vorjahr" }) : none,
       fin ? this.store.ws("smoobu/analytics", { ...tg, start: iso(addMonths(m0, -11)), end: iso(addMonths(m0, 1)), compare: "vorjahr" }) : none,
@@ -1545,6 +1686,10 @@ class SmoobuOverviewCard extends SmoobuCard {
       fin ? this.store.ws("smoobu/stats", { ...tg, mode: "empfehlung" }).catch(() => null) : none,
       // v1.19.0: nicht zugewiesene Reinigungen (nur wer zuweisen darf)
       can("reinigung_zuweisen", tg.apartment_id) ? this.store.ws("smoobu/cleaning/get", tg, { cache: false }).catch(() => null) : none,
+      // v1.20.0 (BETA): Lexware-Aufgaben (Rechnung fehlt, Entwurf offen, Anzahlung fehlt, Rest offen) + Bedeutung „bezahlt“
+      fin ? this.store.ws("smoobu/lexware/tasks", tg, { cache: false }).catch(() => null) : none,
+      // v1.20.0: Hinweise zum statischen Türcode (läuft ab / Buchung ohne Code) – nur wer Einstellungen ändern darf
+      can("einstellungen", tg.apartment_id) ? this.store.ws("smoobu/doorcode/tasks", tg, { cache: false }).catch(() => null) : none,
       ...apts.map((w) => this.store.ws("smoobu/rates", { ...tg, apartment_id: w.apartment_id, start: today, end: rateEnd })
         .then((r) => r.preise).catch(() => ({}))),
     ]);
@@ -1559,7 +1704,7 @@ class SmoobuOverviewCard extends SmoobuCard {
     const ratesBy = Object.fromEntries(apts.map((w, i) => [w.apartment_id, rates[i] || {}]));
     // Anreise ≤ heute, nicht storniert/gesperrt, ohne offenen Betrag (sonst normaler Weg) und noch nicht markiert
     const portalOpen = portalList.filter((b) => !b.storniert && !b.blockiert && portalPay(b) && !b.bezahlt && b.anreise <= today);
-    return { apt, apts, info, today, month, ytd, last12, prevYear, bookings, status, ratesBy, portalOpen, taskState, emp, fin, cleaning };
+    return { apt, apts, info, today, month, ytd, last12, prevYear, bookings, status, ratesBy, portalOpen, taskState, emp, fin, cleaning, lexT, doorT };
   }
 
   // ---- Kopf ----------------------------------------------------------------
@@ -1661,7 +1806,7 @@ class SmoobuOverviewCard extends SmoobuCard {
       const s = Math.max(nightsBetween(today, b.anreise), 0), e = Math.min(nightsBetween(today, b.abreise), n);
       const cut = b.anreise < today, cr = D(b.abreise) > end;
       const cs = cut ? 1 : 2 * s + 2, ce = cr ? 2 * n + 1 : 2 * e + 2;
-      if (b.blockiert) return `<div class="bar blk ${cut ? "cut" : ""} ${cr ? "cr" : ""}" data-id="${b.id}" style="grid-column:${cs} / ${ce}" title="${esc(b.notiz || t("Gesperrt"))}"><span class="bn">🔒</span></div>`;
+      if (b.blockiert) return `<div class="bar blk ${cut ? "cut" : ""} ${cr ? "cr" : ""}" data-id="${b.id}" style="grid-column:${cs} / ${ce}" title="${esc(b.sperre_titel || b.notiz || t("Gesperrt"))}"><span class="bn">🔒</span></div>`;
       const sub = this.multi ? "" : `<span class="bs">${plural(b.naechte, t("Nacht"), t("Nächte"))}, ${money(b.brutto, apt.currency)}</span>`;
       return `<div class="bar ${cut ? "cut" : ""} ${cr ? "cr" : ""}" data-id="${b.id}" style="grid-column:${cs} / ${ce};--c:${colorOf(apt, b.kanal)}"
         title="${esc(`${b.gast} · ${chn(b.kanal)} · ${fdate(b.anreise)} – ${fdate(b.abreise)}`)}"><span class="bn">${esc(b.gast)}${b.hund ? " 🐕" : ""}</span>${sub}</div>`;
@@ -1736,9 +1881,9 @@ class SmoobuOverviewCard extends SmoobuCard {
         `${t("ggü. Buchungsstand")} ${fdate(month.stichtag_vergleich, { day: "2-digit", month: "2-digit", year: "numeric" })}`, now.brutto, prev.brutto)}
       ${k(`${t("Auslastung")} ${monthName(today)}`, pct(month.auslastung_prozent, 0), delta(month.veraenderung_punkte?.auslastung_prozent, "pp"),
         `${num(month.naechte)} von ${num((month.tage || 30) * units)} ${t("Nächten")}`, now.occ, prev.occ)}
-      ${k(t("Jahr bis heute"), money(ytd.brutto, cur), delta(ytd.veraenderung_prozent?.brutto), `${t("netto")} ${money(ytd.netto, cur)}`, cum, cumPrev)}
+      ${k(t("Jahr bis heute"), money(ytd.brutto, cur), delta(ytd.veraenderung_prozent?.brutto), `${t("Erlös")} ${money(ytd.netto, cur)}`, cum, cumPrev)}
       ${k(`${t("Prognose")} ${year}`, money(prog.prognose, cur), delta(progDelta), `${money(prog.gebucht, cur)} ${t("schon gebucht")}`, cum, monthly ? cumPrevYear : null)}
-      ${k(t("Netto je Nacht"), money(ytd.netto_pro_nacht, cur), delta(ytd.veraenderung_prozent?.netto_pro_nacht),
+      ${k(t("Erlös je Nacht"), money(ytd.netto_pro_nacht, cur), delta(ytd.veraenderung_prozent?.netto_pro_nacht),
         `${t("Vorjahr")} ${money(ytd.vergleich?.netto_pro_nacht, cur)}`, now.npn, prev.npn)}
       ${k(t("Direktanteil"), pct(ytd.direktanteil_prozent, 0), delta(ytd.veraenderung_punkte?.direktanteil_prozent, "pp"),
         saved ? `${t("spart rund")} ${money(saved, cur)} ${t("Provision")}` : t("Anteil am Umsatz"), now.direct, prev.direct)}
@@ -1747,7 +1892,11 @@ class SmoobuOverviewCard extends SmoobuCard {
 
   // ---- Listen --------------------------------------------------------------
   lists(d) {
-    const { apt, apts, today, bookings, status, ratesBy, portalOpen = [] } = d;
+    const { apt, apts, today, bookings, status, ratesBy, portalOpen = [], lexT = null } = d;
+    // v1.20.0: Bedeutung des Hakens „bezahlt“ je Kanalgruppe (Einstellungen) – automatisch aus Lexware = keine Buttons
+    const mean = lexT?.bedeutung || {};
+    const lexOn = !!lexT?.aktiv;
+    const lockP = lexOn && paidLocked(mean.portal), lockD = lexOn && paidLocked(mean.direkt);
     const cur = apt.currency;
     const guests = bookings.filter((b) => !b.blockiert);
     const next = guests.filter((b) => b.anreise >= today && b.anreise > (this.multi ? "" : today)).slice(0, this._config.upcoming);
@@ -1800,17 +1949,32 @@ class SmoobuOverviewCard extends SmoobuCard {
         ${status[b.id].letzte_text ? `<p>„${esc(status[b.id].letzte_text)}“</p>` : "<p></p>"}
         <div class="ta"><button class="btn" data-id="${b.id}">${t("Antworten")}</button><span class="ago">${ago(status[b.id].letzte_zeit)}</span>`, "0"));
     // Portal-Rechnung noch nicht als erhalten markiert (Anreise erreicht) – älteste zuerst
-    portalAll.forEach((b) => add("rechnungen", `rechnung:${b.id}`, `<div class="tt">${t("Nicht als erhalten markiert")}${this.code(b)}
+    // v1.20.0: mit Lexware und „bezahlt = Rechnung gestellt laut Lexware“ setzt HA den Haken selbst → stattdessen Lexware-Aufgaben
+    if (!lockP) portalAll.forEach((b) => add("rechnungen", `rechnung:${b.id}`, `<div class="tt">${t(paidIsInvoice(mean.portal) ? "Rechnung nicht als gestellt markiert" : "Nicht als erhalten markiert")}${this.code(b)}
         <button class="lnk" style="margin-left:auto" data-id="${b.id}">${t("Buchung öffnen")}</button></div>
         <p>${esc(b.gast)}, ${t("Anreise")} ${fdowLong(b.anreise)} · <span class="dot" style="background:${colorOf(apt, b.kanal)}"></span> ${esc(chn(b.kanal))}</p>
         <div class="ta"><span class="amt muted">${money(b.brutto, cur, 2)}</span>
-          <button class="btn" data-pay="zahlung" data-pid="${b.id}">✓ ${t("Erhalten")}</button>`, `1${b.anreise}`));
+          <button class="btn" data-pay="zahlung" data-pid="${b.id}">✓ ${t(paidIsInvoice(mean.portal) ? "Rechnung gestellt" : "Erhalten")}</button>`, `1${b.anreise}`));
+    // v1.20.0 (BETA): Aufgaben aus Lexware – älteste Anreise zuerst
+    for (const x of lexT?.aufgaben || []) {
+      const b = { id: x.buchung_id, wohnung_id: x.wohnung_id, gast: x.gast, anreise: x.anreise, kanal: x.kanal };
+      const sum = x.art === "rechnung_fehlt" ? money(x.brutto, cur, 2) : money(x.offen, cur, 2);
+      const extra = x.art === "anzahlung_fehlt" ? ` · ${t("Anzahlung (Soll)")} ${money(x.soll_anzahlung, cur, 2)}, ${t("gezahlt")} ${money(x.gezahlt, cur, 2)}` : "";
+      add("rechnungen", `lex:${x.art}:${x.buchung_id}`, `<div class="tt">🧾 ${t(LEX_HINT[x.art] || x.art)}${BETA_LEX}${this.code(b)}
+          <button class="lnk" style="margin-left:auto" data-id="${x.buchung_id}">${t("Buchung öffnen")}</button></div>
+        <p>${esc(x.gast || "")}, ${t("Anreise")} ${fdowLong(x.anreise)} · <span class="dot" style="background:${colorOf(apt, x.kanal)}"></span> ${esc(chn(x.kanal))}${extra}</p>
+        <div class="ta"><span class="amt ${x.art === "rechnung_fehlt" ? "muted" : ""}">${sum}</span>
+          ${x.link ? `<a class="btn flat" href="${esc(x.link)}" target="_blank" rel="noopener">${t("In Lexware öffnen")} ↗</a>` : ""}
+          ${x.art === "rechnung_fehlt" ? `<button class="btn" data-id="${x.buchung_id}">🧾 ${t("Rechnung erstellen")}</button>` : ""}`,
+        `${x.art === "anzahlung_fehlt" || x.art === "rest_offen" ? "1" : "3"}${x.anreise}`);
+    }
     unpaid.forEach((b) => { const p = payInfo(b); add("rechnungen", `zahlung:${b.id}`, `<div class="tt">${t("Zahlung offen")}${this.code(b)}
         <button class="lnk" style="margin-left:auto" data-id="${b.id}">${t("Buchung öffnen")}</button></div>
         <p>${esc(b.gast)}, ${t("Anreise")} ${fdowLong(b.anreise)}${p.canPre ? ` · ${t("Anzahlung")} ${money(p.pre, cur, 2)} ${t("offen")}` : ""}</p>
         <div class="ta"><span class="amt">${money(b.offen, cur, 2)}</span>
-          ${p.canPre ? `<button class="btn flat" data-pay="anzahlung" data-pid="${b.id}">✓ ${t("Anzahlung")}</button>` : ""}
-          <button class="btn" data-pay="zahlung" data-pid="${b.id}">✓ ${t("Erhalten")}</button>`, `2${b.anreise}`); });
+          ${lockD ? `<span class="sub">🔒 ${t("Zahlungsstatus kommt aus Lexware")}</span>` : `
+          ${p.canPre && !paidIsInvoice(mean.direkt) ? `<button class="btn flat" data-pay="anzahlung" data-pid="${b.id}">✓ ${t("Anzahlung")}</button>` : ""}
+          <button class="btn" data-pay="zahlung" data-pid="${b.id}">✓ ${t(paidIsInvoice(mean.direkt) ? "Rechnung gestellt" : "Erhalten")}</button>`}`, `2${b.anreise}`); });
     // Preise, Last-Minute, Lücken aus der Empfehlung (nur mit Recht „preise“: ohne lassen sie sich nicht erledigen)
     this._taskApplies = [];
     const applyBtn = (label, cfg, primary = true) => {
@@ -1865,10 +2029,21 @@ class SmoobuOverviewCard extends SmoobuCard {
     // v1.19.0: Reinigungen der nächsten 7 Tage ohne Zuweisung → „Reinigung“ (Button führt zum Reinigungsboard).
     // Schlüssel mit Abreisetag: verschiebt sich die Abreise, erscheint die Aufgabe neu.
     const week = iso(addDays(D(today), 7));
-    for (const x of (d.cleaning?.reinigungen || []).filter((c) => !c.zugewiesen && c.status !== "erledigt" && c.datum >= today && c.datum <= week)) {
+    // v1.20.0: nach dem geplanten Reinigungstag (`tag`)
+    for (const x of (d.cleaning?.reinigungen || []).filter((c) => !c.zugewiesen && c.status !== "erledigt" && (c.tag || c.datum) >= today && (c.tag || c.datum) <= week)) {
       add("reinigung", `reinigung:${x.key}`, `<div class="tt">🧹 ${t("Reinigung nicht zugewiesen")}${this.multi && x.kuerzel ? codeTag(x.kuerzel) : ""}</div>
-        <p>${fdowLong(x.datum)} ${t("ab")} ${uhr(x.check_out)}${x.wechsel ? ` · 🔄 ${t("Gästewechsel")}, ${t("Anreise")} ${uhr(x.naechste?.check_in)}` : ""}${x.hund ? " · 🐕" : ""}</p>
-        <div class="ta"><span class="sub">${daysWord(nightsBetween(today, x.datum))}</span><button class="btn" data-goclean>${t("Zuweisen")} →</button>`, `0${x.datum}`);
+        <p>${x.tag && x.tag !== x.datum ? `📅 ${fdowLong(x.tag)}` : `${fdowLong(x.datum)} ${t("ab")} ${uhr(x.check_out)}`}${x.wechsel ? ` · 🔄 ${t("Gästewechsel")}, ${t("Anreise")} ${uhr(x.naechste?.check_in)}` : ""}${x.hund ? " · 🐕" : ""}</p>
+        <div class="ta"><span class="sub">${daysWord(nightsBetween(today, x.tag || x.datum))}</span><button class="btn" data-goclean>${t("Zuweisen")} →</button>`, `0${x.tag || x.datum}`);
+    }
+    // v1.20.0: statischer Türcode – Buchung ohne gültigen Code (dringend, nach Anreise) bzw. Code läuft bald ab
+    for (const x of d.doorT?.aufgaben || []) {
+      const fehlt = x.art === "code_fehlt";
+      add("einrichtung", x.key, `<div class="tt">🔑 ${t(fehlt ? "Buchung ohne Türcode" : "Türcode läuft ab")}${this.multi && x.kuerzel ? codeTag(x.kuerzel) : ""}
+          ${fehlt ? `<button class="lnk" style="margin-left:auto" data-id="${x.buchung_id}">${t("Buchung öffnen")}</button>` : ""}</div>
+        <p>${fehlt ? `${esc(x.gast || "")}, ${t("Anreise")} ${fdowLong(x.anreise)} – ${t("für diesen Tag ist kein statischer Code eingetragen.")}`
+          : `${t("Statischer Code gilt bis")} ${fdowLong(x.bis)} – ${t("noch kein nächster Code eingetragen.")}`}</p>
+        <div class="ta"><span class="sub">${fehlt ? daysWord(nightsBetween(today, x.anreise)) : ""}</span><button class="btn" data-news-go="opt-tuercode-gueltig">${t("Einstellen")} →</button>`,
+        `${fehlt ? "0" : "2"}${x.anreise || x.bis}`);
     }
     // v1.18.0: neue Einstellungen der Integration → „Einrichtung“ (nur wer Einstellungen ändern darf)
     if (rightsOf(allApartment(d.info)).has("einstellungen")) News.list.filter((x) => x.art === "einstellung").forEach((n, i) => {
@@ -2079,9 +2254,9 @@ class SmoobuTimelineCard extends SmoobuCard {
           const cutL = b.anreise < mStart, cutR = b.abreise > mEnd;
           const left = cutL ? 0 : (a.getDate() - 1 + 0.55) / 31;
           const right = cutR ? dim / 31 : Math.min((b.abreise === mEnd ? dim + 0.45 : d.getDate() - 1 + 0.45) / 31, 1);
-          const label = b.blockiert ? `🔒 ${t("Gesperrt")}${b.notiz ? ", " + esc(b.notiz) : ""}` : `${esc(b.gast || "")}${b.hund ? " 🐕" : ""}`;
+          const label = b.blockiert ? `🔒 ${b.sperre_titel ? esc(b.sperre_titel) : t("Gesperrt")}${b.notiz ? ", " + esc(b.notiz) : ""}` : `${esc(b.gast || "")}${b.hund ? " 🐕" : ""}`;
           bars += `<div class="bar ${b.blockiert ? "blocked" : ""} ${cutL ? "cl" : ""} ${cutR ? "cr" : ""}" data-id="${b.id}"
-            title="${esc(b.blockiert ? t("Sperrzeit") : `${b.gast}, ${b.personen} P., ${chn(b.kanal)}, ${money(b.brutto, cur)}`)}"
+            title="${esc(b.blockiert ? (b.sperre_titel ? `${t("Sperrzeit")}: ${b.sperre_titel}` : t("Sperrzeit")) : `${b.gast}, ${b.personen} P., ${chn(b.kanal)}, ${money(b.brutto, cur)}`)}"
             style="left:calc(${(left * 100).toFixed(3)}%);width:calc(${((right - left) * 100).toFixed(3)}%);--c:${colorOf(apt, b.kanal)}">${label}</div>`;
         }
         const lab = `${wi === 0 ? `<span>${m.toLocaleDateString(locale(), MONTH_FMT)}</span>` : ""}${this.multi ? `<span class="ak" title="${esc(w.name)}">${esc(w.kuerzel)}</span>` : ""}`;
@@ -2105,6 +2280,7 @@ class SmoobuTimelineCard extends SmoobuCard {
     const chans = apts.flatMap((w) => w.kanaele).filter((c, i, a) => a.findIndex((x) => x.name === c.name) === i);
     return `
       <div class="head"><h2>${esc(this._config.title || t("Kalender & Preise"))}</h2>
+        ${this._config.actions && can("belegung", this.target.apartment_id) ? `<button class="btn" data-act="new" title="${t("Sperre oder Buchung eintragen")}" aria-label="${t("Sperre oder Buchung eintragen")}">＋</button>${beta("kalender_neu")}` : ""}
         <button class="btn flat" data-act="prev" aria-label="${t("Zurück")}">◀</button><button class="btn flat" data-act="now">${t("Heute")}</button>
         <button class="btn flat" data-act="next" aria-label="${t("Weiter")}">▶</button></div>
       <div class="scroll"><div class="months ${this.multi ? "multi" : ""}">${rows.join("")}</div></div>
@@ -2133,7 +2309,17 @@ class SmoobuTimelineCard extends SmoobuCard {
     if (a === "next") return this.setState({ offset: off + 1 }, true);
     if (a === "now") return this.setState({ offset: 0 }, true);
     if (a === "clear") return this.setState({ selStart: null, selEnd: null, panel: null, preMin: null });
-    if (a === "block" || a === "rate") return this.setState({ panel: a });
+    // v1.20.0b6: „＋“ bzw. „Sperren“ nach Markierung → Maske (Sperre mit Titel oder Direktbuchung), Auswahl vorbelegt
+    if (a === "new" || a === "block") {
+      const [lo, dep] = this._state.selStart ? this.range() : [null, null];
+      const r = await newEntryDialog(this, lo ? { anreise: lo, abreise: dep, apt: this._state.selApt || undefined } : {});
+      if (!r) return;
+      this.setState({ selStart: null, selEnd: null, selApt: null, panel: null, preMin: null }, true);
+      // Neue Buchung: Buchungsdetails öffnen (dort z. B. gleich die Rechnung erstellen)
+      if (r.art === "buchung" && r.id) setTimeout(() => this.openBooking(r.id), 600);
+      return;
+    }
+    if (a === "rate") return this.setState({ panel: a });
     const [lo, dep] = this.range();
     const last = iso(addDays(D(dep), -1)); // letzte Nacht (Preise gelten je Nacht, inklusive)
     // Aktionen gehören immer zu genau einer Wohnung: der markierten Zeile
@@ -2234,7 +2420,7 @@ function priceDialog(card, d) {
         const floor = d.untergrenze?.[k.kanal];
         const low = floor && base < floor;
         return `<div style="display:flex;gap:8px"><span style="flex:1">${esc(chn(k.kanal))}${k.aufschlag ? ` (+${num(k.aufschlag)} %)` : ""}</span>
-          <b>${money(base * (1 + (k.aufschlag || 0) / 100), d.cur)}</b><span style="width:110px;text-align:right;color:${low ? p.bad : p.mut}">${t("netto")} ≈ ${money(base * k.netto_je_euro, d.cur)}${low ? " ⚠" : ""}</span></div>`;
+          <b>${money(base * (1 + (k.aufschlag || 0) / 100), d.cur)}</b><span style="width:110px;text-align:right;color:${low ? p.bad : p.mut}">${t("Erlös")} ≈ ${money(base * k.netto_je_euro, d.cur)}${low ? " ⚠" : ""}</span></div>`;
       }).join("") + (d.kanaele.some((k) => d.untergrenze?.[k.kanal] && base < d.untergrenze[k.kanal]) ? `<div style="color:${p.bad};margin-top:4px">⚠ ${t("Unter der Untergrenze: diese Kanäle bringen bei 2 Nächten keinen Deckungsbeitrag mehr.")}</div>` : "");
     };
     const run = async (dry) => {
@@ -2273,6 +2459,136 @@ function priceDialog(card, d) {
     });
     document.body.appendChild(wrap);
     channels();
+  });
+}
+
+// ---------------------------------------------------------------------------
+// v1.20.0b6 (Wunsch Betreiber 29.11.2026): „＋“ im Kalender – Sperre oder Direktbuchung über eine Maske anlegen.
+// Prüfung, Preisvorschlag und Anlage im Backend (smoobu/booking/create, neuanlage.py): erst prüfen (dry_run), dann anlegen.
+// Buchungen nur als Direktbuchung; Recht „Kalender ändern“, für Buchungen zusätzlich „Gästedaten sehen“; Preis nur mit „Finanzen“.
+// Bestätigungs-Mail an den Gast: Smoobu entscheidet (Konto-Einstellung) – Hinweis in der Maske.
+// ---------------------------------------------------------------------------
+const NEW_WHY = { zeitraum: "Abreise muss nach der Anreise liegen", anreise_vergangen: "Anreise liegt in der Vergangenheit",
+  zu_lang: "Höchstens 365 Nächte", belegt: "Zeitraum ist schon belegt" };
+const LANGS = [["de", "Deutsch"], ["en", "English"], ["nl", "Nederlands"], ["fr", "Français"], ["it", "Italiano"], ["pl", "Polski"], ["es", "Español"]];
+function newEntryDialog(card, pre = {}) {
+  return new Promise((resolve) => {
+    const p = PAL[DARK ? "dark" : "light"];
+    const info = card.store.info || { wohnungen: [] };
+    const apts = (info.wohnungen || []).filter((w) => can("belegung", w.apartment_id));
+    const today = info.heute || iso(new Date());
+    const v = { art: "sperre", apt: pre.apt || apts[0]?.apartment_id, anreise: pre.anreise || today,
+      abreise: pre.abreise || iso(addDays(D(pre.anreise || today), 1)), erwachsene: 2, kinder: 0, sprache: "de", preisVon: null };
+    const mayBook = () => can("gaeste", v.apt);
+    const fin = () => can("finanzen", v.apt);
+    const wrap = document.createElement("div");
+    wrap.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:10002;display:flex;align-items:center;justify-content:center;padding:12px";
+    const inp = `font:15px ${FONT_ATTR};padding:7px 10px;border-radius:10px;border:1px solid ${p.line};background:${p.surf2};color:${p.ink};box-sizing:border-box;width:100%`;
+    const btn = (primary) => `font:600 14px ${FONT_ATTR};padding:8px 16px;border-radius:999px;cursor:pointer;${primary ? `border:none;background:${p.acc};color:${p.accInk}` : `border:1px solid ${p.line};background:none;color:${p.acc}`}`;
+    const lab = (text, html, tag = "") => `<label style="display:grid;gap:4px;font-size:13px"><span>${esc(t(text))}${tag}</span>${html}</label>`;
+    const field = (k, type = "text", attrs = "") => `<input type="${type}" data-f="${k}" value="${esc(v[k] ?? "")}" ${attrs} style="${inp}">`;
+    let last = null, timer = null;
+    const tg = () => { const w = apts.find((x) => x.apartment_id === v.apt); return { ...(w?.entry_id ? { entry_id: w.entry_id } : {}), apartment_id: v.apt }; };
+    const draw = () => {
+      const book = v.art === "buchung";
+      const seg = mayBook() ? `<div style="display:flex;gap:6px">${[["sperre", "🔒 Sperre"], ["buchung", "🛏 Buchung"]].map(([k, l]) =>
+        `<button data-art="${k}" style="${btn(v.art === k)};flex:1">${t(l)}</button>`).join("")}</div>` : "";
+      const aptSel = apts.length > 1 ? lab("Wohnung", `<select data-f="apt" style="${inp}">${apts.map((w) => `<option value="${w.apartment_id}" ${w.apartment_id === v.apt ? "selected" : ""}>${esc(w.name)}</option>`).join("")}</select>`) : "";
+      const chans = (last?.kanaele || []);
+      const bookFields = !book ? `${lab("Titel (optional)", field("titel", "text", `maxlength="60" placeholder="${esc(t("z. B. Eigennutzung, Renovierung"))}"`), betaInline("sperre_titel"))}
+          ${lab("Notiz (optional)", field("notiz"))}`
+        : `<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">${lab("Vorname", field("vorname"))}${lab("Nachname", field("nachname"))}
+            ${lab("E-Mail", field("email", "email"))}${lab("Telefon", field("telefon", "tel"))}
+            ${lab("Erwachsene", field("erwachsene", "number", 'min="0" max="50"'))}${lab("Kinder", field("kinder", "number", 'min="0" max="50"'))}
+            ${lab("Ankunftszeit (optional)", field("check_in", "time"))}
+            ${lab("Sprache", `<select data-f="sprache" style="${inp}">${LANGS.map(([k, l]) => `<option value="${k}" ${v.sprache === k ? "selected" : ""}>${l}</option>`).join("")}</select>`)}</div>
+          <label style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox" data-c="hund" ${v.hund ? "checked" : ""}>🐕 ${t("Mit Hund")}</label>
+          ${chans.length > 1 ? lab("Kanal", `<select data-f="kanal_id" style="${inp}">${chans.map((c) => `<option value="${c.id}" ${Number(v.kanal_id) === c.id ? "selected" : ""}>${esc(chn(c.name))}</option>`).join("")}</select>`) : ""}
+          ${fin() ? `<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+            ${lab("Gesamtpreis", field("preis", "number", 'min="0" step="0.01"'))}${lab("Anzahlung (optional)", field("anzahlung", "number", 'min="0" step="0.01"'))}</div>
+            <div style="display:flex;gap:14px;flex-wrap:wrap;font-size:14px"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-c="bezahlt" ${v.bezahlt ? "checked" : ""}>${t("Komplett bezahlt")}</label>
+              <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-c="anzahlung_bezahlt" ${v.anzahlung_bezahlt ? "checked" : ""}>${t("Anzahlung bezahlt")}</label></div>` : ""}
+          ${lab("Notiz (optional)", field("notiz"))}
+          <div style="font-size:12px;color:${p.mut}">${t("Ob Smoobu dem Gast eine Buchungsbestätigung schickt, hängt von deiner Smoobu-Einstellung für Direktbuchungen ab.")}</div>`;
+      wrap.innerHTML = `<div style="background:${p.surf};color:${p.ink};padding:20px 22px;border-radius:16px;width:min(520px,100%);max-height:92vh;overflow:auto;font:15px/1.45 ${FONT_ATTR};border:1px solid ${p.line};box-shadow:0 12px 40px rgba(0,0,0,.3);display:grid;gap:12px">
+        <b style="font-size:17px">${t(book ? "Neue Direktbuchung" : "Zeitraum sperren")}${betaInline("kalender_neu")}</b>${seg}${aptSel}
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">${lab("Anreise", field("anreise", "date", `min="${today}"`))}${lab("Abreise", field("abreise", "date", `min="${today}"`))}</div>
+        <div data-x="check" style="font-size:13px;color:${p.mut}"></div>
+        ${bookFields}
+        <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">
+          <button data-a="abbrechen" style="${btn(false)}">${t("Abbrechen")}</button>
+          <button data-a="ok" style="${btn(true)}">${t(book ? "Buchung anlegen" : "Sperren")}</button></div></div>`;
+      showCheck();
+    };
+    const read = () => {
+      wrap.querySelectorAll("[data-f]").forEach((el) => {
+        const k = el.dataset.f;
+        v[k] = ["erwachsene", "kinder", "preis", "anzahlung", "apt", "kanal_id"].includes(k) ? (el.value === "" ? null : Number(el.value)) : el.value;
+      });
+      wrap.querySelectorAll("[data-c]").forEach((el) => { v[el.dataset.c] = el.checked; });
+    };
+    const payload = (dry) => {
+      const o = { ...tg(), art: v.art, anreise: v.anreise, abreise: v.abreise, dry_run: dry };
+      const keys = v.art === "sperre" ? ["titel", "notiz"] : ["vorname", "nachname", "email", "telefon", "erwachsene", "kinder", "check_in", "sprache",
+        "hund", "notiz", "kanal_id", ...(fin() ? ["preis", "anzahlung", "bezahlt", "anzahlung_bezahlt"] : [])];
+      for (const k of keys) if (v[k] !== undefined && v[k] !== null && v[k] !== "") o[k] = v[k];
+      return o;
+    };
+    const showCheck = () => {
+      const box = wrap.querySelector('[data-x="check"]');
+      if (!box) return;
+      if (!last) { box.textContent = "…"; return; }
+      const bad = last.gruende?.length;
+      const clash = (last.konflikte || []).map((k) => `${k.blockiert ? `🔒 ${esc(k.sperre_titel || t("Sperre"))}` : esc(k.gast || t("Buchung"))} ${fdate(k.anreise)} – ${fdate(k.abreise)}`).join(", ");
+      box.innerHTML = bad ? `<span style="color:${p.bad}">⚠ ${last.gruende.map((g) => t(NEW_WHY[g] || g)).join(" · ")}${clash ? `: ${clash}` : ""}</span>`
+        : `✓ ${t("Frei")} · ${plural(last.naechte, t("Nacht"), t("Nächte"))}${last.mindestaufenthalt ? ` · <span style="color:${p.bad}">${t("Mindestaufenthalt")} ${last.mindestaufenthalt} ${t("Nächte")}</span>` : ""}`
+          + (last.preis_vorschlag !== undefined && last.preis_vorschlag !== null ? ` · ${t("Preisvorschlag")} ${money(last.preis_vorschlag, "EUR")} (${t(last.preis_basis === "buchungstool" ? "Buchungstool" : "Tagespreise")})` : "")
+          + (last.hinweis_smoobu ? `<br>${t("Smoobu")}: ${esc(last.hinweis_smoobu)}` : "");
+    };
+    const check = async () => {
+      read();
+      try {
+        last = await card.store.ws("smoobu/booking/create", payload(true), { cache: false });
+        // Preisvorschlag übernehmen, solange der Preis nicht von Hand geändert wurde
+        if (v.art === "buchung" && last.preis_vorschlag !== undefined && last.preis_vorschlag !== null && (v.preis === null || v.preis === undefined || v.preis === v.preisVon)) {
+          v.preis = last.preis_vorschlag; v.preisVon = last.preis_vorschlag;
+          const pf = wrap.querySelector('[data-f="preis"]'); if (pf) pf.value = v.preis;
+        }
+        if (v.art === "buchung" && !v.kanal_id && last.kanaele?.length) v.kanal_id = last.kanaele[0].id;
+        if (v.art === "buchung" && last.kanaele?.length > 1 && !wrap.querySelector('[data-f="kanal_id"]')) { draw(); return; }
+      } catch (e) { last = { gruende: [e?.message || String(e)] }; }
+      showCheck();
+    };
+    const later = () => { clearTimeout(timer); timer = setTimeout(check, 350); };
+    wrap.addEventListener("change", (e) => {
+      const k = e.target?.dataset?.f;
+      read();
+      if (k === "anreise" && v.abreise <= v.anreise) { v.abreise = iso(addDays(D(v.anreise), 1)); wrap.querySelector('[data-f="abreise"]').value = v.abreise; }
+      if (["anreise", "abreise", "apt", "erwachsene", "kinder"].includes(k)) { if (k === "apt") draw(); later(); }
+    });
+    wrap.addEventListener("click", async (e) => {
+      const a = e.target?.dataset?.a, art = e.target?.dataset?.art;
+      if (e.target === wrap || a === "abbrechen") { wrap.remove(); resolve(null); return; }
+      if (art && art !== v.art) { read(); v.art = art; last = null; draw(); check(); return; }
+      if (a !== "ok") return;
+      read();
+      if (v.art === "buchung" && !(v.vorname || v.nachname)) { toast(t("Bitte einen Namen eintragen")); return; }
+      await check();
+      if (last?.gruende?.length) return;
+      const n = plural(last.naechte, t("Nacht"), t("Nächte"));
+      const what = v.art === "sperre" ? `${t("Sperren")}${v.titel ? ` („${v.titel}“)` : ""}` : `${t("Direktbuchung für")} ${[v.vorname, v.nachname].filter(Boolean).join(" ")}${fin() && v.preis ? `, ${money(v.preis, "EUR")}` : ""}`;
+      if (!(await confirmDialog(`${what}: ${fdate(v.anreise)} → ${fdate(v.abreise)} (${n}) ${t("in Smoobu anlegen?")}`))) return;
+      try {
+        const r = await card.store.ws("smoobu/booking/create", payload(false), { cache: false });
+        wrap.remove();
+        toast(`✓ ${t(v.art === "sperre" ? "Zeitraum gesperrt" : "Buchung angelegt")}`);
+        card.store.invalidate();
+        resolve({ ...r, art: v.art });
+      } catch (err) { const box = wrap.querySelector('[data-x="check"]'); if (box) box.innerHTML = `<span style="color:${p.bad}">${esc(t(err?.message || String(err)))}</span>`; }
+    });
+    document.body.appendChild(wrap);
+    draw();
+    check();
   });
 }
 
@@ -2371,8 +2687,8 @@ function downloadCsv(name, rows) {
 // ===========================================================================
 const BOOKING_COLS = [
   ["status", "Status"], ["anreise", "Anreise"], ["abreise", "Abreise"], ["naechte", "Nächte", "n"], ["gast", "Gast"],
-  ["personen", "Personen", "n"], ["kanal", "Kanal"], ["brutto", "Brutto", "n"], ["kosten", "Kosten", "n"],
-  ["netto", "Netto", "n"], ["netto_pro_nacht", "Netto/Nacht", "n"], ["offen", "Offen", "n"], ["vorlauf_tage", "Vorlauf", "n"],
+  ["personen", "Personen", "n"], ["kanal", "Kanal"], ["brutto", "Umsatz", "n"], ["kosten", "Kosten", "n"],
+  ["netto", "Erlös", "n"], ["netto_pro_nacht", "Erlös/Nacht", "n"], ["offen", "Offen", "n"], ["vorlauf_tage", "Vorlauf", "n"],
 ];
 // Datumsspalten starten beim Sortieren immer absteigend (neueste zuerst), alle übrigen aufsteigend
 const BOOKING_DATE_COLS = new Set(["anreise", "abreise"]);
@@ -2432,7 +2748,7 @@ class SmoobuBookingsCard extends SmoobuCard {
     });
     const k = s.sort;
     rows = rows.map((b) => ({ ...b, kosten: Math.round((b.provision + b.zahlungsgebuehr) * 100) / 100, wohnung: aptCode(this.store.info, b.wohnung_id) }));
-    const val = (r) => (k === "status" ? BOOKING_STATUS_ORDER[r.status] ?? 9 : k === "gast" ? (r.blockiert ? r.notiz || "" : r.gast || "") : r[k]);
+    const val = (r) => (k === "status" ? BOOKING_STATUS_ORDER[r.status] ?? 9 : k === "gast" ? (r.blockiert ? r.sperre_titel || r.notiz || "" : r.gast || "") : r[k]);
     rows.sort((a, b) => {
       const x = val(a), y = val(b);
       // Leere Werte immer ans Ende, unabhängig von der Richtung
@@ -2476,7 +2792,7 @@ class SmoobuBookingsCard extends SmoobuCard {
     const row = (b) => `<tr class="click ${b.storniert ? "cx" : ""} ${b.blockiert ? "bl" : ""}" data-id="${b.id}">
       <td class="st"><ha-icon icon="${STATUS_ICON[b.status]}" title="${t(b.status)}"></ha-icon></td>
       ${this.multi ? `<td>${codeTag(b.wohnung)}</td>` : ""}<td>${fdow(b.anreise)}</td><td>${fdow(b.abreise)}</td><td class="n">${b.naechte}</td>
-      <td>${b.blockiert ? `🔒 ${esc(b.notiz || t("Gesperrt"))}` : esc(b.gast)}${b.hund ? " 🐕" : ""}${b.storniert ? "" : visitBadge(b)}</td>
+      <td>${b.blockiert ? `🔒 ${esc(b.sperre_titel || b.notiz || t("Gesperrt"))}` : esc(b.gast)}${b.hund ? " 🐕" : ""}${b.storniert ? "" : visitBadge(b)}</td>
       <td class="n">${b.blockiert ? "" : b.personen}</td>
       <td><span class="dot" style="background:${colorOf(apt, b.kanal, b.blockiert)}"></span>${esc(chn(b.kanal))}</td>
       <td class="n">${b.blockiert ? "" : money(b.brutto, cur, 2)}</td><td class="n">${b.blockiert ? "" : money(b.kosten, cur, 2)}</td>
@@ -2619,7 +2935,7 @@ function periodName(von, bis) {
   return `${fdate(von)} – ${fdate(iso(b))}`;
 }
 // Diagramm-Kennzahlen der Finanzen-Karte (v1.17.0: + Provisionen & Gebühren je Portal)
-const METRIC_LABEL = { brutto: "Brutto", netto: "Netto", naechte: "Nächte", kosten: "Provisionen" };
+const METRIC_LABEL = { brutto: "Umsatz", netto: "Erlös", naechte: "Nächte", kosten: "Provisionen" };
 // ===========================================================================
 // Gemeinsame Filterleiste Statistik + Finanzen (v1.18.0b8)
 // ===========================================================================
@@ -2691,7 +3007,12 @@ function filterBarHtml(card, d, { simple = false, compares = STATS_COMPARE, rast
   const sdef = s.ptype === "saison" ? `<div class="sdef" title="${esc(t("Einstellbar unter Einstellungen → Allgemein & Abruf → Saisons"))}">
       <span class="lbl">${t("Saisons")}${neuBadge("neu-saisonfilter")}</span>${SEASONS.map((_, j) => (j + seasonOf(0)) % SEASONS.length).map((i) =>
         `<span class="sx${i === cur ? " on" : ""}"><b>${esc(t(SEASONS[i].name))}</b> ${seasonSpan(i)}</span>`).join("")}</div>` : ""; // ab der Januar-Saison wie in den Auswertungen
-  if (simple) return `<div class="fbar">${period}${anchor}${cmp}${sdef}</div>`;
+  // v1.20.0: Umschalter Brutto / ohne USt (nur mit Umsatzsteuer, Regelbesteuerung)
+  const u = d.info?.ust;
+  const uv = UstView.get() || u?.ansicht || "brutto";
+  const ustSeg = u?.aktiv ? `<span class="grp"><div class="seg" role="group" aria-label="${t("Umsatzsteuer")}" title="${esc(t("Beträge mit oder ohne Umsatzsteuer"))}${u.seit ? ` · ${esc(t("USt ab"))} ${fdate(u.seit)}` : ""}">
+      <button data-ust="brutto" aria-pressed="${uv === "brutto"}">${t("inkl. USt")}</button><button data-ust="ohne" aria-pressed="${uv === "ohne"}">${t("ohne USt")}</button></div>${beta("umsatzsteuer")}</span>` : "";
+  if (simple) return `<div class="fbar">${period}${anchor}${cmp}${ustSeg}${sdef}</div>`;
   const ws = d.info.wohnungen;
   const sel = card.target.apartment_id;
   const apts = ws.length > 1 && !card._config.apartment_id && !HeaderApts.n
@@ -2700,7 +3021,7 @@ function filterBarHtml(card, d, { simple = false, compares = STATS_COMPARE, rast
         `<button data-apt="${w.apartment_id}" aria-pressed="${sel === w.apartment_id}" title="${esc(w.name)}">${esc(w.kuerzel || w.name)}</button>`).join("")}</div></span>` : "";
   const raster = `<span class="grp"><span class="lbl">${t("Raster")}</span><div class="seg">${rasters.map(([k, l]) =>
     `<button data-raster="${k}" aria-pressed="${s.raster === k}">${t(l)}</button>`).join("")}</div></span>`;
-  return `<div class="fbar">${period}${qsel}${anchor}${cmp}${afterCmp}<span class="sep"></span>${raster}${apts}
+  return `<div class="fbar">${period}${qsel}${anchor}${cmp}${afterCmp}${ustSeg}<span class="sep"></span>${raster}${apts}
     <span class="sep"></span><div class="chips">${channelChips(d.apt, s.channels)}</div>${tools}${sdef}</div>`;
 }
 // Ereignisse der Leiste; shiftPatch = zusätzlicher Zustand beim Blättern (Statistik: Pace-Jahr zurücksetzen).
@@ -2731,6 +3052,12 @@ function bindFilterBar(card, root, shiftPatch = {}) {
   root.querySelector('[data-k="from"]')?.addEventListener("change", (e) => card.setState({ from: e.target.value, quick: null }, true));
   root.querySelector('[data-k="to"]')?.addEventListener("change", (e) => card.setState({ to: e.target.value, quick: null }, true));
   root.querySelectorAll("[data-raster]").forEach((el) => el.addEventListener("click", () => card.setState({ raster: el.dataset.raster }, true)));
+  // v1.20.0: USt-Ansicht – gilt für alle Finanz-/Statistik-Karten dieses Browsers
+  root.querySelectorAll("[data-ust]").forEach((el) => el.addEventListener("click", () => {
+    const def = card._data?.info?.ust?.ansicht;
+    UstView.set(el.dataset.ust === def ? "" : el.dataset.ust);
+    card.store.invalidate();
+  }));
   root.querySelectorAll("[data-ch]").forEach((el) => el.addEventListener("click", () => card.setState({ channels: toggleChannel(s.channels, el.dataset.ch) }, true)));
   root.querySelectorAll("[data-apt]").forEach((el) => el.addEventListener("click", () => {
     AptSel.value = el.dataset.apt === ALL ? ALL : Number(el.dataset.apt);
@@ -2866,9 +3193,9 @@ class SmoobuAnalyticsCard extends SmoobuCard {
         <td class="n">${x.buchungen}</td><td class="n">${pct(x.direktanteil_prozent, 0)}</td></tr>`;
     }).join("");
     return `<h3>${t("Mehrfachvergleich")}</h3>
-      <div class="scroll"><table><thead><tr><th>${t("Zeitraum")}</th><th class="n">${t("Brutto")}</th><th class="n" title="${t("Veränderung zum nächstälteren Zeitraum")}">Δ</th>
-        <th class="n">${t("Netto")}</th><th class="n">${t("Provision & Gebühren")}</th><th class="n">${t("Kostenquote")}</th><th class="n">${t("Nächte")}</th>
-        <th class="n">${t("Auslastung")}</th><th class="n">${t("Netto/Nacht")}</th><th class="n">${t("Buchungen")}</th><th class="n">${t("Direktanteil")}</th></tr></thead>
+      <div class="scroll"><table><thead><tr><th>${t("Zeitraum")}</th><th class="n">${t("Umsatz")}</th><th class="n" title="${t("Veränderung zum nächstälteren Zeitraum")}">Δ</th>
+        <th class="n">${t("Erlös")}</th><th class="n">${t("Provision & Gebühren")}</th><th class="n">${t("Kostenquote")}</th><th class="n">${t("Nächte")}</th>
+        <th class="n">${t("Auslastung")}</th><th class="n">${t("Erlös/Nacht")}</th><th class="n">${t("Buchungen")}</th><th class="n">${t("Direktanteil")}</th></tr></thead>
         <tbody>${body}</tbody></table></div>`;
   }
   // v1.17.0: acht Zusatzkacheln
@@ -2888,7 +3215,7 @@ class SmoobuAnalyticsCard extends SmoobuCard {
       <i style="height:${Math.round((w.naechte / wmax) * 18)}px"></i>${t(days[i])}</div>`).join("")}</div>`;
     return [
       tile(t("Erlös je verfügbare Nacht"), money(r.erloes_verfuegbare_nacht, cur),
-        `${t("netto")} · ${num(r.verfuegbare_naechte)} ${t("verfügbar")} ${delta(dp.erloes_verfuegbare_nacht)}`),
+        `${t("Erlös")} · ${num(r.verfuegbare_naechte)} ${t("verfügbar")} ${delta(dp.erloes_verfuegbare_nacht)}`),
       // Potenzial = noch buchbare freie Nächte × Ø Netto/Nacht; entgangen = vergangene freie Nächte × Ø Netto/Nacht
       tile(t("Freie Nächte"), num(r.frei_naechte),
         `${r.frei_kommend} ${t("buchbar")} · ${t("Potenzial")} ${money(r.frei_potenzial_netto, cur)}`
@@ -2901,7 +3228,7 @@ class SmoobuAnalyticsCard extends SmoobuCard {
       tile(t("Teuerstes Portal"), portals.length ? pct(portals[0][1].kostenquote_prozent) : "–",
         portals.length ? `<b>${esc(portals[0][0])}</b>${portals.length > 1 ? `<br>${t("günstigstes")}: ${esc(portals.at(-1)[0])} ${pct(portals.at(-1)[1].kostenquote_prozent)}` : ""}` : ""),
       tile(t("Bester Kanal je Nacht"), perNight.length ? money(perNight[0][1].netto_pro_nacht, cur) : "–",
-        perNight.length ? `<b>${esc(perNight[0][0])}</b> ${t("netto")}${perNight.length > 1 ? `<br>${t("schwächster")}: ${esc(perNight.at(-1)[0])} ${money(perNight.at(-1)[1].netto_pro_nacht, cur)}` : ""}` : ""),
+        perNight.length ? `<b>${esc(perNight[0][0])}</b> ${t("Erlös")}${perNight.length > 1 ? `<br>${t("schwächster")}: ${esc(perNight.at(-1)[0])} ${money(perNight.at(-1)[1].netto_pro_nacht, cur)}` : ""}` : ""),
       tile(t("Stammgäste"), pct(r.stammgaeste_prozent, 0),
         `${r.stammgaeste} / ${r.buchungen} ${t("Buchungen")} ${delta(dpp.stammgaeste_prozent ?? null, "pp")}`),
       tile(t("Wochenende Fr/Sa"), pct(r.wochenende_anteil_prozent, 0),
@@ -2966,17 +3293,19 @@ class SmoobuAnalyticsCard extends SmoobuCard {
         afterCmp: s.compare !== "kein" ? `<select data-k="ccount" title="${t("Anzahl Vergleichszeiträume")}">${COMPARE_COUNTS.map((n) =>
           `<option value="${n}" ${n === s.compareCount ? "selected" : ""}>${n} ${t(s.compare === "vorperiode" ? (n === 1 ? "Periode" : "Perioden") : (n === 1 ? "Jahr" : "Jahre"))}</option>`).join("")}</select>` : "" })}
       <div class="grid">
-        ${tile(t("Brutto"), money(r.brutto, cur), `${cmpTxt("brutto", (v) => money(v, cur))} ${delta(dp.brutto)}${endTxt("brutto", (v) => money(v, cur))}`)}
-        ${tile(t("Netto"), money(r.netto, cur), `${cmpTxt("netto", (v) => money(v, cur))} ${delta(dp.netto)}${endTxt("netto", (v) => money(v, cur))}`)}
+        ${tile(t(r.umsatzsteuer?.aktiv && r.umsatzsteuer.ansicht === "ohne" ? "Umsatz ohne USt" : "Umsatz"), money(r.brutto, cur), `${cmpTxt("brutto", (v) => money(v, cur))} ${delta(dp.brutto)}${endTxt("brutto", (v) => money(v, cur))}`)}
+        ${r.umsatzsteuer?.aktiv ? tile(t("Umsatzsteuer"), money(r.umsatzsteuer.summe, cur), Object.entries(r.umsatzsteuer.je_satz || {}).sort((a, b) => Number(a[0]) - Number(b[0]))
+          .map(([p, v]) => `${num(Number(p))} %: ${money(v, cur, 2)}`).join(" · ") || t("keine im Zeitraum")) : ""}
+        ${tile(t("Erlös"), money(r.netto, cur), `${cmpTxt("netto", (v) => money(v, cur))} ${delta(dp.netto)}${endTxt("netto", (v) => money(v, cur))}`)}
         ${tile(t("Kosten"), money(r.kosten, cur), `${pct(r.kostenquote_prozent)} ${delta(dpp.kostenquote_prozent, "pp", true)}`)}
         ${tile(t("Auslastung"), pct(r.auslastung_prozent, 0), `${r.naechte} ${t("Nächte")} · ${r.gesperrt_naechte} ${t("Gesperrt")} ${delta(dpp.auslastung_prozent, "pp")}${endTxt("auslastung_prozent", (v) => pct(v, 0), true)}`)}
-        ${tile(t("Netto/Nacht"), money(r.netto_pro_nacht, cur), `${t("Brutto/Nacht")} ${money(r.brutto_pro_nacht, cur)} ${delta(dp.netto_pro_nacht)}${endTxt("netto_pro_nacht", (v) => money(v, cur))}`)}
+        ${tile(t("Erlös/Nacht"), money(r.netto_pro_nacht, cur), `${t(r.umsatzsteuer?.aktiv && r.umsatzsteuer.ansicht === "ohne" ? "Umsatz ohne USt/Nacht" : "Umsatz/Nacht")} ${money(r.brutto_pro_nacht, cur)} ${delta(dp.netto_pro_nacht)}${endTxt("netto_pro_nacht", (v) => money(v, cur))}`)}
         ${tile(t("Buchungen"), num(r.buchungen), `${r.stornos} ${t("Stornos")} (${pct(r.stornoquote_prozent, 0)}) ${delta(dp.buchungen)}${endTxt("buchungen", (v) => num(v))}`)}
         ${tile(t("Ø Aufenthalt"), `${num(r.aufenthalt_schnitt, 1)} N`, `${cmpTxt("aufenthalt_schnitt", (v) => num(v, 1))} ${delta(dp.aufenthalt_schnitt)}`)}
         ${tile(t("Ø Vorlauf"), `${num(r.vorlauf_schnitt)} ${t("Tage")}`, `Median ${num(r.vorlauf_median)} · ${cmpTxt("vorlauf_schnitt", (v) => num(v))}`)}
         ${tile(t("Ø Personen"), num(r.personen_schnitt, 1), `${r.hunde} × 🐕 · ${money(r.preis_pro_buchung, cur)} je Buchung`)}
         ${tile(t("Direktanteil"), pct(r.direktanteil_prozent, 0), delta(dpp.direktanteil_prozent, "pp"))}
-        ${r.prognose ? tile(t("Prognose Jahr"), money(r.prognose.prognose, cur), `${t("Netto")} ${money(r.prognose.prognose_netto, cur)}`) : ""}
+        ${r.prognose ? tile(t("Prognose Jahr"), money(r.prognose.prognose, cur), `${t("Erlös")} ${money(r.prognose.prognose_netto, cur)}`) : ""}
         ${this.extraTiles(apt, r)}
       </div>
       <h3>${t("Diagramm")}</h3>
@@ -2994,8 +3323,8 @@ class SmoobuAnalyticsCard extends SmoobuCard {
               <span class="sub">${t("Direktanteil")}</span></div>`}</div>
       ${this.multiTable(apt, r)}
       ${per.length > 1 ? `<h3>${t("Wohnungen im Vergleich")}</h3>
-      <div class="scroll"><table><thead><tr><th>${t("Wohnung")}</th><th class="n">${t("Brutto")}</th><th class="n">${t("Anteil")}</th><th class="n">Δ</th>
-        <th class="n">${t("Netto")}</th><th class="n">${t("Auslastung")}</th><th class="n">${t("Nächte")}</th><th class="n">${t("Netto/Nacht")}</th>
+      <div class="scroll"><table><thead><tr><th>${t("Wohnung")}</th><th class="n">${t("Umsatz")}</th><th class="n">${t("Anteil")}</th><th class="n">Δ</th>
+        <th class="n">${t("Erlös")}</th><th class="n">${t("Auslastung")}</th><th class="n">${t("Nächte")}</th><th class="n">${t("Erlös/Nacht")}</th>
         <th class="n">${t("Buchungen")}</th><th class="n">${t("Direktanteil")}</th></tr></thead><tbody>
         ${per.map(({ w, x }) => `<tr><td>${codeTag(w.kuerzel)} ${esc(w.name)}</td><td class="n">${money(x.brutto, cur)}</td>
           <td class="n">${pct(r.brutto ? (x.brutto / r.brutto) * 100 : null, 0)}</td><td class="n">${delta(x.veraenderung_prozent?.brutto)}</td>
@@ -3004,8 +3333,8 @@ class SmoobuAnalyticsCard extends SmoobuCard {
           <td class="n">${pct(x.direktanteil_prozent, 0)}</td></tr>`).join("")}</tbody></table></div>` : ""}
       ${ins.length ? `<h3>${t("Erkenntnisse")}</h3><ul class="ins">${ins.map((i) => `<li>${i}</li>`).join("")}</ul>` : ""}
       <h3>${t("Kanaltabelle")}</h3>
-      <div class="scroll"><table><thead><tr><th>${t("Kanal")}</th><th class="n">${t("Brutto")}</th><th class="n">${t("Anteil")}</th><th class="n">Δ</th>
-        <th class="n">${t("Netto")}</th><th class="n">${t("Provision & Gebühren")}</th><th class="n">${t("Kostenquote")}</th><th class="n">${t("Nächte")}</th><th class="n">${t("Netto/Nacht")}</th>
+      <div class="scroll"><table><thead><tr><th>${t("Kanal")}</th><th class="n">${t("Umsatz")}</th><th class="n">${t("Anteil")}</th><th class="n">Δ</th>
+        <th class="n">${t("Erlös")}</th><th class="n">${t("Provision & Gebühren")}</th><th class="n">${t("Kostenquote")}</th><th class="n">${t("Nächte")}</th><th class="n">${t("Erlös/Nacht")}</th>
         <th class="n">${t("Buchungen")}</th><th class="n">${t("Stornoquote")}</th><th class="n">${t("Ø Aufenthalt")}</th><th class="n">${t("Ø Vorlauf")}</th><th class="n">${t("Ø Personen")}</th></tr></thead>
         <tbody>${table || `<tr><td colspan="14" class="empty">${t("Keine Daten")}</td></tr>`}</tbody>
         <tfoot><tr><td>${t("Summe")}</td><td class="n">${money(r.brutto, cur)}</td><td class="n">100 %</td><td class="n">${delta(dp.brutto)}</td>
@@ -3125,10 +3454,13 @@ class SmoobuBookingDialog extends HTMLElement {
         // Antwortstatus + Assistent sind optional: schlägt einer fehl, bleibt der Dialog ohne diese Teile nutzbar
         this.store.ws("smoobu/message_status", { ...this.target, reservation_ids: [this.rid] }, { cache: false }).catch(() => null),
         this.store.ws("smoobu/assistant/state", this.target, { cache: false }).catch(() => null)]);
+      // v1.20.0 (BETA): Rechnungs-/Zahlungsstand aus Lexware + Bedeutung „bezahlt“ (nur mit Recht „Finanzen“)
+      this.lex = await this.store.ws("smoobu/lexware/status", { ...this.target, reservation_id: this.rid }, { cache: false }).catch(() => null);
       // v1.19.0: Türcode dieser Buchung (nur mit Recht „Gästedaten“, sonst ohne)
       this.door = await this.store.ws("smoobu/doorcode/get", { ...this.target, reservation_id: this.rid }, { cache: false }).catch(() => null);
       // v1.19.0: Reinigung dieser Buchung (Dauer buchbar) – nur mit Recht „Reinigung“, sonst einfach ohne
-      this.clean = await this.store.ws("smoobu/cleaning/get", this.target, { cache: false })
+      // v1.19.1: nur diese Buchung und ohne Zeitfenster – auch vergangene Aufenthalte (Reinigung nachtragen)
+      this.clean = await this.store.ws("smoobu/cleaning/get", { ...this.target, reservation_id: this.rid }, { cache: false })
         .then((r) => ({ ...r, item: r.reinigungen.find((x) => x.buchung_id === this.rid) || null })).catch(() => null);
       this.apt = info.wohnungen.find((w) => w.apartment_id === (d.buchung?.wohnung_id ?? this.target.apartment_id)) || info.wohnungen[0];
       this.data = d;
@@ -3152,7 +3484,7 @@ class SmoobuBookingDialog extends HTMLElement {
     const multi = (this.store.info?.wohnungen || []).length > 1;
     const code = multi && d?.buchung ? codeTag(aptCode(this.store.info, d.buchung.wohnung_id)) : "";
     this.shadowRoot.innerHTML = `<style>${vars}${BASE_CSS}${DIALOG_CSS}${REPLY_CSS}</style><div class="back"><div class="dlg">
-      <div class="top"><h2>${d?.buchung ? (d.buchung.blockiert ? `🔒 ${t("Sperrzeit")}` : esc(d.buchung.gast)) + (d.buchung.hund ? " 🐕" : "") + code : t("Details")}</h2>
+      <div class="top"><h2>${d?.buchung ? (d.buchung.blockiert ? `🔒 ${t("Sperrzeit")}${d.buchung.sperre_titel ? `: ${esc(d.buchung.sperre_titel)}${beta("sperre_titel")}` : ""}` : esc(d.buchung.gast)) + (d.buchung.hund ? " 🐕" : "") + code : t("Details")}</h2>
       <button class="x" data-act="close" aria-label="close">×</button></div>${inner}</div></div>`;
     this.bind();
   }
@@ -3162,6 +3494,9 @@ class SmoobuBookingDialog extends HTMLElement {
     const x = this.door;
     if (!x?.aktiv || !x.code) return "";
     const c = x.code;
+    // v1.20.0: statischer Modus, aber für den Anreisetag kein Code eingetragen
+    if (c.status === "fehlt") return `<div><h3>🔑 ${t("Zugang")}</h3><div class="row" style="align-items:center;gap:8px">
+        <span class="badge bad">${t("Kein Türcode")}</span><span class="sub">${t("Für den Anreisetag gilt kein statischer Code – nächsten Code in den Einstellungen eintragen.")}</span></div></div>`;
     const st = { geplant: ["", "geplant"], gesetzt: ["good", "im Schloss"], aktiv: ["good", "aktiv"], abgelaufen: ["", "abgelaufen"],
       geloescht: ["bad", "gelöscht"], fehler: ["bad", "Fehler"] }[c.status] || ["", c.status];
     const f = (v) => `${fdate(v)} ${String(v).slice(11, 16)}`;
@@ -3182,6 +3517,20 @@ class SmoobuBookingDialog extends HTMLElement {
     const c = this.clean, x = c?.item;
     if (!x) return "";
     const me = c.ich, done = x.status === "erledigt";
+    // v1.19.1: vergangene, nicht erledigte Reinigung → nachtragen (wer hat gereinigt, Dauer, ein Klick).
+    // Nur mit „Reinigung zuweisen“; ohne Push an die Person, Abhak-Zeitpunkt bleibt leer.
+    if (!done && c.darf_zuweisen && c.heute && (x.tag || x.datum) < c.heute) {
+      const users = c.benutzer || [];
+      return `<div><h3>🧹 ${t("Reinigung")}</h3>
+        <div class="sub" style="margin-bottom:8px">${fdowLong(x.datum)} ${t("ab")} ${uhr(x.check_out)} · ${t("vergangen, nicht erfasst")}${beta("reinigung_nachtragen")}</div>
+        <div class="row" style="align-items:center;flex-wrap:wrap;gap:8px">
+          <select data-k="cnach" title="${t("Wer hat gereinigt?")}"><option value="">${t("Wer hat gereinigt?")}</option>${users.map((u) =>
+            `<option value="${esc(u.id)}" ${x.zugewiesen === u.id ? "selected" : ""}>${esc(u.name)}</option>`).join("")}
+            <option value="unbekannt">${t("Unbekannt")}</option></select>
+          <label class="dur" title="${t("Reinigungszeit (leer = Standard)")}"><input type="number" data-k="cnmin" min="1" max="600" step="5"
+            value="${x.minuten ?? ""}" placeholder="${x.standard_minuten_person || c.standard_minuten || 60}" style="width:72px"> min</label>
+          <button class="btn" data-act="cnach">✓ ${t("Nachtragen")}</button></div></div>`;
+    }
     const mine = !x.zugewiesen || x.zugewiesen === me;
     const edit = c.darf_zuweisen || (c.darf_uebernehmen && mine);
     const users = c.benutzer || [];
@@ -3195,11 +3544,19 @@ class SmoobuBookingDialog extends HTMLElement {
     if (edit) acts.push(done ? `<button class="btn flat" data-act="cl-offen">↺ ${t("Wieder offen")}</button>`
       : `<button class="btn" data-act="cl-erledigt">✓ ${t("Erledigt")}</button>`);
     const dur = edit ? `<label class="dur" title="${t("Reinigungszeit (leer = Standard)")}"><input type="number" data-k="cmin" min="1" max="600" step="5"
-        value="${x.minuten ?? ""}" placeholder="${c.standard_minuten || 60}" style="width:72px"> min</label>`
-      : `<span class="sub">${num(x.minuten || c.standard_minuten || 60)} min</span>`;
+        value="${x.minuten ?? ""}" placeholder="${x.standard_minuten_person || c.standard_minuten || 60}" style="width:72px"> min</label>`
+      : `<span class="sub">${num(x.minuten || x.standard_minuten_person || c.standard_minuten || 60)} min</span>`;
+    // v1.20.0: Reinigungstag planen (Recht „Reinigung zuweisen“), Sperre in Smoobu anzeigen
+    const plan = !done && c.darf_zuweisen ? `<label class="dur" title="${t("Reinigungstag (bis zur nächsten Anreise; später = Nächte dazwischen in Smoobu sperren)")}">📅
+        <input type="date" data-k="cplan" min="${esc(x.planbar_von)}" max="${esc(x.planbar_bis)}" value="${esc(x.tag || x.datum)}">${beta("reinigung_planen")}</label>` : "";
+    const lock = x.gesperrt_bis ? `<div class="sub">🔒 ${t("In Smoobu gesperrt bis einschließlich")} ${fdowLong(iso(addDays(D(x.gesperrt_bis), -1)))}</div>` : "";
+    const when = x.tag && x.tag !== x.datum ? `${t("Reinigungstag")} ${fdowLong(x.tag)} · ${t("Abreise am")} ${fdowLong(x.datum)}` : `${fdowLong(x.datum)} ${t("ab")} ${uhr(x.check_out)}`;
     return `<div><h3>🧹 ${t("Reinigung")}</h3>
-      <div class="sub" style="margin-bottom:8px">${fdowLong(x.datum)} ${t("ab")} ${uhr(x.check_out)}${done ? ` · ✓ ${t("erledigt von")} ${esc(x.erledigt_von || "?")}${x.erledigt_um ? `, ${fdate(x.erledigt_um)} ${String(x.erledigt_um).slice(11, 16)}` : ""}` : ""}</div>
-      <div class="row" style="align-items:center;flex-wrap:wrap;gap:8px">${who}${dur}${acts.join("")}</div></div>`;
+      <div class="sub" style="margin-bottom:8px">${when}${done ? (x.nachgetragen
+        // v1.19.1: nachgetragene Reinigung – wer gereinigt hat + wann nachgetragen
+        ? ` · ✓ ${t("gereinigt von")} ${esc(x.gereinigt_name || "?")} · ${t("nachgetragen")} ${fdate(x.nachgetragen)}`
+        : ` · ✓ ${t("erledigt von")} ${esc(x.erledigt_von || "?")}${x.erledigt_um ? `, ${fdate(x.erledigt_um)} ${String(x.erledigt_um).slice(11, 16)}` : ""}`) : ""}</div>
+      ${lock}<div class="row" style="align-items:center;flex-wrap:wrap;gap:8px">${who}${plan}${dur}${acts.join("")}</div></div>`;
   }
   // Reinigung aus den Buchungsdetails ändern (gleiche Websocket-Aktion wie das Reinigungsboard)
   async cleanSet(aktion, extra = {}) {
@@ -3207,7 +3564,8 @@ class SmoobuBookingDialog extends HTMLElement {
     if (!x) return;
     try {
       await this.store.ws("smoobu/cleaning/set", { entry_id: x.entry_id, key: x.key, aktion, ...extra }, { cache: false });
-      toast(aktion === "erledigt" ? `✓ ${t("Erledigt")}` : aktion === "zuweisen" ? t("Zugewiesen") : aktion === "dauer" ? t("Reinigungszeit gespeichert") : t("Gespeichert"));
+      toast(aktion === "erledigt" ? `✓ ${t("Erledigt")}` : aktion === "nachtragen" ? `✓ ${t("Reinigung nachgetragen")}` : aktion === "zuweisen" ? t("Zugewiesen")
+        : aktion === "dauer" ? t("Reinigungszeit gespeichert") : aktion === "planen" ? t("Reinigungstag gespeichert") : t("Gespeichert"));
       this.load();
     } catch (e) { toast(`${t("Fehler")}: ${t(e?.message || String(e))}`); }
   }
@@ -3257,14 +3615,14 @@ class SmoobuBookingDialog extends HTMLElement {
           raw.address && (raw.address.street || raw.address.city) && ["Adresse", esc([raw.address.street, raw.address.postalCode, raw.address.location || raw.address.city, raw.address.country].filter(Boolean).join(", "))],
         ])}</div>${this.doorHtml()}${this.cleanHtml()}
         <div><h3>${t("Preis")}</h3>${positions}${kv([
-          ["Brutto", `<b>${money(b.brutto, cur, 2)}</b>${b.naechte ? ` · ${money(b.brutto_pro_nacht, cur, 2)}/${t("Nacht")}` : ""}`],
+          ["Umsatz", `<b>${money(b.brutto, cur, 2)}</b>${b.naechte ? ` · ${money(b.brutto_pro_nacht, cur, 2)}/${t("Nacht")}` : ""}`],
           ["Provision", `${money(b.provision, cur, 2)}${b.provision_quelle === "konfiguration" ? " (geschätzt)" : ""}`],
           b.zahlungsgebuehr && ["Zahlungsgebühr", money(b.zahlungsgebuehr, cur, 2)],
-          ["Netto", `<b>${money(b.netto, cur, 2)}</b> · ${money(b.netto_pro_nacht, cur, 2)}/${t("Nacht")}`],
+          ["Erlös", `<b>${money(b.netto, cur, 2)}</b> · ${money(b.netto_pro_nacht, cur, 2)}/${t("Nacht")}`],
           b.anzahlung && ["Anzahlung", `${money(b.anzahlung, cur, 2)} ${b.anzahlung_bezahlt || b.bezahlt ? "✓" : "✗"}`],
           b.offen > 0 && ["Restbetrag", `<b style="color:var(--sm-bad)">${money(b.offen, cur, 2)}</b>`],
           b.kurtaxe && ["Kurtaxe", money(b.kurtaxe, cur, 2)],
-        ])}${this.payHtml(b)}</div>` : ""}
+        ])}${this.payHtml(b)}</div>${this.lexHtml(b)}` : ""}
         <div><h3>${t("Notiz")}</h3><textarea data-k="notice">${esc(b.notiz || "")}</textarea>
           <div class="row"><button class="btn flat" data-act="notice">${t("Speichern")}</button></div>
           ${b.assistent_notiz ? `<div class="sub" style="margin-top:8px;white-space:pre-wrap">${esc(b.assistent_notiz)}</div>` : ""}</div>
@@ -3309,7 +3667,7 @@ class SmoobuBookingDialog extends HTMLElement {
     else if (ck) {
       const lines = [`${t("Nächte")}: ${ck.naechte_alt} → <b>${ck.naechte}</b>`];
       if (ck.konflikte?.length) lines.push(`<span style="color:var(--sm-bad)">${t("Überschneidung mit")}: ${ck.konflikte.map((k) =>
-        `${k.blockiert ? `🔒 ${t("Sperre")}` : esc(k.gast || t("Buchung"))} ${fdate(k.anreise)} – ${fdate(k.abreise)}`).join(", ")}</span>`);
+        `${k.blockiert ? `🔒 ${k.sperre_titel ? esc(k.sperre_titel) : t("Sperre")}` : esc(k.gast || t("Buchung"))} ${fdate(k.anreise)} – ${fdate(k.abreise)}`).join(", ")}</span>`);
       if (ck.gruende?.length) lines.push(`<span style="color:var(--sm-bad)">${ck.gruende.filter((g) => g !== "belegt").map((g) => esc(t(why[g] || g))).join(" · ")}</span>`);
       if (ck.mindestaufenthalt) lines.push(`<span style="color:var(--sm-warn)">⚠ ${t("Mindestaufenthalt am Anreisetag")}: ${ck.mindestaufenthalt} ${t("Nächte")}</span>`);
       const priceRow = ck.preis_alt !== undefined && ck.preis_vorschlag !== null && ck.preis_vorschlag !== undefined
@@ -3372,8 +3730,153 @@ class SmoobuBookingDialog extends HTMLElement {
     }
   }
   // v1.17.0: Zahlungseingang markieren (Logik gemeinsam mit der Übersicht: payInfo/markPayment)
+  // v1.20.0 (BETA): Abschnitt „Rechnung“ – Stand aus Lexware, Entwurf mit Vorschau erstellen, in Lexware öffnen
+  lexHtml(b) {
+    const x = this.lex;
+    if (!x?.aktiv || b.blockiert || !x.stand) return "";
+    const st = x.stand, cur = this.apt?.currency || "EUR";
+    const [cls, label] = LEX_STATUS[st.status] || ["", st.status];
+    const kv = (rows) => `<dl class="kv">${rows.filter(Boolean).map(([k, v]) => `<dt>${t(k)}</dt><dd>${v}</dd>`).join("")}</dl>`;
+    const hints = (st.hinweise || []).map((h) => `<div class="sub" style="color:var(--sm-warn)">⚠ ${esc(t(LEX_HINT[h] || h))}</div>`).join("");
+    const pays = (st.zahlungen || []).map((z) => `${fdate(z.datum)} ${money(z.betrag, cur, 2)}`).join(" · ");
+    const has = st.status !== "keine";
+    const canNew = x.darf_erstellen && (st.status === "keine" || st.status === "storniert") && !b.storniert;
+    const btns = [
+      canNew && !this.lexPrev && `<button class="btn" data-act="lexnew">🧾 ${t("Rechnungsentwurf erstellen")}</button>`,
+      st.link && `<a class="btn flat" href="${esc(st.link)}" target="_blank" rel="noopener">${t("In Lexware öffnen")} ↗</a>`,
+      has && `<button class="btn flat" data-act="lexref">↻ ${t("Aktualisieren")}</button>`,
+    ].filter(Boolean);
+    return `<div><h3>🧾 ${t("Rechnung")}${BETA_LEX}${x.testmodus ? ` <span class="badge warn">${t("Testmodus")}</span>` : ""}</h3>
+      <div class="row" style="margin-bottom:6px"><span class="badge ${cls}">${t(label)}</span>${st.nummer ? `<span class="badge">${esc(st.nummer)}</span>` : ""}
+        ${st.firma ? `<span class="badge">🏢 ${esc(st.firma)}</span>` : ""}</div>
+      ${has ? kv([
+        ["Betrag", `<b>${money(st.summe, cur, 2)}</b>`],
+        st.gruppe === "direkt" && ["Anzahlung (Soll)", money(st.soll_anzahlung, cur, 2)],
+        st.gruppe === "direkt" && ["Gezahlt", money(st.gezahlt, cur, 2)],
+        st.gruppe === "direkt" && st.offen > 0 && ["Offen", `<b style="color:var(--sm-bad)">${money(st.offen, cur, 2)}</b>`],
+        st.faellig && ["Fällig", fdow(st.faellig)],
+        st.erstellt && ["Erstellt", fdate(st.erstellt)],
+        pays && ["Zahlungen", pays],
+      ]) : `<div class="sub">${t("Für diese Buchung gibt es noch keine Rechnung in Lexware.")}</div>`}
+      ${hints}${this.lexPrevHtml(b)}
+      ${btns.length ? `<div class="row" style="margin-top:8px;flex-wrap:wrap;gap:8px">${btns.join("")}</div>` : ""}</div>`;
+  }
+  lexPrevHtml(b) {
+    const P = this.lexPrev;
+    if (!P) return "";
+    if (P.busy && !P.res) return `<div class="mvbox"><div class="sub">${t("Vorschau wird berechnet …")}</div></div>`;
+    const r = P.res, ov = P.ov, cur = this.apt?.currency || "EUR";
+    if (!r) return `<div class="mvbox"><div class="err">${esc(P.err || t("Fehler"))}</div><div class="row"><button class="btn flat" data-act="lexcancel">${t("Abbrechen")}</button></div></div>`;
+    // Positionen gestapelt statt Tabelle: die Spalte im Dialog ist schmal (~400 px), Eingaben bleiben sichtbar
+    const rows = r.positionen.map((p) => `<div class="lexpos"><div><b>${esc(p.name)}</b>${p.preisquelle === "rest" ? ` <span class="sub">· ${t("Rest aus Buchungspreis")}</span>` : ""}</div>
+      <div class="row" style="gap:6px 12px;flex-wrap:wrap;align-items:center">
+        <label><input type="number" step="1" min="0" data-lexq="${p.regel}" value="${p.menge}" style="width:64px"> ${esc(p.einheit)}</label>
+        <span>× ${p.preisquelle === "rest" ? `<b>${money(r.steuerart === "net" ? p.einzel_netto : p.einzel_brutto, cur, 2)}</b>`
+          : `<input type="number" step="0.01" data-lexp="${p.regel}" value="${p.einzel_brutto}" style="width:84px"> €`}</span>
+        <span class="sub">${r.steuerart === "net" ? t("netto") : t("brutto")} · ${p.steuersatz} % ${t("USt")}</span></div></div>`).join("");
+    const k = r.kontakt || {};
+    const contact = k.modus === "auswahl"
+      ? `<select data-lex="kontakt"><option value="">${t("– Kontakt wählen –")}</option>${k.treffer.map((c) => `<option value="${esc(c.id)}" ${P.contact === c.id ? "selected" : ""}>${esc(c.name)}${c.kundennummer ? ` · ${c.kundennummer}` : ""}${c.adresse ? ` · ${esc(c.adresse)}` : ""}</option>`).join("")}
+         <option value="__neu" ${P.contact === "__neu" ? "selected" : ""}>${t("Neuen Kontakt anlegen")}</option></select>`
+      : k.modus === "vorhanden" ? `✓ ${esc(k.treffer[0].name)}${k.treffer[0].kundennummer ? ` · ${t("Kundennr.")} ${k.treffer[0].kundennummer}` : ""}`
+      : k.modus === "fehler" ? `<span style="color:var(--sm-bad)">${esc(k.fehler || "")}</span>` : t("Neuer Kontakt wird angelegt");
+    const msgs = [...(r.fehler || []).map((f) => `<div class="err">${esc(t(LEX_MSG[f] || f))}</div>`),
+      ...(r.warnungen || []).map((w) => `<div class="sub" style="color:var(--sm-warn)">⚠ ${esc(t(LEX_MSG[w] || w))}</div>`)].join("");
+    const hund = r.fakten?.hunde_quelle === "hinweis" || ov.hunde !== undefined || (r.fehler || []).includes("hunde_unbekannt");
+    const blocked = (r.fehler || []).length || (k.modus === "auswahl" && !P.contact) || P.busy;
+    return `<div class="mvbox"><b>🧾 ${t("Vorschau Rechnungsentwurf")}${BETA_LEX}</b>
+      <div class="row" style="flex-wrap:wrap;gap:10px;align-items:center">
+        <label><input type="checkbox" data-lex="ist_firma" ${ov.ist_firma ? "checked" : ""}> ${t("Firma")}</label>
+        ${ov.ist_firma ? `<label>${t("Firmenname")} <input data-lex="firma" value="${esc(ov.firma || "")}" style="width:180px"></label>` : ""}
+        <label>${t("Anrede")} <select data-lex="anrede">${[["", "–"], ["herr", "Herr"], ["frau", "Frau"]].map(([v, l]) => `<option value="${v}" ${ov.anrede === v ? "selected" : ""}>${t(l)}</option>`).join("")}</select></label>
+        ${hund ? `<label>🐕 ${t("Hunde")} <input type="number" min="0" max="5" data-lex="hunde" value="${ov.hunde ?? ""}" style="width:56px"></label>` : ""}
+        <label>${t("Gesamtrabatt")} <input type="number" min="0" max="99" step="0.5" data-lex="rabatt" value="${ov.rabatt || ""}" style="width:64px"> %</label></div>
+      <div class="sub">${t("Kontakt")}: ${contact}${ov.ist_firma && esc(b.gast) ? ` · ${t("Ansprechpartner")}: ${esc(b.gast)}` : ""}</div>
+      <div class="lexlist">${rows}</div>
+      <div class="mvres"><div>${t(r.steuerart === "net" ? "Nettorechnung" : "Bruttorechnung")}${r.rabatt ? ` · ${t("Rabatt")} ${r.rabatt} %` : ""}:
+        <b>${money(r.summen.brutto, cur, 2)}</b> (${t("netto")} ${money(r.summen.netto, cur, 2)}, ${t("USt")} ${money(r.summen.steuer, cur, 2)}) · ${t("Smoobu")} ${money(r.soll, cur, 2)}</div>
+        <div class="sub">${t("Rechnungsdatum")} ${fdate(r.rechnungsdatum)} · ${t("fällig")} ${fdate(r.faellig)} · „${esc(r.zahlungstext)}“</div>
+        ${r.gruppe === "direkt" ? `<div class="sub">${t("Anzahlung (Soll)")} ${money(r.soll_anzahlung, cur, 2)}</div>` : ""}</div>
+      ${msgs}
+      <div class="row" style="flex-wrap:wrap;gap:8px"><button class="btn flat" data-act="lexcalc">↻ ${t("Neu berechnen")}</button>
+        <button class="btn" data-act="lexcreate" ${blocked ? "disabled" : ""}>✓ ${t("Entwurf in Lexware anlegen")}</button>
+        <button class="btn flat" data-act="lexcancel">${t("Abbrechen")}</button></div>
+      <div class="sub">${t("Lexware bekommt nur einen Entwurf – prüfen und finalisieren in Lexware.")}</div></div>`;
+  }
+  // Eingaben der Vorschau einsammeln (Mengen/Preise je Regelzeile, Firma, Hunde, Rabatt, Kontakt)
+  lexInputs() {
+    const r = this.shadowRoot, P = this.lexPrev;
+    if (!P) return;
+    const g = (k) => r.querySelector(`[data-lex="${k}"]`);
+    const ov = { ...P.ov };
+    if (g("ist_firma")) ov.ist_firma = g("ist_firma").checked;
+    if (g("firma")) ov.firma = g("firma").value.trim();
+    if (!ov.ist_firma) delete ov.firma;
+    if (g("anrede")) ov.anrede = g("anrede").value;
+    if (g("hunde")) { if (g("hunde").value === "") delete ov.hunde; else ov.hunde = Number(g("hunde").value); }
+    if (g("rabatt")) { const v = Number(g("rabatt").value || 0); if (v) ov.rabatt = v; else delete ov.rabatt; }
+    const zeilen = {};
+    r.querySelectorAll("[data-lexq]").forEach((el) => { zeilen[el.dataset.lexq] = { ...(zeilen[el.dataset.lexq] || {}), menge: Number(el.value) }; });
+    r.querySelectorAll("[data-lexp]").forEach((el) => { zeilen[el.dataset.lexp] = { ...(zeilen[el.dataset.lexp] || {}), einzel: Number(el.value) }; });
+    // nur echte Änderungen gegenüber der Berechnung mitschicken
+    for (const p of P.res?.positionen || []) {
+      const z = zeilen[p.regel];
+      if (!z) continue;
+      if (z.menge === p.menge) delete z.menge;
+      if (z.einzel === p.einzel_brutto || p.preisquelle === "rest") delete z.einzel;
+      if (!Object.keys(z).length) delete zeilen[p.regel];
+    }
+    ov.zeilen = { ...(P.ov.zeilen || {}), ...zeilen };
+    if (!Object.keys(ov.zeilen).length) delete ov.zeilen;
+    P.ov = ov;
+    if (g("kontakt")) P.contact = g("kontakt").value;
+  }
+  async lexAct(a) {
+    if (a === "lexcancel") { this.lexPrev = null; return this.render(); }
+    if (a === "lexref") {
+      try { const res = await this.store.ws("smoobu/lexware/refresh", { ...this.target, reservation_id: this.rid }, { cache: false });
+        this.lex = { ...this.lex, stand: res.stand }; toast(t("Aus Lexware aktualisiert")); }
+      catch (e) { toast(`${t("Fehler")}: ${e?.message || e}`); }
+      return this.render();
+    }
+    if (a === "lexnew") this.lexPrev = { ov: {}, res: null, busy: true, contact: "" };
+    else this.lexInputs();
+    const P = this.lexPrev;
+    if (a === "lexcreate") {
+      if (!(await confirmDialog(t("Rechnungsentwurf in Lexware anlegen?")))) return;
+      P.busy = true; this.render();
+      try {
+        const contact = P.contact && P.contact !== "__neu" ? P.contact : null;
+        const res = await this.store.ws("smoobu/lexware/create", { ...this.target, reservation_id: this.rid, overrides: P.ov, contact_id: contact }, { cache: false });
+        toast(`✓ ${t("Entwurf in Lexware angelegt")}${res.hinweis ? ` – ${t(res.hinweis)}` : ""}`);
+        this.lexPrev = null;
+        if (res.link) window.open(res.link, "_blank", "noopener");
+        return this.load();
+      } catch (e) { P.busy = false; toast(`${t("Fehler")}: ${e?.message || e}`); return this.render(); }
+    }
+    P.busy = true; this.render();
+    try {
+      P.res = await this.store.ws("smoobu/lexware/preview", { ...this.target, reservation_id: this.rid, overrides: P.ov }, { cache: false });
+      P.err = null;
+      // Hund erkannt, Anzahl unbekannt → Feld zeigen (leer = Pflichteingabe)
+    } catch (e) { P.res = null; P.err = e?.message || String(e); }
+    P.busy = false;
+    this.render();
+  }
   payHtml(b) {
     const p = payInfo(b);
+    // v1.20.0: Bedeutung des Hakens – automatisch aus Lexware → keine Buttons; „Rechnung gestellt“ → andere Beschriftung
+    const m = this.lex?.bedeutung;
+    if (paidLocked(m) && this.lex?.aktiv) {
+      return `<div class="sub" style="margin-top:8px">🔒 ${t(paidIsInvoice(m) ? "„Bezahlt“ = Rechnung gestellt – kommt automatisch aus Lexware" : "Zahlungsstatus kommt automatisch aus Lexware")}${BETA_LEX}</div>`;
+    }
+    if (paidIsInvoice(m)) {
+      const inv = [
+        p.canPay && `<button class="btn" data-act="paid">✓ ${t("Rechnung gestellt")}</button>`,
+        p.canUnpay && `<button class="btn flat" data-act="unpaid">↶ ${t("Rechnung nicht gestellt")}</button>`,
+      ].filter(Boolean);
+      return inv.length ? `<div class="row" style="margin-top:8px;flex-wrap:wrap;gap:8px">${inv.join("")}</div>` : "";
+    }
     const btns = [
       p.canPre && `<button class="btn flat" data-act="pre">✓ ${t("Anzahlung erhalten")}</button>`,
       p.canPay && `<button class="btn" data-act="paid">✓ ${t("Zahlung erhalten")}</button>`,
@@ -3389,9 +3892,12 @@ class SmoobuBookingDialog extends HTMLElement {
     // Entwurf mitschreiben, damit er beim Neuzeichnen (z. B. nach „Keine Antwort nötig“) nicht verloren geht
     r.querySelector('[data-k="msg"]')?.addEventListener("input", (e) => { this.draft = e.target.value; });
     r.querySelector("[data-noreply]")?.addEventListener("click", () => this.noReply(true));
+    // v1.20.0: Firma an/aus in der Rechnungsvorschau → Feld Firmenname ein-/ausblenden (Neuberechnung erst per Button)
+    r.querySelector('[data-lex="ist_firma"]')?.addEventListener("change", () => { this.lexInputs(); this.render(); });
     // Reinigung zuweisen direkt in den Buchungsdetails
     r.querySelector('[data-k="cassign"]')?.addEventListener("change", (e) => this.cleanSet("zuweisen", { benutzer_id: e.target.value || null }));
     // v1.19.0b12: Reinigungszeit speichert beim Ändern (wie auf dem Reinigungsboard)
+    r.querySelector('[data-k="cplan"]')?.addEventListener("change", (e) => this.cleanSet("planen", { datum: e.target.value || null }));  // v1.20.0
     r.querySelector('[data-k="cmin"]')?.addEventListener("change", (e) => this.cleanSet("dauer", { minuten: e.target.value === "" ? null : Number(e.target.value) }));
     // v1.18.0: Umbuchen – Datum/Unterkunft geändert → altes Prüfergebnis gilt nicht mehr; Preis nur merken
     r.querySelectorAll("[data-mv]").forEach((el) => el.addEventListener("change", () => {
@@ -3437,6 +3943,7 @@ class SmoobuBookingDialog extends HTMLElement {
     if (a === "close") return this.remove();
     if (a === "ai") return this.aiSuggest();
     if (["move", "mvcancel", "mvcheck", "mvdo"].includes(a)) return this.moveAct(a); // v1.18.0: Umbuchen
+    if (a.startsWith("lex")) return this.lexAct(a); // v1.20.0 (BETA): Lexware
     if (a === "dcopy") { try { await navigator.clipboard.writeText(this.door.code.code); toast(t("Kopiert")); } catch (e) { toast(this.door.code.code); } return; }
     if (a === "drenew") {
       if (!(await confirmDialog(t("Neuen Türcode erzeugen? Der alte gilt dann nicht mehr (auch im Schloss).")))) return;
@@ -3447,6 +3954,12 @@ class SmoobuBookingDialog extends HTMLElement {
     if (a === "cmin") { // v1.19.0: Reinigungszeit dieser Buchung (nur in HA, nicht in Smoobu)
       const val = this.shadowRoot.querySelector('[data-k="cmin"]')?.value;
       return this.cleanSet("dauer", { minuten: val === "" ? null : Number(val) });
+    }
+    if (a === "cnach") { // v1.19.1: vergangene Reinigung nachtragen
+      const who = this.shadowRoot.querySelector('[data-k="cnach"]')?.value;
+      if (!who) { toast(t("Wer hat gereinigt?")); return; }
+      const val = this.shadowRoot.querySelector('[data-k="cnmin"]')?.value;
+      return this.cleanSet("nachtragen", { benutzer_id: who, ...(val ? { minuten: Number(val) } : {}) });
     }
     if (a.startsWith("cl-")) return this.cleanSet(a.slice(3)); // übernehmen, abgeben, erledigt, offen
     const v = (k) => this.shadowRoot.querySelector(`[data-k="${k}"]`)?.value;
@@ -3852,12 +4365,12 @@ const STATS_KPIS = [
   { id: "auslastung", label: "Auslastung", pp: true, hint: "Belegte Nächte ÷ verfügbare Nächte (gesperrte Nächte zählen nicht als verfügbar)" },
   { id: "adr", label: "ADR", hint: "Ø Preis je belegter Nacht (brutto)" },
   { id: "revpar", label: "RevPAR", hint: "Umsatz je verfügbarer Nacht = ADR × Auslastung" },
-  { id: "netto_revpar", label: "Netto-RevPAR", hint: "Netto (nach Provision und Gebühren) je verfügbarer Nacht" },
+  { id: "netto_revpar", label: "Erlös-RevPAR", hint: "Erlös (nach Provision und Gebühren) je verfügbarer Nacht" },
   { id: "vorlauf", label: "Vorlauf", hint: "Median der Tage zwischen Buchung und Anreise (Anreisen im Zeitraum)" },
   { id: "stornoquote", label: "Stornoquote", pp: true, invert: true, hint: "Stornos ÷ alle Buchungen mit Anreise im Zeitraum" },
 ];
 const STATS_EINFACH = ["umsatz", "auslastung", "adr", "stornoquote"];
-const MATRIX_MEASURES = [["auslastung", "Auslastung"], ["umsatz", "Umsatz"], ["adr", "ADR"], ["revpar", "RevPAR"], ["netto", "Netto"], ["db", "DB"]];
+const MATRIX_MEASURES = [["auslastung", "Auslastung"], ["umsatz", "Umsatz"], ["adr", "ADR"], ["revpar", "RevPAR"], ["netto", "Erlös"], ["db", "DB"]];
 const PERIOD_TYPES = [["monat", "Monat"], ["quartal", "Quartal"], ["saison", "Saison"], ["jahr", "Jahr"], ["frei", "Frei"]];
 const PERIOD_MONTHS = { monat: 1, quartal: 3, saison: 3, jahr: 12 };
 const STATS_COMPARE = [["stichtag", "Stichtag Vorjahr"], ["vorjahr", "Ganzes Vorjahr"], ["vorperiode", "Vorperiode"]];
@@ -4210,11 +4723,11 @@ const STATS_MODULES = {
       const m0 = (x) => money(x, cur), m2 = (x) => money(x, cur, 2);
       const tiles = tilesRow([
         [t("Deckungsbeitrag"), `${m0(DB1)} ${delta(rel(DB1, DB0))}`, `${vg("db", () => m0(DB0))}${m.fin ? ` · ${t("Endstand")} ${m0(m.fin.wert)}` : ""}`,
-          t("Netto − variable Kosten (Reinigung, Wäsche, Heizung, Warmwasser, Wasser, Strom); Fixkosten nicht enthalten"), n < 5],
+          t("Erlös − variable Kosten (Reinigung, Wäsche, Heizung, Warmwasser, Wasser, Strom); Fixkosten nicht enthalten"), n < 5],
         [t("DB je belegter Nacht"), `${m2(v(a, "db_pro_nacht"))} ${delta(rel(v(a, "db_pro_nacht"), v(b, "db_pro_nacht")))}`, vg("db_pro_nacht", m2)],
         ["DB-RevPAR", `${m2(v(a, "db_revpar"))} ${delta(rel(v(a, "db_revpar"), v(b, "db_revpar")))}`, vg("db_revpar", m2), t("Deckungsbeitrag je verfügbarer Nacht")],
         [t("Variable Kosten"), `${m0(V1)} ${delta(rel(V1, V0), "%", true)}`, `${vg("var_kosten", m0)} · ${N1 ? m2(V1 / N1) : "–"}/${t("Nacht")}`],
-        [t("Netto"), `${m0(NE1)} ${delta(rel(NE1, NE0))}`, `${vg("netto", m0)} · ${N1 ? m2(NE1 / N1) : "–"}/${t("Nacht")}`],
+        [t("Erlös"), `${m0(NE1)} ${delta(rel(NE1, NE0))}`, `${vg("netto", m0)} · ${N1 ? m2(NE1 / N1) : "–"}/${t("Nacht")}`],
         [t("Belegte Nächte"), `${num(N1)} ${delta(rel(N1, N0))}`, `${t("Vgl.")} ${num(N0)} · ${t("Ausl.")} ${pct(v(a, "auslastung"), 0)} (${pct(v(b, "auslastung"), 0)})`,
           `${t("Auslastung")} ${pct(v(a, "auslastung"), 1)}, ${t("Vergleich")} ${pct(v(b, "auslastung"), 1)}`],
       ]);
@@ -4250,13 +4763,13 @@ const STATS_MODULES = {
         lead = `<p class="sub" style="margin:2px 0 10px">${t("Deckungsbeitrag")} <b>${dDB >= 0 ? "+" : "−"}${m0(Math.abs(dDB))}</b> ${t("ggü.")} ${esc(cmpName)}.
           ${p1 >= p0 ? t("Höhere Preise je Nacht") : t("Niedrigere Preise je Nacht")}: <b>${ePreis >= 0 ? "+" : "−"}${m0(Math.abs(ePreis))}</b>;
           ${N1 < N0 ? t("die geringere Auslastung kostete") : t("die höhere Auslastung brachte")} ${m0(Math.abs(eUms))} ${t("Umsatz")},
-          ${N1 < N0 ? t("sparte aber") : t("verursachte aber")} ${m0(Math.abs(eKost))} ${t("variable Kosten")} → ${t("netto")} <b>${eMenge >= 0 ? "+" : "−"}${m0(Math.abs(eMenge))}</b>.</p>`;
+          ${N1 < N0 ? t("sparte aber") : t("verursachte aber")} ${m0(Math.abs(eKost))} ${t("variable Kosten")} → ${t("Erlös")} <b>${eMenge >= 0 ? "+" : "−"}${m0(Math.abs(eMenge))}</b>.</p>`;
       }
       const labels = m.ser.map((x) => x.fach);
       const chart = labels.length ? barChart({ labels, unit: "monat", fmt: (x) => money(x, cur),
         stacks: [{ name: t("DB"), color: "var(--sm-accent)", values: m.ser.map((x) => x.wert || 0) }],
         line: { label: cmpName, values: labels.map((_, i) => m.serC[i]?.wert || 0) } }) : "";
-      return panel(`${t("Deckungsbeitrag")}${neuBadge("neu-deckung")}`, `${t("Netto − variable Kosten")} · ${t("Vergleich")}: ${esc(cmpName)}`,
+      return panel(`${t("Deckungsbeitrag")}${neuBadge("neu-deckung")}`, `${t("Erlös − variable Kosten")} · ${t("Vergleich")}: ${esc(cmpName)}`,
         `${lead}${tiles}<div class="split2"><div><div class="kl">${t("Was hat den DB verändert?")}</div>${bridge || `<div class="empty">${t("Keine Daten")}</div>`}</div>
           <div><div class="kl">${t("DB je Monat")} <span class="sub" style="margin-left:6px;font-weight:400">${t("Linie = Vergleich")}</span></div>${chart}</div></div>
         ${gloss(["DB", "DB-RevPAR", "Vgl."])}
@@ -4285,7 +4798,7 @@ const STATS_MODULES = {
         const head = `<div class="emp-head"><div><div class="kl">${t("Basispreis heute")}</div><div class="kv">${money(bp.heute, cur)}</div>
             <div class="ks">${bp.einheitlich ? t("gleich an allen") + ` ${num(bp.tage)} ` + t("Tagen") : `${money(bp.min, cur)} – ${money(bp.max, cur)}`}</div></div>
           ${(w.kanaele || []).map((k) => `<div data-tip="${esc(`${k.kanal}: ${t("Aufschlag")} ${num(k.aufschlag)} %${k.genius ? ` · Genius` : ""} · ${t("Kostenquote")} ${pct(k.kostenquote, 1)} (${t(k.kostenquote_quelle)})
-${t("Netto je € Basispreis")}: ${num(k.netto_je_euro, 2)}`)}">
+${t("Erlös je € Basispreis")}: ${num(k.netto_je_euro, 2)}`)}">
             <div class="kl"><span class="dot" style="background:${chColor(k.kanal)}"></span> ${esc(chn(k.kanal))}</div><div class="kv sm">${money(k.netto_je_nacht, cur)}</div>
             <div class="ks">${t("netto je Nacht")}${k.aufschlag ? ` · +${num(k.aufschlag)} %` : ""}${k.genius ? " · Genius" : ""}</div></div>`).join("")}</div>`;
         const months = (w.monate || []).map((mo) => {
@@ -4305,7 +4818,7 @@ ${t("Netto je € Basispreis")}: ${num(k.netto_je_euro, 2)}`)}">
           const label = D(`${mo.monat}-01`).toLocaleDateString(locale(), { month: "long", year: "numeric" });
           return `<div class="emp-m"><div class="row"><b class="grow">${esc(label)}</b><span class="badge ${rc}">${t(rl)}</span></div>
             ${band}
-            <div class="ks">${t("Netto-RevPAR")} ${money(mo.netto_revpar_stand, cur, 2)} · DB-RevPAR ${money(mo.db_revpar_stand, cur, 2)} · ${num(mo.frei_ab_heute)} ${t("Nächte frei")}${mo.gesperrt ? ` · ${num(mo.gesperrt)} ${t("gesperrt")}` : ""}
+            <div class="ks">${t("Erlös-RevPAR")} ${money(mo.netto_revpar_stand, cur, 2)} · DB-RevPAR ${money(mo.db_revpar_stand, cur, 2)} · ${num(mo.frei_ab_heute)} ${t("Nächte frei")}${mo.gesperrt ? ` · ${num(mo.gesperrt)} ${t("gesperrt")}` : ""}
               ${mo.prognose_auslastung !== null && mo.prognose_auslastung !== undefined ? ` · ${t("Prognose")} ${pct(mo.prognose_auslastung, 0)}` : ""}</div>
             <div class="emp-r ${ac}"><b>${t(al)}${e.preis_neu ? ` ${t("auf")} ${money(e.preis_neu, cur)} (${e.prozent > 0 ? "+" : ""}${num(e.prozent)} %)` : ""}</b><span>${esc(t(e.grund || ""))}</span>
               ${mo.untergrenze_massgeblich ? `<span class="ks">${t("Untergrenze")} (2 N., ${t("teuerster Kanal")}): ${money(mo.untergrenze_massgeblich, cur)}</span>` : ""}
@@ -4367,7 +4880,7 @@ ${t("Netto je € Basispreis")}: ${num(k.netto_je_euro, 2)}`)}">
           <div class="ks emp-foot" style="margin-top:10px">${(w.annahmen || []).map((a) => esc(t(a))).join(" · ")}${w.kurzfristig_prozent !== null && w.kurzfristig_prozent !== undefined ? ` · ${num(w.kurzfristig_prozent)} % ${t("der Nächte werden im selben oder im Vormonat gebucht")}` : ""}</div>`;
       }).join("") || `<div class="empty">${t("Keine Daten")}</div>`;
       return panel(t("Bewertung & Empfehlung"), t("Buchungsstand gegen die Vorjahre am gleichen Tag · Preisuntergrenzen aus den variablen Kosten"),
-        `${blocks}${gloss(["Netto-RevPAR", "DB-RevPAR", "Untergrenze", "Pace", "n"])}`);
+        `${blocks}${gloss(["Erlös-RevPAR", "DB-RevPAR", "Untergrenze", "Pace", "n"])}`);
     },
   },
   // 4: Belegungs-Heatmap Wochentag × KW + Auslastung/ADR je Wochentag
@@ -4419,7 +4932,7 @@ ${t("Netto je € Basispreis")}: ${num(k.netto_je_euro, 2)}`)}">
       const rows = names.map((k) => {
         const net = m.netto.get(k)?.wert || 0, cost = m.kosten.get(k)?.wert || 0, n = m.buchungen.get(k)?.wert || 0;
         const col = chColor(k);
-        const tip = `${k}\n${t("Netto")} ${money(net, cur)} · ${t("Provision & Gebühren")} ${money(cost, cur)} (${pct(net + cost ? (cost / (net + cost)) * 100 : null, 1)})\n${t("Netto/Nacht")} ${money(m.netto_pro_nacht.get(k)?.wert, cur)} · ${num(m.naechte.get(k)?.wert)} ${t("Nächte")} · n = ${n}`;
+        const tip = `${k}\n${t("Erlös")} ${money(net, cur)} · ${t("Provision & Gebühren")} ${money(cost, cur)} (${pct(net + cost ? (cost / (net + cost)) * 100 : null, 1)})\n${t("Erlös/Nacht")} ${money(m.netto_pro_nacht.get(k)?.wert, cur)} · ${num(m.naechte.get(k)?.wert)} ${t("Nächte")} · n = ${n}`;
         return `<div class="hr${n < 5 ? " low" : ""}" data-tip="${esc(tip)}"><span class="hl"><span class="dot" style="background:${col}"></span>${esc(k)}</span>
           <span class="ht"><i style="width:${((net / max) * 100).toFixed(1)}%;background:${col}"></i><i style="width:${((cost / max) * 100).toFixed(1)}%;background:${col};opacity:.5;
             background-image:repeating-linear-gradient(135deg, transparent 0 3px, var(--sm-surf) 3px 5px)"></i></span>
@@ -4458,12 +4971,12 @@ ${t("Netto je € Basispreis")}: ${num(k.netto_je_euro, 2)}`)}">
         labels += `<text x="${lx}" y="${ly}" font-size="10.5" font-weight="600" fill="currentColor" pointer-events="none">${esc(p.k)}</text>`;
       }
       svg += labels;
-      return panel(t("Kanal-Wirtschaftlichkeit"), t("Netto und Provision/Gebühren (schraffiert) je Kanal"),
+      return panel(t("Kanal-Wirtschaftlichkeit"), t("Erlös und Provision/Gebühren (schraffiert) je Kanal"),
         `<div class="split2"><div><div class="hb">${rows}</div>
-          <div class="legend"><span><i style="background:var(--sm-ink)"></i>${t("Netto")}</span>
+          <div class="legend"><span><i style="background:var(--sm-ink)"></i>${t("Erlös")}</span>
           <span><i style="background:var(--sm-ink);opacity:.5;background-image:repeating-linear-gradient(135deg, transparent 0 3px, var(--sm-surf) 3px 5px)"></i>${t("Provision & Gebühren")}</span>
           <span>${t("blass = weniger als 5 Buchungen")}</span></div></div>
-          <div><div class="kl">${t("Kanal-Matrix: Netto je Nacht × Anteil Nächte, Blase = Buchungen")}</div>
+          <div><div class="kl">${t("Kanal-Matrix: Erlös je Nacht × Anteil Nächte, Blase = Buchungen")}</div>
           <svg class="ch" viewBox="0 0 ${W} ${H}" role="img">${svg}</svg></div></div>`);
     },
   },
@@ -4598,7 +5111,7 @@ ${t("Netto je € Basispreis")}: ${num(k.netto_je_euro, 2)}`)}">
       const low = m.buchungen < 5;
       const tiles = tilesRow([
         [t("Stornoquote"), pct(m.quote, 1), `${m.stornos} ${t("von")} ${m.buchungen} ${t("Buchungen")}`, "", low],
-        [t("Ausfall"), money(m.ausfall, cur), `${num(m.naechte)} ${t("Nächte")}`, t("Brutto der stornierten Buchungen")],
+        [t("Ausfall"), money(m.ausfall, cur), `${num(m.naechte)} ${t("Nächte")}`, t("Umsatz der stornierten Buchungen")],
         [t("Wiederbelegt"), pct(m.wiederbelegt_prozent, 0), `${num(m.wiederbelegt_naechte)} ${t("von")} ${num(m.naechte)} ${t("Nächten")}`,
           t("Nächte stornierter Buchungen, die später von einer anderen Buchung belegt sind")],
         [t("Storno-Vorlauf"), m.vorlauf_median === null ? "–" : `${num(m.vorlauf_median)} ${t("Tage")}`, t("Median vor Anreise"),
@@ -4656,7 +5169,7 @@ ${t("Netto je € Basispreis")}: ${num(k.netto_je_euro, 2)}`)}">
           ${block(t("Sprache"), m.sprache, (f) => t(LANGS[f] || f))}</div>
           <div class="legend" style="margin-top:8px"><span><i style="background:var(--sm-accent)"></i>${t("Buchungen")}</span>
             <span><i style="background:color-mix(in srgb, var(--sm-accent) 40%, var(--sm-surf2))"></i>${t("Nächte")}</span></div>
-          ${sg?.wert && nk?.wert ? `<div class="sub" style="margin-top:8px">${t("Netto je Nacht")}: ${t("Stammgast")} ${money(sg.wert, d.apt.currency)} (n = ${sg.n}) · ${t("Neukunde")} ${money(nk.wert, d.apt.currency)} (n = ${nk.n})</div>` : ""}`);
+          ${sg?.wert && nk?.wert ? `<div class="sub" style="margin-top:8px">${t("Erlös je Nacht")}: ${t("Stammgast")} ${money(sg.wert, d.apt.currency)} (n = ${sg.n}) · ${t("Neukunde")} ${money(nk.wert, d.apt.currency)} (n = ${nk.n})</div>` : ""}`);
     },
   },
   // v1.18.0b7: Ehrentafel (Fun-Statistik) – Backend stats.ranking. Zwei Spalten mit je Top 3:
@@ -4766,7 +5279,7 @@ ${t("Netto je € Basispreis")}: ${num(k.netto_je_euro, 2)}`)}">
           <th>${t("Abgehakt")}</th><th class="n">${t("Zeit")}</th><th class="n">${t("Personen")}</th><th class="n">${t("Nächte")}</th><th></th></tr></thead><tbody>
         ${shown.map((x) => `<tr><td>${fdowLong(x.datum)} ${uhr(x.check_out)}</td>${d.info.wohnungen.length > 1 ? `<td>${codeTag(x.kuerzel)}</td>` : ""}
           <td>${esc(x.person)}${x.abgehakt_von && x.abgehakt_von !== x.person ? ` <span class="sub">(${t("abgehakt von")} ${esc(x.abgehakt_von)})</span>` : ""}</td>
-          <td>${x.erledigt_um ? `${fdate(x.erledigt_um)} ${String(x.erledigt_um).slice(11, 16)}` : "–"}</td>
+          <td>${x.erledigt_um ? `${fdate(x.erledigt_um)} ${String(x.erledigt_um).slice(11, 16)}` : x.nachgetragen ? t("nachgetragen") : "–"}</td>
           <td class="n">${num(x.minuten || 0)} min${x.minuten_gebucht ? "" : " *"}</td><td class="n">${x.personen ?? "–"}</td><td class="n">${x.naechte ?? "–"}</td>
           <td>${x.wechsel ? `<span class="badge warn">🔄 ${t("Wechsel")}</span>` : ""}${x.hund ? " 🐕" : ""}</td></tr>`).join("")}</tbody></table></div>
         <div class="sub">* ${t("Standardzeit (keine Zeit gebucht)")}</div>
@@ -4812,7 +5325,7 @@ ${t("Netto je € Basispreis")}: ${num(k.netto_je_euro, 2)}`)}">
       const more = rows.length > 25 ? `<button class="lnk" data-k="tableall">${card._state.tableAll ? t("Weniger anzeigen") : `${t("Alle")} ${rows.length} ${t("anzeigen")}`}</button>` : "";
       return panel(t("Datentabelle"), `${rows.length} ${t("Buchungen im Filter (inkl. Stornos)")}`,
         `<div class="scroll"><table><thead><tr><th>${t("Anreise")}</th><th>${t("Abreise")}</th><th>${t("Gast")}</th><th>${t("Kanal")}</th><th class="n">${t("Nächte")}</th>
-          <th class="n">${t("Personen")}</th><th class="n">${t("Brutto")}</th><th class="n">${t("Netto")}</th><th class="n">${t("Vorlauf")}</th><th>${t("Status")}</th></tr></thead>
+          <th class="n">${t("Personen")}</th><th class="n">${t("Umsatz")}</th><th class="n">${t("Erlös")}</th><th class="n">${t("Vorlauf")}</th><th>${t("Status")}</th></tr></thead>
           <tbody>${body || `<tr><td colspan="10" class="empty">${t("Keine Buchungen")}</td></tr>`}</tbody></table></div>
           <div class="row" style="margin-top:8px">${more}<span class="grow"></span></div>`,
         `<button class="btn flat" data-k="csv">${t("CSV exportieren")}</button>`);
@@ -4861,12 +5374,12 @@ const MODULE_PRESETS = [
     tip: "Welche Nächte bleiben am häufigsten leer?" },
   { title: "Preis je Nacht nach Saison und Kanal", measure: "adr", dimension: "saison", split: "kanal", view: "heatmap",
     tip: "Wo ist der Preis je Nacht je Saison am höchsten?" },
-  { title: "Netto je Nacht nach Aufenthaltsdauer", measure: "netto_pro_nacht", dimension: "aufenthalt", split: "", view: "balken",
+  { title: "Erlös je Nacht nach Aufenthaltsdauer", measure: "netto_pro_nacht", dimension: "aufenthalt", split: "", view: "balken",
     tip: "Bringen kurze Aufenthalte mehr je Nacht?" },
   { title: "Vorlauf nach Kanal", measure: "vorlauf", dimension: "kanal", split: "", view: "balken",
     tip: "Wie früh buchen Gäste je Kanal (Median)?" },
   { title: "Stammgäste und Neukunden", measure: "netto_pro_nacht", dimension: "stammgast", split: "", view: "tabelle",
-    tip: "Netto je Nacht von Stammgästen im Vergleich" },
+    tip: "Erlös je Nacht von Stammgästen im Vergleich" },
   { title: "Stornoquote je Kanal", measure: "stornoquote", dimension: "kanal", split: "", view: "tabelle",
     tip: "Welcher Kanal storniert am häufigsten?" },
   { title: "Gäste mit Hund je Saison", measure: "hund_anteil", dimension: "saison", split: "", view: "balken",
@@ -4878,7 +5391,7 @@ const MODULE_PRESETS = [
   { title: "Personen je Buchung nach Saison", measure: "personen", dimension: "saison", split: "", view: "balken",
     tip: "Familien im Sommer, Paare im Winter?" },
   { title: "Deckungsbeitrag je Monat", measure: "db", dimension: "monat", split: "", view: "balken",
-    tip: "Netto minus variable Kosten je Monat" },
+    tip: "Erlös minus variable Kosten je Monat" },
   { title: "Buchungswert", measure: "buchungswert", dimension: "monat", split: "", view: "kennzahl",
     tip: "Ø Buchungswert brutto als große Zahl" },
 ];
@@ -5303,7 +5816,7 @@ class SmoobuStatsCard extends SmoobuCard {
       `${t("Preis je Nacht auf Vergleichsniveau")} ≈ +${money((adrC - adr) * (u / adr), cur)}`]);
     const fp = d.freePeriod;
     if (fp && fp.frei_kommend > 0 && fp.frei_potenzial_netto > 0) levers.push([fp.frei_potenzial_netto,
-      `${num(fp.frei_kommend)} ${t("freie Nächte im Zeitraum")} ≈ ${money(fp.frei_potenzial_netto, cur)} ${t("netto")}`]);
+      `${num(fp.frei_kommend)} ${t("freie Nächte im Zeitraum")} ≈ ${money(fp.frei_potenzial_netto, cur)} ${t("Erlös")}`]);
     if (levers.length) parts.push(`${t("Größter Hebel")}: <b>${levers.sort((a, b) => b[0] - a[0])[0][1]}</b>.`);
     const n = k.umsatz?.tot.n || 0;
     return { h, p: parts.join(" "), m: `${t("Basis")}: ${num(n)} ${t("Buchungen")}${n < 5 ? ` · ${t("wenig Daten")}` : ""}` };
@@ -5497,7 +6010,7 @@ class SmoobuStatsCard extends SmoobuCard {
     const low = f.jahre_basis < 5;
     const span = Math.max(f.oben, 1);
     const pos = (v) => `${Math.min(100, Math.max(0, (v / span) * 100)).toFixed(1)}%`;
-    return `<div class="panel fc${low ? " low" : ""}"><div class="ph"><h2>${t("Prognose")} ${p.zieljahr}</h2><span class="sub">${t("Umsatz brutto")}</span></div>
+    return `<div class="panel fc${low ? " low" : ""}"><div class="ph"><h2>${t("Prognose")} ${p.zieljahr}</h2><span class="sub">${t("Umsatz")}</span></div>
       <div class="kl">${t("wahrscheinlich")}</div>
       <div class="big" data-tip="${esc(`${t("Median der Nachbuchung aus")} ${f.jahre_basis} ${t("Vorjahren")}`)}">${money(f.wahrscheinlich, cur)}</div>
       <div class="range">${f.oben > f.unten ? `${t("Spanne")} ${money(f.unten, cur)} – ${money(f.oben, cur)}` : t("Keine Spanne – zu wenige Vorjahre")}</div>
@@ -6069,10 +6582,25 @@ class SmoobuHeaderCard extends SmoobuCard {
 // ===========================================================================
 const SET_TABS = [
   ["benachrichtigungen", "Benachrichtigungen"], ["assistent", "KI-Assistent"],
-  ["provisionen", "Provisionen & Kanäle"], ["kosten", "Kosten & Preise"],
+  // v1.19.1 (Wunsch Betreiber 22.11.2026): Aufschläge, Genius und Last-Minute aus „Kosten & Preise“ nach „Preise & Kanäle“
+  // (vorher „Provisionen & Kanäle“) – alles je Kanal und zur Preisfindung an einer Stelle; „Kosten“ nur noch Kosten.
+  // Reiter-Schlüssel unverändert („provisionen“, „kosten“), damit Sprungziele und gespeicherte Reiter weiter passen.
+  ["provisionen", "Preise & Kanäle"], ["kosten", "Kosten"],
   // v1.19.0b12 (Review 21.11.2026): alles zur Reinigung und die Türcodes an einer Stelle (vorher auf 4 Reiter verteilt)
   ["reinigung", "Reinigung & Zugang"], ["rechte", "Benutzer & Rechte"], ["allgemein", "Allgemein & Abruf"],
+  // v1.20.0: Umsatzsteuer (optional) – Grundschalter, „USt-pflichtig seit“, Sätze, Zuordnung, Kosten
+  ["umsatzsteuer", "Umsatzsteuer"],
+  // v1.20.0 (BETA): Lexware Office – Rechnungsentwürfe, Zahlungsstand, Bedeutung „bezahlt“
+  ["lexware", "Lexware (Beta)"],
 ];
+// v1.20.0: Regelzeilen – Mengenarten und Bedingungen (Schlüssel wie lexware_regeln.py)
+const LEX_QTY = { pauschal: "pauschal (1)", nacht: "je Nacht", person: "je Person", person_nacht: "je Person und Nacht",
+  zusatzperson: "je Zusatzperson", zusatzperson_nacht: "je Zusatzperson und Nacht", kind: "je Kind", kind_nacht: "je Kind und Nacht",
+  hund: "je Hund", hund_nacht: "je Hund und Nacht", fest: "feste Menge" };
+const LEX_COND = { "": "immer", naechte_max: "Nächte höchstens", naechte_min: "Nächte mindestens", hund: "nur mit Hund", kein_hund: "nur ohne Hund",
+  personen_min: "Personen mindestens", kinder: "nur mit Kindern" };
+const LEX_MEANING = { zahlung: "Zahlung erhalten (von Hand)", rechnung: "Rechnung gestellt, Zahlung woanders (von Hand)",
+  lexware_zahlung: "Zahlung laut Lexware (automatisch)", lexware_rechnung: "Rechnung gestellt laut Lexware (automatisch)" };
 const PUSH_INFO = {
   buchung: ["Neue Buchung", "Sobald eine neue Buchung eingeht (keine Sperrzeiten)."],
   storno: ["Storno & Änderung", "Storniert oder geändert (Personen, Ankunft, Preis) – mit Vorher → Nachher."],
@@ -6083,29 +6611,47 @@ const PUSH_INFO = {
   zahlung: ["Zahlungserinnerung", "Offene Zahlung einige Tage vor Anreise (ohne Kanäle mit Zahlung über das Portal)."],
   briefing: ["Tagesbriefing", "Zusammenfassung des Tages zur festen Uhrzeit."],
   luecken: ["Nicht buchbare Lücken", "Lücken, die der Mindestaufenthalt sperrt – zur festen Uhrzeit."],
+  // v1.20.0 (BETA)
+  lexware: ["Rechnungen & Zahlungen (Lexware, Beta)", "Zahlungseingang, Anzahlung fehlt (Storno möglich), Restzahlung am Anreisetag offen."],
+  tuercode: ["Türcode", "Statischer Türcode läuft bald ab (kein nächster eingetragen) oder eine Buchung hat keinen gültigen Code."],
 };
 const PUSH_TIME = { zahlung: "notify_zahlung_time", briefing: "assist_briefing_time", luecken: "notify_luecken_time" };
 // Feld → Reiter (für Fehler: der Reiter mit dem ersten Fehler wird geöffnet)
 const SET_FIELD_TAB = (key) => {
   if (key.startsWith("notify_") || key === "assist_briefing_time") return "benachrichtigungen";
   if (["ai_enabled", "assistant", "ai_entity", "assist_status", "assist_path"].includes(key) || key.startsWith("ai_")) return "assistent";
-  if (["commissions", "commission_other", "direct_channels", "payment_excluded_channels"].includes(key)) return "provisionen";
+  if (["commissions", "commission_other", "direct_channels", "payment_excluded_channels", "channel_markups", "genius_discount", "genius_share"].includes(key)
+    || key.startsWith("lastminute_")) return "provisionen";
   if (key.startsWith("cleaning_") || key.startsWith("door_") || ["cost_cleaning", "cost_cleaning_minutes"].includes(key)) return "reinigung";
-  if (key.startsWith("cost_") || key.startsWith("lastminute_") || ["channel_markups", "genius_discount", "genius_share"].includes(key)) return "kosten";
+  if (key.startsWith("cost_")) return "kosten";
   if (["user_roles", "default_role", "settings_users", "role_rights", "custom_roles", "focus_roles"].includes(key)) return "rechte";
+  if (key === "lexware_enabled") return "allgemein"; // v1.20.0b3: Modul-Schalter
+  if (key.startsWith("lexware_") || key === "paid_meaning") return "lexware"; // v1.20.0
+  if (key.startsWith("ust_")) return "umsatzsteuer"; // v1.20.0
   return "allgemein";
+};
+// v1.20.0b4: Sprachen der Zugangs-Anleitung (wie die Gastsprachen) und Fehlertexte von smoobu/guide
+const GUIDE_LANGS = [["de", "Deutsch"], ["en", "English"], ["pl", "Polski"], ["nl", "Nederlands"], ["fr", "Français"]];
+const GUIDE_ERR = {
+  no_external_url: "Keine externe Adresse – Nabu Casa oder externe URL in den HA-Netzwerkeinstellungen fehlt.",
+  is_admin: "Für Admins gibt es keine Anleitung.", user_not_found: "Benutzer nicht gefunden.",
+  unauthorized: "Keine Berechtigung für die Smoobu-Einstellungen",
 };
 const SET_ERR = {
   invalid: "Ungültiger Wert", invalid_time: "Uhrzeit als HH:MM", invalid_percent: "0–50 %", invalid_date: "Ungültiges Datum",
   invalid_entity: "Ungültige Entität", invalid_list: "Ungültige Liste", invalid_code: "Nur Buchstaben und Ziffern",
   duplicate_code: "Kürzel schon vergeben", ai_entity_required: "Bitte eine KI wählen oder „KI erlauben“ ausschalten",
   admin_only: "Nur Admins können das ändern", unknown_field: "Unbekanntes Feld",
-  invalid_number: "Ungültige Zahl oder außerhalb des erlaubten Bereichs", invalid_role: "Unbekannte Rolle",
+  invalid_number: "Ungültige Zahl oder außerhalb des erlaubten Bereichs", invalid_role: "Unbekannte Rolle", invalid_phone: "Nur Ziffern, Leerzeichen und + ( ) / . -", invalid_lang: "Unbekannte Sprache",
   // v1.19.0: Rollenkonfigurator
   invalid_right: "Unbekanntes Recht", invalid_role_name: "Name 1–30 Zeichen", duplicate_role_name: "Rollenname schon vergeben",
   invalid_role_count: "Höchstens 10 eigene Rollen", invalid_lock: "Unbekannter Schloss-Typ", invalid_lock_entity: "Schloss-Entität bzw. Skript prüfen",
-  invalid_lock_slot: "Code-Platz 1–250, „von“ ≤ „bis“", invalid_static_code: "Statischer Code: 4–12 Ziffern/Buchstaben", invalid_focus_path: "Startseite: Pfad wie /dashboard/ansicht", power_entity_required: "Bitte einen Stromzähler wählen oder „Konstant“",
+  invalid_lock_slot: "Code-Platz 1–250, „von“ ≤ „bis“", invalid_static_code: "Statischer Code: 4–12 Ziffern/Buchstaben",
+  invalid_static_dates: "Statischer Code: „bis“ nicht vor „ab“; nächster Code braucht „gültig ab“ nach dem aktuellen Zeitraum", invalid_focus_path: "Startseite: Pfad wie /dashboard/ansicht", power_entity_required: "Bitte einen Stromzähler wählen oder „Konstant“", grid_share_entity_required: "Bitte je Wohnung einen Netzbezug-Sensor wählen oder einen anderen Netzanteil",
   meter_entity_required: "Bitte einen Zähler wählen oder „Konstant“", price_required: "Bitte Preis oder Preis-Entität angeben", role_is_default: "Gelöschte Rolle ist noch Standardrolle", invalid_grid_share: "12 Werte zwischen 0 und 100",
+  // v1.20.0: Lexware
+  lexware_key_required: "API-Key fehlt – oder Testmodus einschalten", invalid_ust_rates: "Sätze: Datum und 0–50 % je Zeile", invalid_rules: "Regelzeilen ungültig", invalid_rule: "Eine Regelzeile ist unvollständig",
+  invalid_multiple_rest: "Nur eine Zeile je Gruppe darf den Rest aus dem Buchungspreis bekommen",
   // v1.18.0: Saisons
   invalid_season_count: "2 bis 6 Saisons", invalid_season: "Ungültige Saison", invalid_season_name: "Jede Saison braucht einen Namen",
   invalid_season_start: "Startmonat 1–12", invalid_season_duplicate_name: "Saisonnamen doppelt", invalid_season_duplicate_start: "Zwei Saisons mit gleichem Startmonat",
@@ -6293,6 +6839,32 @@ class SmoobuSettingsCard extends SmoobuCard {
         <span class="sub">${t("An die zugewiesene Person: bei Zuweisung/Abgabe und am Vorabend. Hält die Ruhezeit ein.")}</span></div>${this.sw("cleaning_notify", "Reinigung")}</div>
       <div class="gb">${this.fld("Erinnerung am Vorabend", this.timeIn("cleaning_remind_time"), "", "cleaning_remind_time")}${rows}</div></div>`;
   }
+  // v1.20.0b4 (Wunsch Betreiber 28.11.2026): Zugangs-Anleitung je Reinigungskraft als Text zum Kopieren/Teilen
+  // (WhatsApp, Signal, SMS). Text kommt vom Backend (zugang.py, smoobu/guide) mit Nabu-Casa-Adresse und
+  // Anmeldename; Sprache und Ansprechpartner aus dem Entwurf, damit der Text auch vor dem Speichern stimmt.
+  // Das Passwort steht nie im Text.
+  guideBlock(meta) {
+    const d = this._draft;
+    const people = (meta.reinigungskraefte || []).filter((u) => !u.admin);
+    const langs = d.zugang_sprachen || {};
+    const g = this._guide;
+    const rows = people.length ? people.map((u) => this.fld(u.name, `<select data-glang="${esc(u.id)}">${GUIDE_LANGS.map(([k, n]) =>
+        `<option value="${k}" ${(langs[u.id] || "de") === k ? "selected" : ""}>${esc(n)}</option>`).join("")}</select>
+        <button class="btn" data-guide="${esc(u.id)}">${t("Anleitung erstellen")}</button>`)).join("")
+      : `<div class="muted">${t("Noch keine Reinigungskraft ohne Admin-Rechte (Reiter Benutzer & Rechte).")}</div>`;
+    const out = g ? `<div class="sprop"><div class="gh"><b>${t("Anleitung für")} ${esc(g.name || "")}</b><span class="grow"></span>
+        <button class="btn" data-gact="copy">📋 ${t("Text kopieren")}</button>
+        ${navigator.share ? `<button class="btn" data-gact="share">↗ ${t("Teilen")}</button>` : ""}
+        <button class="btn" data-gact="wa">💬 WhatsApp</button><button class="lnk" data-gact="close">${t("Schließen")}</button></div>
+        <textarea readonly rows="16" style="width:100%;box-sizing:border-box;font:inherit;font-size:.85rem">${esc(g.text)}</textarea>
+        <div class="hint">${t("Das Passwort steht bewusst nicht im Text – bitte auf einem anderen Weg schicken (z. B. SMS oder mündlich).")}</div></div>` : "";
+    return `<div class="grp" data-neu="zugang"><div class="gh"><div class="grow"><b>${t("Zugangs-Anleitung")}${neuBadge("opt-zugang")}${beta("zugang")}</b>
+        <span class="sub">${t("Fertiger Text für neue Reinigungskräfte: App installieren, mit Home Assistant verbinden, anmelden, Passwort ändern, Reinigungsboard.")}</span></div></div>
+      <div class="gb">${this.fld("Ansprechpartner", `<input type="text" data-txt="zugang_kontakt_name" maxlength="60" value="${esc(d.zugang_kontakt_name || "")}" placeholder="${esc(this._hass?.user?.name || "")}">`,
+          "Leer = wer die Anleitung erstellt.", "zugang_kontakt_name")}
+        ${this.fld("Telefon", `<input type="text" data-txt="zugang_kontakt_telefon" maxlength="40" value="${esc(d.zugang_kontakt_telefon || "")}" placeholder="0170 …">`, "", "zugang_kontakt_telefon")}
+        ${rows}${out}</div></div>`;
+  }
   tabAssist(meta) {
     const d = this._draft;
     const ai = `<select data-sel="ai_entity"><option value="">${t("– keine –")}</option>${meta.ki_entitaeten.map((e) =>
@@ -6331,6 +6903,33 @@ class SmoobuSettingsCard extends SmoobuCard {
           <button class="btn flat" data-prompt="probe">${t("Probelauf nächste Buchung")}</button>`,
           changed ? "Probelauf nutzt die gespeicherten Einstellungen – erst speichern." : "Zeigt den exakten Text. Der Probelauf ruft die KI nicht auf.")}</div></div>`;
   }
+  // v1.19.1: Preisfindung (Aufschläge je Kanal, Booking.com Genius, Last-Minute) – Reiter „Preise & Kanäle“, nur mit Modul Preise
+  priceBlocks(meta) {
+    const d = this._draft;
+    const mk = Object.entries(d.channel_markups || {}).map(([ch, pct]) => `<tr><td>${esc(chn(ch))}</td>
+      <td class="n"><span class="inline" style="justify-content:flex-end"><input type="number" data-mk="${esc(ch)}" min="-50" max="300" step="1" value="${esc(pct)}"><span class="unit">%</span></span></td>
+      <td><button class="lnk" data-mdel="${esc(ch)}">${t("Entfernen")}</button></td></tr>`).join("");
+    return `
+      <div class="grp"><div class="gh"><div class="grow"><b>${t("Aufschläge je Kanal")}</b>
+        <span class="sub">${t("Wie im Smoobu-Preistool: Kanalpreis = Basispreis + Aufschlag. Grundlage für Preisuntergrenzen und Empfehlungen.")}</span></div></div>
+      <div class="gb"><div class="scroll"><table class="prov"><thead><tr><th>${t("Kanal")}</th><th class="n">${t("Aufschlag")}</th><th></th></tr></thead><tbody>${mk}</tbody></table></div>
+        <div class="inline">${this.chanSelect("channel_markups", Object.keys(d.channel_markups || {}))}</div>${this.err("channel_markups")}
+        ${this.fld("Booking.com Genius-Rabatt", this.numIn("genius_discount", 0, 50, 1, "%"), "Genius-Gäste zahlen weniger als den Kanalpreis.", "genius_discount")}
+        ${this.fld("Anteil Genius-Buchungen", this.numIn("genius_share", 0, 100, 1, "%"), "Unbekannt? 100 % lassen – vorsichtige Annahme (siehe Booking.com-Extranet).", "genius_share")}
+        ${(() => {
+          // v1.18.0: Checkup aus den eigenen Buchungen (Booking.com markiert Genius-Gäste in der Notiz)
+          const g = meta.genius_check;
+          if (!g || !g.buchungen) return `<div class="sub">${t("Genius-Check: keine Booking.com-Buchungen in den letzten 24 Monaten.")}</div>`;
+          const same = Number(d.genius_share) === g.anteil;
+          return `<div class="note">${t("Genius-Check")}: <b>${num(g.genius)} ${t("von")} ${num(g.buchungen)}</b> ${t("Booking.com-Buchungen der letzten 24 Monate waren Genius-Gäste")} (${num(g.anteil)} %).
+            ${same ? `✓ ${t("passt zur Einstellung")}` : `<button class="btn flat sm" data-genius="${g.anteil}">${t("Gemessenen Anteil übernehmen")} (${num(g.anteil)} %)</button>`}
+            <div class="sub">${t("Den Rabatt selbst (10/15/20 %) liefert Booking.com nicht – bitte im Extranet unter Genius nachsehen.")}</div></div>`;
+        })()}</div></div>
+      <div class="grp"><div class="gh"><div class="grow"><b>${t("Last-Minute")}</b>
+        <span class="sub">${t("Standard: kein Rabatt. Nur Lücken zwischen zwei Gästen oder Nächte in schwach gebuchten Monaten bekommen einen Vorschlag – nie unter der Untergrenze.")}</span></div></div><div class="gb">
+        ${this.fld("Last-Minute-Fenster", this.numIn("lastminute_days", 1, 14, 1, "Tage"), "So viele Tage vor Anreise gilt eine freie Nacht als Last-Minute.", "lastminute_days")}
+        ${this.fld("Höchster Rabatt", this.numIn("lastminute_max_discount", 0, 30, 1, "%"), "", "lastminute_max_discount")}</div></div>`;
+  }
   tabProv(meta) {
     const d = this._draft;
     const fixed = meta.feste_provisionen;
@@ -6361,7 +6960,19 @@ class SmoobuSettingsCard extends SmoobuCard {
       <div class="grp"><div class="gh"><div class="grow"><b>${t("Direktkanäle")}</b><span class="sub">${t("Zählen als Direktvermarktung (Direkt vs. Portale).")}</span></div></div>
         <div class="gb">${this.pick("direct_channels", meta.kanaele, chn, true)}${this.err("direct_channels")}</div></div>
       <div class="grp"><div class="gh"><div class="grow"><b>${t("Zahlung über das Portal")}</b><span class="sub">${t("Buchungen dieser Kanäle zählen nicht als offene Zahlung.")}</span></div></div>
-        <div class="gb">${this.pick("payment_excluded_channels", meta.kanaele, chn, true)}${this.err("payment_excluded_channels")}</div></div>`;
+        <div class="gb">${this.pick("payment_excluded_channels", meta.kanaele, chn, true)}${this.err("payment_excluded_channels")}</div></div>
+      ${d.lexware_enabled ? "" : this.paidMeaningBlock()}
+      ${d.module_preise !== false ? this.priceBlocks(meta) : ""}`;
+  }
+  // v1.20.0b3: „Bedeutung bezahlt“ ohne Modul Lexware (der Reiter Lexware ist dann ausgeblendet) – nur die Varianten
+  // von Hand; mit Lexware steht die Einstellung je Kanalgruppe im Reiter Lexware (dort auch „automatisch“).
+  paidMeaningBlock() {
+    const d = this._draft;
+    const own = { zahlung: LEX_MEANING.zahlung, rechnung: LEX_MEANING.rechnung };
+    const cur = (g) => String(d.paid_meaning?.[g] || (g === "direkt" ? "zahlung" : "rechnung")).replace(/^lexware_/, "");
+    const sel = (g) => `<select data-lxmean="${g}">${Object.entries(own).map(([k, l]) => `<option value="${k}" ${cur(g) === k ? "selected" : ""}>${esc(t(l))}</option>`).join("")}</select>`;
+    return `<div class="grp"><div class="gh"><div class="grow"><b>${t("Bedeutung „bezahlt“")}${beta("bedeutung_bezahlt")}</b><span class="sub">${t("Was der Haken „bezahlt“ je Kanalgruppe bedeutet – beschriftet Buttons und „Wartet auf dich“.")}</span></div></div>
+      <div class="gb">${this.fld("Direktbuchungen", sel("direkt"), "", "paid_meaning")}${this.fld("Portal-Buchungen", sel("portal"))}</div></div>`;
   }
   // v1.18.0: variable Kosten (Deckungsbeitrag) und Preisaufschläge aus dem Smoobu-Preistool
   // v1.19.0 (Wunsch Betreiber 20.11.2026): Strom, Wasser und Heizung jeweils konstant (wie bisher, Standard) oder aus
@@ -6397,6 +7008,31 @@ class SmoobuSettingsCard extends SmoobuCard {
       this.entPick(`data-ment="${key}|${esc(a.id)}"`, list, d[key]?.[a.id] || "", "sensor.…"),
       apts.length === 1 ? hint : "", key)).join("");
   }
+  // v1.19.1b5: Netzanteil – Sensor je Wohnung, Energie-Dashboard, 12 Monatswerte oder ein Jahreswert
+  gridShareBlock(meta, months) {
+    const d = this._draft;
+    const mode = d.cost_grid_share_mode || "energie_dashboard";
+    const measured = d.cost_power_source === "zaehler";
+    const seg = `<div class="seg" role="group">${[["sensor", "Sensor"], ["energie_dashboard", "Energie-Dashboard"], ["monatswerte", "Monatswerte"], ["jahreswert", "Jahreswert"]]
+      .map(([k, l]) => `<button data-msrc="cost_grid_share_mode" data-v="${k}" aria-pressed="${mode === k}">${t(l)}</button>`).join("")}</div>`;
+    const hint = {
+      sensor: "Netzbezug-Sensor der Wohnung (kWh) ÷ Stromzähler, je Stunde – z. B. ein Sensor, der den Verbrauch der Wohnung zeitgleich nach Autarkie auf Netz und PV aufteilt.",
+      energie_dashboard: "Netzbezug ÷ Hausverbrauch je Stunde aus dem Energie-Dashboard (ganzes Haus).",
+      monatswerte: "12 feste Werte: Netzbezug ÷ Hausverbrauch je Monat.",
+      jahreswert: "Ein fester Wert für alle Monate des Jahres.",
+    }[mode];
+    const apts = meta.wohnungen || [];
+    const needMeter = (mode === "sensor" || mode === "energie_dashboard") && !measured
+      ? `<div class="note">${t("Wirkt nur bei Stromkosten „Aus Zähler“ – bei „Konstant“ gelten die Monatswerte.")}</div>` : "";
+    const sensors = mode !== "sensor" ? "" : apts.map((a) => this.fld(`${t("Netzbezug-Sensor")}${apts.length > 1 ? ` · ${a.name}` : ""}`,
+      this.entPick(`data-ment="cost_grid_share_entities|${esc(a.id)}"`, meta.energie_zaehler, d.cost_grid_share_entities?.[a.id] || "", "sensor.…"),
+      apts.length === 1 ? "Energie-Sensor (kWh) mit dem Netzanteil des Verbrauchs dieser Wohnung." : "", "cost_grid_share_entities")).join("");
+    const fixed = mode === "jahreswert"
+      ? this.fld("Netzanteil im Jahr", this.numIn("cost_grid_share_year", 0, 100, 1, "%"), "", "cost_grid_share_year")
+      : this.fld(mode === "monatswerte" ? "Netzanteil je Monat" : "Monatswerte (Rückfall)", `<div class="chips">${months}</div>`,
+          mode === "monatswerte" ? "" : "Gelten vor dem ersten Messwert und für künftige Buchungen.", "cost_grid_share");
+    return `<div data-neu="netzanteil">${this.fld("Netzanteil", `${seg}${neuBadge("opt-netzanteil")}${beta("netzanteil")}`, hint, "cost_grid_share_mode")}${needMeter}${sensors}${fixed}</div>`;
+  }
   srcSeg(key) {
     const d = this._draft;
     return `<div class="seg" role="group">${[["konstant", "Konstant"], ["zaehler", "Aus Zähler (gemessen)"]]
@@ -6414,8 +7050,6 @@ class SmoobuSettingsCard extends SmoobuCard {
     const body = !on ? "" : `${this.meterInputs("strom", meta)}
         ${this.fld("Strompreis aus Entität", this.entPick('data-ent="cost_price_entity"', meta.energie_preise, d.cost_price_entity || "", t("optional – sonst Netzstrompreis oben")),
           "Verlauf aus dem Recorder; davor gilt der Netzstrompreis oben. Einheit €/kWh oder ct/kWh.", "cost_price_entity")}
-        ${this.fld("Netzanteil stündlich messen", this.sw("cost_grid_share_auto", "Netzanteil stündlich messen"),
-          "Netzbezug ÷ Hausverbrauch je Stunde aus dem Energie-Dashboard. Aus: feste Monatswerte oben.", "cost_grid_share_auto")}
         ${apts.map((a) => this.powerResult(meta, a, apts.length > 1, "strom")).join("")}`;
     return `<div class="grp" data-neu="strom"><div class="gh"><div class="grow"><b>${t("Stromkosten")}${neuBadge("opt-strom")}</b>
         <span class="sub">${on ? t("Je Buchung gemessen: Vorheizstart bis Check-out. Ohne Messwert (vor Zählerstart, künftige Buchungen) gelten die konstanten Werte oben.")
@@ -6542,7 +7176,7 @@ class SmoobuSettingsCard extends SmoobuCard {
     const sugg = !avg ? "" : power ? `<button class="lnk" data-pavg="cost_power_kwh|${avg}">${t("als konstanten Wert übernehmen")}</button>`
       : kind === "wasser" && d.cost_water_price ? `<button class="lnk" data-pavg="cost_water_night|${Math.round(avg * d.cost_water_price * 100) / 100}">${t("als Wasser je Nacht übernehmen")} (${money(avg * d.cost_water_price, "EUR", 2)})</button>` : "";
     return `<div class="kl" style="margin-top:10px">${t("Gemessen")}${named ? ` · ${esc(a.name)}` : ""}: ${num(m.buchungen_gemessen)} ${t("Buchungen")}
-        ${power ? `· ${t("Netzanteil")} ${m.netzanteil_gemessen ? t("stündlich gemessen") : t("feste Monatswerte")} ` : ""}· ${t("Preis")} ${m.preis_entitaet ? esc(m.preis_entitaet) : t("fest")}</div>
+        ${power ? `· ${t("Netzanteil")} ${m.netzanteil_gemessen ? (m.netzanteil_entitaet ? `${t("aus")} ${esc(m.netzanteil_entitaet)}` : t("stündlich gemessen")) : (m.netzanteil_modus === "jahreswert" ? t("Jahreswert") : t("feste Monatswerte"))} ` : ""}· ${t("Preis")} ${m.preis_entitaet ? esc(m.preis_entitaet) : t("fest")}</div>
       <div class="scroll"><table><thead><tr><th>${t("Monat")}</th><th class="n">${esc(u)}</th><th class="n">${t("Aufenthalte")}</th><th class="n">${t("Leerstand")}</th>
         ${power ? `<th class="n">${t("Netzanteil")}</th>` : ""}<th class="n">${t("Kosten")}</th><th class="n">${t("Nächte")}</th><th>${t("Leerstand")}</th></tr></thead><tbody>${rows}</tbody></table></div>
       <div class="sub">* ${t("Monat unvollständig")}${avg ? ` · Ø ${num(avg, dg)} ${esc(u)} ${t("je Gästenacht inkl. Leerstand (12 Monate)")} ${sugg}` : ""}</div>`;
@@ -6553,17 +7187,14 @@ class SmoobuSettingsCard extends SmoobuCard {
     const share = d.cost_grid_share || [];
     const months = MONTHS_SHORT.map((m, i) => `<label class="inline" style="gap:4px"><span class="unit" style="width:28px">${esc(t(m))}</span>
       <input type="number" data-share="${i}" min="0" max="100" step="1" value="${esc(share[i] ?? "")}" style="width:64px"><span class="unit">%</span></label>`).join("");
-    const mk = Object.entries(d.channel_markups || {}).map(([ch, pct]) => `<tr><td>${esc(chn(ch))}</td>
-      <td class="n"><span class="inline" style="justify-content:flex-end"><input type="number" data-mk="${esc(ch)}" min="-50" max="300" step="1" value="${esc(pct)}"><span class="unit">%</span></span></td>
-      <td><button class="lnk" data-mdel="${esc(ch)}">${t("Entfernen")}</button></td></tr>`).join("");
     // Vorschau Heizkosten-Verteilung: Anteil je Monat relativ zum Januar (je Nacht)
     const days = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
     const wJan = HEAT_PROMILLE[0] / 31;
     const dist = MONTHS_SHORT.map((m, i) => `${t(m)} ${num((HEAT_PROMILLE[i] / days[i]) / wJan * 100, 0)} %`).join(" · ");
     // v1.19.0b10: Module – Kosten-Teil nur mit Modul Kosten, Aufschläge/Genius/Last-Minute nur mit Modul Preise,
     // Stundenlöhne nur mit Modul Reinigung (Entwurf, damit das Umschalten sofort wirkt)
-    const ko = d.module_kosten !== false, pr = d.module_preise !== false, rn = d.module_reinigung !== false;
-    const costHtml = !ko ? `<div class="note">${t("Modul „Kosten“ ist aus (Reiter Allgemein & Abruf → Module).")}</div>` : `<div class="note">${t("Variable Kosten = Kosten, die nur durch einen Aufenthalt entstehen. Deckungsbeitrag = Netto − variable Kosten. Fixkosten (Grundsteuer, Versicherung, Internet) gehören nicht hierher.")}</div>
+    const ko = d.module_kosten !== false, rn = d.module_reinigung !== false;
+    const costHtml = !ko ? `<div class="note">${t("Modul „Kosten“ ist aus (Reiter Allgemein & Abruf → Module).")}</div>` : `<div class="note">${t("Variable Kosten = Kosten, die nur durch einen Aufenthalt entstehen. Deckungsbeitrag = Erlös − variable Kosten. Fixkosten (Grundsteuer, Versicherung, Internet) gehören nicht hierher.")}</div>
       ${this.billsBlock(meta)}
       <div class="grp"><div class="gh"><div class="grow"><b>${t("Je Aufenthalt")}</b>
         <span class="sub">${t("Reinigung")}: ${num((Number(d.cost_cleaning_minutes) || 0) / 60 * (Number(d.cost_cleaning) || 0), 2)} € ${t("je Aufenthalt (Standard) – Zeit und Stundenlöhne im Reiter „Reinigung & Zugang“.")}</span></div></div><div class="gb">
@@ -6580,29 +7211,9 @@ class SmoobuSettingsCard extends SmoobuCard {
         ${this.fld("Strom", this.numIn("cost_power_kwh", 0, 200, 0.1, "kWh"), "", "cost_power_kwh")}
         ${this.fld("Netzstrompreis", this.numIn("cost_grid_price", 0, 200, 0.01, "ct/kWh"), "", "cost_grid_price")}
         ${this.fld("Wert PV-Strom", this.numIn("cost_pv_value", 0, 200, 0.01, "ct/kWh"), "", "cost_pv_value")}
-        ${this.fld("Netzanteil je Monat", `<div class="chips">${months}</div>`, "Netzbezug ÷ Hausverbrauch, z. B. aus dem Energie-Dashboard.", "cost_grid_share")}</div></div>
+        ${this.gridShareBlock(meta, months)}</div></div>
       ${this.powerBlock(meta)}${this.meterBlock(meta, "wasser")}${this.meterBlock(meta, "heizung")}${this.measureBlock(meta)}`;
-    const priceHtml = !pr ? "" : `
-      <div class="grp"><div class="gh"><div class="grow"><b>${t("Aufschläge je Kanal")}</b>
-        <span class="sub">${t("Wie im Smoobu-Preistool: Kanalpreis = Basispreis + Aufschlag. Grundlage für Preisuntergrenzen und Empfehlungen.")}</span></div></div>
-      <div class="gb"><div class="scroll"><table class="prov"><thead><tr><th>${t("Kanal")}</th><th class="n">${t("Aufschlag")}</th><th></th></tr></thead><tbody>${mk}</tbody></table></div>
-        <div class="inline">${this.chanSelect("channel_markups", Object.keys(d.channel_markups || {}))}</div>${this.err("channel_markups")}
-        ${this.fld("Booking.com Genius-Rabatt", this.numIn("genius_discount", 0, 50, 1, "%"), "Genius-Gäste zahlen weniger als den Kanalpreis.", "genius_discount")}
-        ${this.fld("Anteil Genius-Buchungen", this.numIn("genius_share", 0, 100, 1, "%"), "Unbekannt? 100 % lassen – vorsichtige Annahme (siehe Booking.com-Extranet).", "genius_share")}
-        ${(() => {
-          // v1.18.0: Checkup aus den eigenen Buchungen (Booking.com markiert Genius-Gäste in der Notiz)
-          const g = meta.genius_check;
-          if (!g || !g.buchungen) return `<div class="sub">${t("Genius-Check: keine Booking.com-Buchungen in den letzten 24 Monaten.")}</div>`;
-          const same = Number(d.genius_share) === g.anteil;
-          return `<div class="note">${t("Genius-Check")}: <b>${num(g.genius)} ${t("von")} ${num(g.buchungen)}</b> ${t("Booking.com-Buchungen der letzten 24 Monate waren Genius-Gäste")} (${num(g.anteil)} %).
-            ${same ? `✓ ${t("passt zur Einstellung")}` : `<button class="btn flat sm" data-genius="${g.anteil}">${t("Gemessenen Anteil übernehmen")} (${num(g.anteil)} %)</button>`}
-            <div class="sub">${t("Den Rabatt selbst (10/15/20 %) liefert Booking.com nicht – bitte im Extranet unter Genius nachsehen.")}</div></div>`;
-        })()}</div></div>
-      <div class="grp"><div class="gh"><div class="grow"><b>${t("Last-Minute")}</b>
-        <span class="sub">${t("Standard: kein Rabatt. Nur Lücken zwischen zwei Gästen oder Nächte in schwach gebuchten Monaten bekommen einen Vorschlag – nie unter der Untergrenze.")}</span></div></div><div class="gb">
-        ${this.fld("Last-Minute-Fenster", this.numIn("lastminute_days", 1, 14, 1, "Tage"), "So viele Tage vor Anreise gilt eine freie Nacht als Last-Minute.", "lastminute_days")}
-        ${this.fld("Höchster Rabatt", this.numIn("lastminute_max_discount", 0, 30, 1, "%"), "", "lastminute_max_discount")}</div></div>`;
-    return costHtml + priceHtml;
+    return costHtml;
   }
   // v1.18.0: Benutzerrollen – nur Admins vergeben Rollen; alle sehen die Übersicht Rolle × Recht
   // v1.19.0 (Wunsch Betreiber 20.11.2026): Rollenkonfigurator – Admins setzen die Rechte je Rolle per Häkchen,
@@ -6656,6 +7267,10 @@ class SmoobuSettingsCard extends SmoobuCard {
       ${edit ? `<div class="grp"><div class="gh"><div class="grow"><b>${t("Rollen der Benutzer")}</b>
         <span class="sub">${t("Gilt für die Smoobu-Seiten und -Aktionen. Normale HA-Entitäten kann HA nicht je Benutzer sperren.")}</span></div></div>
         <div class="gb">${users}${this.fld("Standardrolle", `<select data-sel="default_role">${opts(d.default_role, false)}</select>`, "Für Benutzer ohne eigene Rolle (bisheriges Verhalten: Betrieb).", "default_role")}</div></div>` : ""}
+      ${/* v1.20.0b5 (Wunsch Betreiber 28.11.2026): Zugangs-Anleitung hier statt unter „Reinigung & Zugang“ – Benutzer anlegen,
+         Rolle vergeben, Zugang schicken an einer Stelle. Eigener Block mit meta.reinigungskraefte (nicht der Admin-Benutzerliste),
+         damit auch Verwalter (Recht „Einstellungen“) Anleitungen erstellen können. */ ""}
+      ${d.module_reinigung !== false ? this.guideBlock(meta) : ""}
       <div class="grp" data-neu="rollen"><div class="gh"><div class="grow"><b>${t("Was darf welche Rolle?")}${neuBadge("opt-rollen")}</b>
         ${edit ? `<span class="sub">${t("Häkchen setzen und speichern. Gilt sofort für alle Benutzer mit dieser Rolle.")}</span>` : ""}</div></div>
         <div class="gb"><div class="scroll"><table class="prov rr">${head}${rows}</table></div>${this.err("role_rights")}${this.err("custom_roles")}${warnHtml}${add}</div></div>
@@ -6757,8 +7372,17 @@ class SmoobuSettingsCard extends SmoobuCard {
         `<select data-lock="${esc(w.id)}|modus"><option value="zufall" ${stat ? "" : "selected"}>${t("Zufall je Buchung")}</option>
           <option value="statisch" ${stat ? "selected" : ""}>${t("Statisch (z. B. Schlüsseltresor)")}</option></select>
         ${stat ? `<input type="text" data-lock="${esc(w.id)}|code" value="${esc(l.code || "")}" maxlength="12" autocomplete="off"
-          spellcheck="false" placeholder="${t("Tresorcode")}" style="width:140px;font-family:monospace">` : ""}`,
-        stat ? "4–12 Ziffern/Buchstaben. Jede Buchung bekommt diesen Code; ändern hier tauscht ihn bei allen noch kommenden Buchungen (Notiz, Schloss)." : "", "door_locks");
+          spellcheck="false" placeholder="${t("Tresorcode")}" style="width:140px;font-family:monospace">
+          <span class="unit">${t("gültig ab")}</span><input type="date" data-lock="${esc(w.id)}|ab" value="${esc(l.ab || "")}" style="width:150px">
+          <span class="unit">${t("bis")}</span><input type="date" data-lock="${esc(w.id)}|bis" value="${esc(l.bis || "")}" style="width:150px">${beta("tuercode_gueltig")}` : ""}`,
+        stat ? "4–12 Ziffern/Buchstaben. Gilt ganze Tage ab 00:00, leer = unbegrenzt. Jede Buchung bekommt den Code, der an ihrem Anreisetag gilt; ändern hier tauscht ihn bei allen noch kommenden Buchungen (Notiz, Schloss)." : "", "door_locks")
+        // v1.20.0 (Wunsch Betreiber 27.11.2026): nächster statischer Code mit eigenem Zeitraum – rückt am Starttag nach
+        + (stat ? this.fld(`${t("Nächster Code")}${multi ? ` · ${w.name}` : ""}`,
+          `<input type="text" data-lock="${esc(w.id)}|naechster_code" value="${esc(l.naechster_code || "")}" maxlength="12" autocomplete="off"
+            spellcheck="false" placeholder="${t("optional")}" style="width:140px;font-family:monospace">
+          <span class="unit">${t("gültig ab")}</span><input type="date" data-lock="${esc(w.id)}|naechster_ab" value="${esc(l.naechster_ab || "")}" style="width:150px">
+          <span class="unit">${t("bis")}</span><input type="date" data-lock="${esc(w.id)}|naechster_bis" value="${esc(l.naechster_bis || "")}" style="width:150px">${beta("tuercode_gueltig")}`,
+          "Buchungen mit Anreise ab diesem Tag bekommen den nächsten Code. Am Starttag wird er zum aktuellen Code, das Feld ist danach wieder frei.", "door_locks") : "");
       return mode + this.fld(`${t("Schloss")}${multi ? ` · ${w.name}` : ""}`,
         `<select data-lock="${esc(w.id)}|typ">${types.map(([k, lab]) => `<option value="${k}" ${l.typ === k ? "selected" : ""}>${t(lab)}</option>`).join("")}</select>${ent}`,
         l.typ === "skript" ? "Skript bekommt aktion (setzen/loeschen), code, slot, gueltig_von, gueltig_bis, buchung_id, wohnung_id."
@@ -6773,6 +7397,8 @@ class SmoobuSettingsCard extends SmoobuCard {
         ${this.fld("Gültig ab", this.numIn("door_code_before_h", 0, 48, 0.5, "h vor Check-in"), "", "door_code_before_h")}
         ${this.fld("Gültig bis", this.numIn("door_code_after_h", 0, 48, 0.5, "h nach Check-out"), "", "door_code_after_h")}
         ${this.fld("In Smoobu-Notiz schreiben", this.sw("door_code_note", "In Smoobu-Notiz schreiben"), "Eigene Zeile „Türcode: … (gültig …)“; der Rest der Notiz bleibt.", "door_code_note")}
+        ${Object.values(locks).some((l) => l.modus === "statisch") ? this.fld("Erinnerung statischer Code", this.numIn("door_code_static_remind_days", 0, 90, 1, "Tage vor Ablauf"),
+          "Aufgabe und Push, wenn der statische Code bald abläuft und noch kein nächster eingetragen ist (0 = aus). Buchungen ohne gültigen Code melden sich immer.", "door_code_static_remind_days") : ""}
         ${rows}${dl("sm-schloesser", meta.schloesser)}${dl("sm-skripte", meta.skripte)}
         <div class="note">${t("Entitäten „Türcode aktueller Gast“ / „Türcode nächster Gast“ je Wohnung: den Zustand sieht jeder HA-Benutzer, der sie sehen kann – nicht auf Gäste-Dashboards zeigen.")}</div></div></div>`;
   }
@@ -6781,9 +7407,10 @@ class SmoobuSettingsCard extends SmoobuCard {
   tabCleaning(meta) {
     const d = this._draft;
     const rn = d.module_reinigung !== false;
-    const wages = (rn ? meta.reinigungskraefte || [] : []).map((u, i, all) => this.fld(`${t("Stundenlohn")} · ${u.name}`,
-      `<input type="number" data-wage="${esc(u.id)}" min="0" max="500" step="0.5" value="${esc(d.cleaning_wages?.[u.id] ?? "")}" placeholder="${esc(num(Number(d.cost_cleaning) || 0, 2))}"><span class="unit">€/h</span>`,
-      i === all.length - 1 ? "Leer = Standard. Gilt für Reinigungen, die die Person laut Reinigungsboard erledigt hat oder die ihr zugewiesen sind." : "",
+    const wages = (rn ? meta.reinigungskraefte || [] : []).map((u, i, all) => this.fld(`${t("Stundenlohn / Zeit")} · ${u.name}`,
+      `<input type="number" data-wage="${esc(u.id)}" min="0" max="500" step="0.5" value="${esc(d.cleaning_wages?.[u.id] ?? "")}" placeholder="${esc(num(Number(d.cost_cleaning) || 0, 2))}"><span class="unit">€/h</span>
+       <input type="number" data-umin="${esc(u.id)}" min="1" max="600" step="5" value="${esc(d.cleaning_minutes_by_user?.[u.id] ?? "")}" placeholder="${esc(num(Number(d.cost_cleaning_minutes) || 0))}" title="${t("Reinigungszeit der Person")}" style="margin-left:8px"><span class="unit">min</span>${beta("reinigungszeit_person")}`,
+      i === all.length - 1 ? "Stundenlohn und Reinigungszeit je Person; leer = Standard. Gilt für Reinigungen, die die Person laut Reinigungsboard erledigt hat oder die ihr zugewiesen sind. Eine je Reinigung gebuchte Dauer hat Vorrang." : "",
       i === all.length - 1 ? "cleaning_wages" : "")).join("");
     const cost = `<div class="grp" data-neu="reinigungslohn"><div class="gh"><div class="grow"><b>${t("Reinigungskosten")}${neuBadge("opt-reinigungslohn")}</b>
         <span class="sub">${t("Kosten je Aufenthalt = Reinigungszeit × Stundenlohn der Person (sonst Standard). Fließt in den Deckungsbeitrag.")}</span></div></div><div class="gb">
@@ -6792,7 +7419,11 @@ class SmoobuSettingsCard extends SmoobuCard {
           `${t("Reinigung je Aufenthalt")} = ${num((Number(d.cost_cleaning_minutes) || 0) / 60 * (Number(d.cost_cleaning) || 0), 2)} € · ${t("gilt, wenn für die Person kein eigener Lohn hinterlegt ist")}`, "cost_cleaning")}
         ${wages}</div></div>`;
     const off = rn ? "" : `<div class="note">${t("Modul „Reinigung“ ist aus (Reiter Allgemein & Abruf → Module): kein Reinigungsboard, keine Pushes; Kosten nach Standard.")}</div>`;
-    return `${off}${cost}${rn ? this.cleaningPush(meta) : ""}${this.doorBlock(meta)}`;
+    // v1.19.1b3: Datenschutz – Person in erledigten Reinigungen nach N Jahren anonymisieren (Statistik bleibt)
+    const keep = rn ? `<div class="grp"><div class="gh"><div class="grow"><b>${t("Datenschutz")}</b>
+        <span class="sub">${t("Erledigte Reinigungen speichern, wer gereinigt hat. Nach Ablauf der Frist wird daraus „Unbekannt“; Tag, Wohnung, Dauer und Kosten bleiben für die Statistik.")}</span></div></div><div class="gb">
+        ${this.fld("Person aufbewahren", this.numIn("cleaning_keep_years", 1, 30, 1, "Jahre") + beta("person_aufbewahren"), "Standard 10 Jahre (steuerliche Aufbewahrungsfrist).", "cleaning_keep_years")}</div></div>` : "";
+    return `${off}${cost}${keep}${rn ? this.cleaningPush(meta) : ""}${this.doorBlock(meta)}`;
   }
   tabGeneral(meta) {
     const d = this._draft;
@@ -6808,7 +7439,9 @@ class SmoobuSettingsCard extends SmoobuCard {
         <span class="sub">${t("Ausgeschaltete Module verschwinden aus Dashboard, Einstellungen und Pushes. Gespeicherte Daten bleiben erhalten.")}</span></div></div>
       <div class="gb">${this.fld("Reinigung", this.sw("module_reinigung", "Reinigung"), "Reinigungsboard, Reinigung in den Buchungsdetails, Reinigungs-Pushes und -Aufgaben, Statistik-Modul. Aus: Reinigungskosten nach Standardlohn.", "module_reinigung")}
         ${this.fld("Kosten", this.sw("module_kosten", "Kosten"), "Variable Kosten, Deckungsbeitrag in Finanzen und Statistik, Zählermessung, Nebenkosten-Upload. Aus: nur Umsatz und Provisionen.", "module_kosten")}
-        ${this.fld("Preise", this.sw("module_preise", "Preise"), "Bewertung & Empfehlung, Preis- und Last-Minute-Aufgaben, Aufschläge, Genius und Last-Minute-Einstellungen. Preise im Kalender setzen bleibt möglich.", "module_preise")}</div></div>`;
+        ${this.fld("Preise", this.sw("module_preise", "Preise"), "Bewertung & Empfehlung, Preis- und Last-Minute-Aufgaben, Aufschläge, Genius und Last-Minute-Einstellungen (Reiter Preise & Kanäle). Preise im Kalender setzen bleibt möglich.", "module_preise")}
+        ${/* v1.20.0b3 (Wunsch Betreiber 28.11.2026): Lexware als Modul – gleiche Option wie bisher (lexware_enabled), Standard aus */ ""}
+        ${this.fld("Lexware Office (Beta)", this.sw("lexware_enabled", "Lexware Office"), "Rechnungsentwürfe, Zahlungsstand und Hinweise in „Wartet auf dich“ (ab Tarif XL). An: Reiter „Lexware (Beta)“ erscheint – dort API-Key oder Testmodus eintragen.", "lexware_enabled")}</div></div>`;
     return `${mods}${board}<div class="grp"><div class="gh"><div class="grow"><b>${t("Abruf")}</b></div></div><div class="gb">
         ${this.fld("Webhook (Echtzeit)", this.sw("use_webhook", "Webhook"), "Smoobu meldet Änderungen sofort über Nabu Casa.")}
         ${this.fld("Abfrageintervall", this.numIn("scan_interval", 1, 120, 1, "min"), "Zusätzlicher Abgleich neben dem Webhook.", "scan_interval")}
@@ -6826,17 +7459,120 @@ class SmoobuSettingsCard extends SmoobuCard {
       ${this.seasonBlock(meta)}
       ${codes ? `<div class="grp"><div class="gh"><div class="grow"><b>${t("Wohnungskürzel")}</b><span class="sub">${t("Höchstens 4 Buchstaben/Ziffern, eindeutig über alle Konten.")}</span></div></div><div class="gb">${codes}</div></div>` : ""}`;
   }
+  // v1.20.0: Reiter „Umsatzsteuer“ (Entscheidungen Betreiber 27.11.2026, siehe ust.py)
+  tabUst(meta) {
+    const d = this._draft, U = meta.ust || { bestandteile: [], kostenarten: [] };
+    const KIND = { ermaessigt: "ermäßigt", regel: "regulär", frei: "steuerfrei" };
+    const opt = (map, cur) => Object.entries(map).map(([k, l]) => `<option value="${esc(k)}" ${k === cur ? "selected" : ""}>${esc(t(l))}</option>`).join("");
+    const on = d.ust_mode === "regel";
+    const rates = (d.ust_rates || []).map((r, i) => `<div class="srow"><input type="date" data-ustrate="${i}|ab" value="${esc(r.ab)}">
+        <span class="unit">${t("ermäßigt")}</span><input type="number" min="0" max="50" step="0.5" data-ustrate="${i}|ermaessigt" value="${esc(r.ermaessigt)}" style="width:70px"><span class="unit">%</span>
+        <span class="unit">${t("regulär")}</span><input type="number" min="0" max="50" step="0.5" data-ustrate="${i}|regel" value="${esc(r.regel)}" style="width:70px"><span class="unit">%</span>
+        <button class="lnk" data-ustratedel="${i}" ${(d.ust_rates || []).length > 1 ? "" : "disabled"}>✕</button></div>`).join("");
+    // v1.20.0b2 (Wunsch Betreiber 28.11.2026, es waren hunderte): nur Bestandteile aus Direktbuchungen mit Nächten ab
+    // „USt-pflichtig seit“; ältere (alt) ausgeblendet – außer schon zugeordnet oder „ältere zeigen“ angeklickt
+    const all = U.bestandteile || [];
+    const mapped = (b) => !!(d.ust_map || {})[b.name];
+    const showOld = !!this._state.ustAlt;
+    const hiddenOld = all.filter((b) => b.alt && !mapped(b)).length;
+    const items = all.filter((b) => !b.alt || mapped(b) || showOld).map((b) => this.fld(b.name, `<select data-ustmap="${esc(b.name)}">${opt({ "": `Standard (${KIND[d.ust_default || "ermaessigt"]})`, ...KIND }, (d.ust_map || {})[b.name] || "")}</select>
+        <span class="unit">${b.anzahl} ${t(b.anzahl === 1 ? "Buchung" : "Buchungen")}${b.alt ? ` · ${t("nur vor dem Stichtag")}` : ""}</span>`)).join("")
+      || `<div class="sub">${t(all.length ? "Keine Preisbestandteile in Direktbuchungen ab dem Stichtag." : "Noch keine Preisbestandteile in den Buchungen.")}</div>`;
+    const oldBtn = hiddenOld || showOld ? `<div class="row"><button class="lnk" data-ustold>${showOld ? t("Ältere ausblenden")
+      : `${t("Ältere zeigen")} (${hiddenOld})`}</button><span class="sub">${t("Nur Direktbuchungen mit Nächten ab „USt-pflichtig seit“ – Portal-Buchungen nutzen die Zuordnung nicht.")}</span></div>` : "";
+    const COST = { strom: "Strom", heizung: "Heizung", warmwasser: "Warmwasser", wasser: "Wasser", reinigung: "Reinigung (Lohn)", waesche: "Wäsche" };
+    const costs = (U.kostenarten || Object.keys(COST)).map((k) => this.fld(COST[k] || k, `<select data-ustcost="${esc(k)}">${opt(KIND, (d.ust_costs || {})[k] || "regel")}</select>`)).join("");
+    return `<div class="note">🧾 ${t("Optional: Beträge ohne Umsatzsteuer in Finanzen, Statistik und Umsatz-Sensoren. Die Smoobu-Preise bleiben unverändert – die Umsatzsteuer wird bei der Auswertung herausgerechnet.")}
+        <div class="sub">${t("Steuerliche Einordnung bitte mit dem Steuerberater klären – die Integration rechnet nur mit diesen Einstellungen.")}</div></div>
+      <div class="grp" data-neu="umsatzsteuer"><div class="gh"><div class="grow"><b>${t("Umsatzsteuer")}${beta("umsatzsteuer")}</b></div></div><div class="gb">
+        ${this.fld("Besteuerung", `<select data-sel="ust_mode">${opt({ aus: "Aus (wie bisher, alles brutto)", kleinunternehmer: "Kleinunternehmer (keine USt)", regel: "Regelbesteuerung" }, d.ust_mode || "aus")}</select>`, "", "ust_mode")}
+        ${on ? this.fld("USt-pflichtig seit", `<input type="date" data-txt="ust_since" value="${esc(d.ust_since || "")}">${d.ust_since ? `<button class="lnk" data-clear="ust_since">${t("Leeren")}</button>` : ""}`,
+          "Nächte vor diesem Datum ohne USt (leer = immer). Maßgeblich ist das Datum der Übernachtung.", "ust_since") : ""}
+        ${on ? this.fld("Standardansicht", `<select data-sel="ust_view">${opt({ ohne: "ohne USt", brutto: "brutto" }, d.ust_view || "ohne")}</select>`,
+          "Gilt für Umsatz-Sensoren und als Voreinstellung in Finanzen/Statistik (dort umschaltbar).", "ust_view") : ""}</div></div>
+      ${on ? `<div class="grp"><div class="gh"><div class="grow"><b>${t("Steuerart je Preisbestandteil")}</b><span class="sub">${t("Bestandteile aus deinen Smoobu-Buchungen. Nicht zugeordnet = Standard.")}</span></div></div><div class="gb">
+        ${this.fld("Standard", `<select data-sel="ust_default">${opt(KIND, d.ust_default || "ermaessigt")}</select>`, "Beherbergung ist in Deutschland ermäßigt.")}
+        ${this.fld("Portal-Buchungen", `<select data-sel="ust_portal">${opt(KIND, d.ust_portal || "ermaessigt")}</select>`, "Portalpreis komplett mit dieser Steuerart (wie die Portal-Rechnung).")}
+        ${items}${oldBtn}
+        ${this.fld("Nettobetrag aus Lexware", this.sw("ust_lexware", "Nettobetrag aus Lexware"), "Gibt es zur Buchung eine Lexware-Rechnung, gilt deren Nettobetrag (Rechnung und Statistik rechnen gleich).")}</div></div>
+      <div class="grp"><div class="gh"><div class="grow"><b>${t("Kosten ohne Vorsteuer")}</b><span class="sub">${t("Kostenwerte gelten als brutto; je Kostenart wird die Vorsteuer herausgerechnet. Provisionen der Portale: Reverse Charge – zählen wie berechnet.")}</span></div></div><div class="gb">${costs}</div></div>
+      <div class="grp"><div class="gh"><div class="grow"><b>${t("Steuersätze")}</b><span class="sub">${t("Mit Gültigkeit ab Datum – deutsche Sätze voreingetragen (u. a. 2. Halbjahr 2020).")}</span></div></div><div class="gb">
+        ${rates}${this.err("ust_rates")}<div class="row" style="gap:8px"><button class="btn flat" data-ustrateadd>＋ ${t("Zeile")}</button>
+        <button class="btn flat" data-ustratereset>${t("Standard wiederherstellen")}</button></div></div></div>` : ""}`;
+  }
+  // v1.20.0 (BETA): Reiter „Lexware“ – Verbindung, Regelzeilen je Kanalgruppe, Steuer/Datum/Texte, Zahlungen, Bedeutung „bezahlt“
+  tabLexware(meta) {
+    const d = this._draft, L = meta.lexware || { artikel: [], vorlage: {}, status: {} };
+    const arts = L.artikel || [];
+    const st = L.status || {};
+    const opt = (map, cur) => Object.entries(map).map(([k, l]) => `<option value="${esc(k)}" ${k === (cur ?? "") ? "selected" : ""}>${esc(t(l))}</option>`).join("");
+    const rows = (g) => (d.lexware_rules?.[g] || []).map((r, i) => {
+      const artSel = `<select data-lxr="${g}|${i}|artikel" style="max-width:260px"><option value="">${t(r.hinweis ? `– ${r.hinweis}: Artikel wählen –` : "– Artikel wählen –")}</option>${arts.map((a) =>
+        `<option value="${esc(a.id)}" ${a.id === r.artikel ? "selected" : ""}>${esc(a.name)} · ${money(a.brutto, "EUR", 2)} / ${esc(a.einheit)} · ${a.steuersatz} %</option>`).join("")}
+        ${r.artikel && !arts.some((a) => a.id === r.artikel) ? `<option value="${esc(r.artikel)}" selected>${t("(nicht in Lexware gefunden)")}</option>` : ""}</select>`;
+      const qty = `<select data-lxr="${g}|${i}|menge">${opt(LEX_QTY, r.menge)}</select>`
+        + (["zusatzperson", "zusatzperson_nacht"].includes(r.menge) ? ` ${t("ab Person")} <input type="number" min="1" max="20" data-lxr="${g}|${i}|ab" value="${esc(r.ab ?? 2)}" style="width:56px">` : "")
+        + (["hund", "hund_nacht"].includes(r.menge) ? ` ${t("max.")} <input type="number" min="0" max="10" data-lxr="${g}|${i}|max" value="${esc(r.max ?? "")}" style="width:56px">` : "")
+        + (r.menge === "fest" ? ` <input type="number" min="0" step="0.5" data-lxr="${g}|${i}|anzahl" value="${esc(r.anzahl ?? 1)}" style="width:64px">` : "");
+      const cond = `<select data-lxr="${g}|${i}|bedingung">${opt(LEX_COND, r.bedingung || "")}</select>`
+        + (["naechte_max", "naechte_min", "personen_min"].includes(r.bedingung) ? ` <input type="number" min="0" max="365" data-lxr="${g}|${i}|wert" value="${esc(r.wert ?? "")}" style="width:64px">` : "");
+      const price = `<select data-lxr="${g}|${i}|preis">${opt({ artikel: "Artikelpreis", rest: "Rest aus Buchungspreis" }, r.preis || "artikel")}</select>`;
+      return `<div class="sprop"><div class="gh"><b>${i + 1}.</b>${artSel}
+          <button class="lnk" data-lxmove="${g}|${i}|-1" ${i ? "" : "disabled"} title="${t("nach oben")}">↑</button>
+          <button class="lnk" data-lxdel="${g}|${i}" title="${t("Entfernen")}">✕</button></div>
+        <div class="srow"><span class="unit">${t("Menge")}</span>${qty}<span class="unit">${t("Bedingung")}</span>${cond}<span class="unit">${t("Preis")}</span>${price}</div></div>`;
+    }).join("") || `<div class="sub">${t("Noch keine Regelzeilen.")}</div>`;
+    const grp = (g, title, desc) => `<div class="grp"><div class="gh"><div class="grow"><b>${t(title)}</b><span class="sub">${t(desc)}</span></div></div><div class="gb">
+        ${rows(g)}${this.err(`lexware_rules`)}
+        <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn flat" data-lxadd="${g}">＋ ${t("Zeile")}</button>
+          <button class="btn flat" data-lxtpl="${g}">${t("Vorlage übernehmen")}</button></div>
+        ${this.fld("Zahlungstext", `<textarea data-lxtxt="${g}" rows="2" style="width:min(100%,460px)">${esc(d.lexware_payment_text?.[g] || "")}</textarea>`,
+          "Platzhalter: [Fällig] [Portal] [Betrag] [Anzahlung] [n] [Nächte]. Steht auf der Rechnung als Zahlungsbedingung.")}
+        ${this.fld("Bedeutung „bezahlt“", `<select data-lxmean="${g}">${opt(LEX_MEANING, d.paid_meaning?.[g])}</select>${beta("bedeutung_bezahlt")}`,
+          g === "direkt" ? "Automatisch: Haken und Anzahlung in Smoobu kommen aus Lexware, von Hand gesperrt." : "Automatisch: Haken, sobald die Rechnung in Lexware finalisiert ist.", "paid_meaning")}</div></div>`;
+    const conn = st.verbunden === true ? `<span class="badge good">✓ ${t("verbunden")}</span>` : st.verbunden === false ? `<span class="badge bad" title="${esc(st.fehler || "")}">${t("Fehler")}: ${esc(st.fehler || "")}</span>` : "";
+    return `<div class="note">🧾 ${t("Lexware Office (Public API, ab Tarif XL): Rechnungsentwürfe per Button in den Buchungsdetails, Zahlungsstand und Hinweise in „Wartet auf dich“.")}${BETA_LEX}
+        <div class="sub">${t("Lexware bekommt immer nur einen Entwurf – prüfen und finalisieren in Lexware. Rechnungsdatum = heute, fällig am Anreisetag.")}</div></div>
+      <div class="grp" data-neu="lexware"><div class="gh"><div class="grow"><b>${t("Verbindung")}${BETA_LEX}</b>
+        <span class="sub">${t("Ein- und ausschalten unter Allgemein & Abruf → Module. Ohne API-Key bzw. Testmodus bleibt das Modul inaktiv.")}</span>
+        ${conn ? `<div>${conn}</div>` : !d.lexware_api_key_gesetzt && !d.lexware_mock ? `<div><span class="badge warn">${t("API-Key fehlt")}</span></div>` : ""}</div></div>
+        <div class="gb">
+          ${this.fld("API-Key", `<input type="password" data-txt="lexware_api_key" autocomplete="off" placeholder="${esc(t(d.lexware_api_key_gesetzt ? "gespeichert – leer lassen zum Behalten" : "In Lexware: Erweiterungen → Public API"))}" style="width:min(100%,360px)">
+            ${d.lexware_api_key_gesetzt ? `<button class="lnk" data-lxkeydel>${t(d.lexware_api_key_loeschen ? "wird entfernt" : "Entfernen")}</button>` : ""}`, "", "lexware_api_key")}
+          ${this.fld("Testmodus", this.sw("lexware_mock", "Testmodus"), "Beispiel-Lexware mit Demo-Artikeln, nichts wird gesendet – zum Ausprobieren ohne XL-Tarif.")}
+          ${this.fld("Verbindung", `<button class="btn flat" data-lxtest ${L.aktiv ? "" : "disabled"}>${t("Verbindung testen & Artikel laden")}</button><span class="unit">${arts.length} ${t("Artikel")}</span>`,
+            L.aktiv ? "" : "Erst einschalten und speichern.")}
+          ${this.fld("Abgleich per Webhook", this.sw("lexware_webhook", "Abgleich per Webhook"), "Sonst nur stündlich. Braucht eine öffentliche HTTPS-Adresse (z. B. Nabu Casa).")}
+          ${this.fld("Haken in Smoobu setzen", this.sw("lexware_sync_smoobu", "Haken in Smoobu setzen"), "Gemäß „Bedeutung bezahlt“ (nur Lexware → Smoobu).")}</div></div>
+      ${grp("direkt", "Positionen – Direktbuchungen", "Je Zeile ein Lexware-Artikel. Genau eine Zeile bekommt den Rest aus dem Buchungspreis (meist die Übernachtung), damit die Summe zu Smoobu passt.")}
+      ${grp("portal", "Positionen – Portal-Buchungen", "Meist eine Pauschale (Rest) – Platzhalter [Portal] und [n] im Artikeltext werden ersetzt.")}
+      <div class="grp"><div class="gh"><div class="grow"><b>${t("Rechnung")}</b></div></div><div class="gb">
+        ${this.fld("Privatgäste", `<select data-sel="lexware_tax_private">${opt({ gross: "Bruttorechnung (USt enthalten)", net: "Nettorechnung (zzgl. USt)" }, d.lexware_tax_private)}</select>`)}
+        ${this.fld("Firmen", `<select data-sel="lexware_tax_company">${opt({ net: "Nettorechnung (zzgl. USt)", gross: "Bruttorechnung (USt enthalten)" }, d.lexware_tax_company)}</select>`,
+          "Firma wird in der Vorschau angegeben; der Gast wird Ansprechpartner.")}
+        ${this.fld("Rechnungsdatum", `<select data-sel="lexware_invoice_date">${opt({ erstellung: "Erstellungsdatum, fällig am Anreisetag (empfohlen)", anreise: "Anreisedatum (vordatiert – nicht empfohlen)" }, d.lexware_invoice_date)}</select>`,
+          "Mit Fälligkeit am Anreisetag zeigt Lexware die Rechnung bis zur Anreise als offen, nicht als überfällig.")}
+        ${this.fld("Kontakt suchen über", `<select data-sel="lexware_contact_search">${opt({ name: "Name (bei Firmen: Firmenname)", email: "E-Mail", beide: "Name und E-Mail" }, d.lexware_contact_search)}</select>`,
+          "Nur exakte Treffer; bei mehreren wählst du in der Vorschau.")}
+        ${this.fld("Land (Standard)", `<input type="text" data-txt="lexware_default_country" value="${esc(d.lexware_default_country || "DE")}" maxlength="2" style="width:56px">`, "Für neue Kontakte ohne Land.", "lexware_default_country")}</div></div>
+      <div class="grp"><div class="gh"><div class="grow"><b>${t("Zahlungen")}</b><span class="sub">${t("Hinweise und Pushes nur für Direktbuchungen – bei Portalen kassiert das Portal.")}</span></div></div><div class="gb">
+        ${this.fld("Anzahlung", this.numIn("lexware_deposit_pct", 0, 100, 1, "%"), "Gilt, wenn in Smoobu keine Anzahlung angegeben ist.", "lexware_deposit_pct")}
+        ${this.fld("Anzahlung fehlt nach", this.numIn("lexware_deposit_days", 1, 60, 1, "Tage"), "Ab Erstellung der Rechnung; dann Hinweis und Push „Storno möglich“. Home Assistant storniert nie selbst.", "lexware_deposit_days")}
+        ${this.fld("Entwurf offen nach", this.numIn("lexware_draft_days", 0, 30, 1, "Tage"), "Hinweis, wenn ein Entwurf nicht finalisiert wurde.", "lexware_draft_days")}
+        ${this.fld("„Rechnung fehlt“ ab", this.numIn("lexware_missing_days", 0, 365, 1, "Tage vor Anreise"), "Nur Buchungen mit Anreise nach dem Einschalten (keine Altlasten).", "lexware_missing_days")}</div></div>`;
+  }
   body(res) {
     if (!res.erlaubt) return `<div class="head"><h2>${esc(t(this._config.title))}</h2></div><div class="empty">${t("Keine Berechtigung für die Smoobu-Einstellungen.")}</div>`;
     const { meta } = res;
     const tab = this._state.tab;
     const errTabs = new Set(Object.keys(this._state.errors).map((k) => SET_FIELD_TAB(k.split(".")[0])));
-    // v1.19.0b10: Reiter „Kosten & Preise“ nur, solange eines der beiden Module an ist
-    const hideCost = this._draft.module_kosten === false && this._draft.module_preise === false;
-    const tabs = SET_TABS.filter(([k]) => k !== "kosten" || !hideCost).map(([k, l]) => `<button data-tab="${k}" aria-pressed="${tab === k}">${esc(t(l))}${errTabs.has(k) ? `<span class="e"></span>` : ""}</button>`).join("");
+    // v1.19.0b10: Reiter „Kosten“ nur mit Modul Kosten (v1.19.1: Preise liegen jetzt unter „Preise & Kanäle“)
+    const hideCost = this._draft.module_kosten === false;
+    const hideLex = !this._draft.lexware_enabled;  // v1.20.0b3: Reiter „Lexware“ nur mit Modul Lexware
+    const tabs = SET_TABS.filter(([k]) => (k !== "kosten" || !hideCost) && (k !== "lexware" || !hideLex)).map(([k, l]) => `<button data-tab="${k}" aria-pressed="${tab === k}">${esc(t(l))}${errTabs.has(k) ? `<span class="e"></span>` : ""}</button>`).join("");
     const konten = res.konten.length > 1 ? `<select data-entry>${res.konten.map((k) => `<option value="${esc(k.entry_id)}" ${k.entry_id === res.entry_id ? "selected" : ""}>${esc(k.title)}</option>`).join("")}</select>` : "";
     const content = tab === "assistent" ? this.tabAssist(meta) : tab === "provisionen" ? this.tabProv(meta) : tab === "kosten" && !hideCost ? this.tabCost(meta)
-      : tab === "rechte" ? this.tabRights(meta) : tab === "reinigung" ? this.tabCleaning(meta)
+      : tab === "rechte" ? this.tabRights(meta) : tab === "reinigung" ? this.tabCleaning(meta) : tab === "lexware" && !hideLex ? this.tabLexware(meta) : tab === "umsatzsteuer" ? this.tabUst(meta)
       : tab === "allgemein" || tab === "kosten" ? this.tabGeneral(meta) : this.tabPush(meta);
     const n = this.dirty ? Object.keys(this.changes()).length : 0;
     const status = this._state.saving ? t("Speichere … die Integration lädt danach neu.")
@@ -6860,6 +7596,81 @@ class SmoobuSettingsCard extends SmoobuCard {
     const d = this._draft;
     const redraw = () => this.render();
     root.querySelectorAll("[data-tab]").forEach((b) => b.addEventListener("click", () => this.setState({ tab: b.dataset.tab })));
+    // v1.20.0: Umsatzsteuer-Reiter
+    root.querySelector("[data-ustold]")?.addEventListener("click", () => this.setState({ ustAlt: !this._state.ustAlt }));  // v1.20.0b2
+    root.querySelectorAll("[data-ustmap]").forEach((el) => el.addEventListener("change", () => {
+      const m = { ...(d.ust_map || {}) };
+      if (el.value) m[el.dataset.ustmap] = el.value; else delete m[el.dataset.ustmap];
+      d.ust_map = m; this.refreshFoot();
+    }));
+    root.querySelectorAll("[data-ustcost]").forEach((el) => el.addEventListener("change", () => {
+      d.ust_costs = { ...(d.ust_costs || {}), [el.dataset.ustcost]: el.value }; this.refreshFoot();
+    }));
+    root.querySelectorAll("[data-ustrate]").forEach((el) => el.addEventListener("change", () => {
+      const [i, k] = el.dataset.ustrate.split("|"); const list = clone(d.ust_rates || []);
+      list[Number(i)][k] = k === "ab" ? el.value : Number(el.value); d.ust_rates = list; this.refreshFoot();
+    }));
+    root.querySelectorAll("[data-ustratedel]").forEach((el) => el.addEventListener("click", () => {
+      const list = clone(d.ust_rates || []); list.splice(Number(el.dataset.ustratedel), 1); d.ust_rates = list; redraw();
+    }));
+    root.querySelector("[data-ustrateadd]")?.addEventListener("click", () => {
+      d.ust_rates = [...clone(d.ust_rates || []), { ab: this._data?.today || new Date().toISOString().slice(0, 10), ermaessigt: 7, regel: 19 }]; redraw();
+    });
+    root.querySelector("[data-ustratereset]")?.addEventListener("click", () => {
+      d.ust_rates = clone(this._data?.meta?.ust?.standard_saetze || []); redraw();
+    });
+    // v1.20.0 (BETA): Lexware-Reiter
+    const lxRules = () => { d.lexware_rules = clone(d.lexware_rules || { direkt: [], portal: [] }); return d.lexware_rules; };
+    root.querySelectorAll("[data-lxr]").forEach((el) => el.addEventListener("change", () => {
+      const [g, i, k] = el.dataset.lxr.split("|"), rules = lxRules(), row = rules[g][Number(i)];
+      const v = el.type === "number" ? (el.value === "" ? null : Number(el.value)) : el.value;
+      if (v === null || v === "") delete row[k]; else row[k] = v;
+      if (k === "preis" && v === "rest") rules[g].forEach((r, j) => { if (j !== Number(i) && r.preis === "rest") r.preis = "artikel"; });
+      redraw();
+    }));
+    root.querySelectorAll("[data-lxadd]").forEach((b) => b.addEventListener("click", () => {
+      const rules = lxRules(); (rules[b.dataset.lxadd] ||= []).push({ menge: "pauschal", preis: "artikel" }); redraw();
+    }));
+    root.querySelectorAll("[data-lxdel]").forEach((b) => b.addEventListener("click", () => {
+      const [g, i] = b.dataset.lxdel.split("|"), rules = lxRules(); rules[g].splice(Number(i), 1); redraw();
+    }));
+    root.querySelectorAll("[data-lxmove]").forEach((b) => b.addEventListener("click", () => {
+      const [g, i, dir] = b.dataset.lxmove.split("|"), rules = lxRules(), a = Number(i), z = a + Number(dir);
+      if (z < 0 || z >= rules[g].length) return;
+      [rules[g][a], rules[g][z]] = [rules[g][z], rules[g][a]]; redraw();
+    }));
+    // Vorlage: Zeilen wie die Rechnung des Betreibers; Artikel per Namensähnlichkeit vorbelegt (bitte prüfen)
+    root.querySelectorAll("[data-lxtpl]").forEach((b) => b.addEventListener("click", async () => {
+      const g = b.dataset.lxtpl, L = this._data?.meta?.lexware || {}, rules = lxRules();
+      if ((rules[g] || []).length && !(await confirmDialog(t("Vorhandene Zeilen durch die Vorlage ersetzen?")))) return;
+      const norm = (x) => String(x || "").toLowerCase().replace(/\[.*?\]/g, "").replace(/[^a-zäöüß0-9 ]/g, " ");
+      rules[g] = (L.vorlage?.[g] || []).map((r) => {
+        const words = norm(r.hinweis).split(/\s+/).filter((w) => w.length > 3);
+        // Portal: Artikel mit Platzhalter ([n]/[Portal]) bevorzugen, Direkt: ohne Platzhalter
+        const pool = [...(L.artikel || [])].sort((a, b) => (g === "portal" ? -1 : 1) * (Number(a.name.includes("[")) - Number(b.name.includes("["))));
+        const hit = pool.find((a) => words.length && words.every((w) => norm(a.name).includes(w)));
+        return { ...r, artikel: hit?.id || null };
+      });
+      redraw();
+    }));
+    root.querySelectorAll("[data-lxtxt]").forEach((el) => el.addEventListener("input", () => {
+      d.lexware_payment_text = { ...(d.lexware_payment_text || {}), [el.dataset.lxtxt]: el.value }; this.refreshFoot();
+    }));
+    root.querySelectorAll("[data-lxmean]").forEach((el) => el.addEventListener("change", () => {
+      d.paid_meaning = { ...(d.paid_meaning || {}), [el.dataset.lxmean]: el.value }; redraw();
+    }));
+    root.querySelector("[data-lxkeydel]")?.addEventListener("click", () => {
+      if (d.lexware_api_key_loeschen) delete d.lexware_api_key_loeschen; else d.lexware_api_key_loeschen = true; redraw();
+    });
+    root.querySelector("[data-lxtest]")?.addEventListener("click", async (e) => {
+      e.target.disabled = true;
+      try {
+        const r = await this.store.ws("smoobu/lexware/test", { entry_id: this._data.entry_id }, { cache: false });
+        toast(r.ok ? `✓ ${t("Lexware verbunden")}${r.firma ? `: ${r.firma}` : ""} · ${r.artikel.length} ${t("Artikel")}` : `${t("Fehler")}: ${r.fehler}`);
+        this._reload();
+      } catch (err) { toast(`${t("Fehler")}: ${err?.message || err}`); }
+      e.target.disabled = false;
+    });
     root.querySelectorAll("[data-sw]").forEach((b) => b.addEventListener("click", () => { d[b.dataset.sw] = !d[b.dataset.sw]; redraw(); }));
     root.querySelectorAll("[data-pick]").forEach((b) => b.addEventListener("click", () => {
       const k = b.dataset.pick, v = b.dataset.v, list = d[k] || [];
@@ -6880,7 +7691,7 @@ class SmoobuSettingsCard extends SmoobuCard {
       d[inp.dataset.num] = inp.value === "" ? inp.value : Number(inp.value); this.refreshFoot();
     }));
     root.querySelectorAll("[data-txt]").forEach((inp) => inp.addEventListener("input", () => {
-      d[inp.dataset.txt] = inp.dataset.txt === "history_since" ? inp.value || null : inp.value; this.refreshFoot();
+      d[inp.dataset.txt] = ["history_since", "ust_since"].includes(inp.dataset.txt) ? inp.value || null : inp.value; this.refreshFoot();
     }));
     root.querySelectorAll("[data-sel]").forEach((s) => s.addEventListener("change", () => { d[s.dataset.sel] = s.value || null; redraw(); }));
     root.querySelectorAll("[data-clear]").forEach((b) => b.addEventListener("click", () => { d[b.dataset.clear] = null; redraw(); }));
@@ -6969,6 +7780,12 @@ class SmoobuSettingsCard extends SmoobuCard {
       if (inp.value === "") delete w[inp.dataset.wage]; else w[inp.dataset.wage] = Number(inp.value);
       d.cleaning_wages = w; this.refreshFoot();
     }));
+    // v1.19.1b4: Reinigungszeit je Person (leer = Standard)
+    root.querySelectorAll("[data-umin]").forEach((inp) => inp.addEventListener("input", () => {
+      const m = { ...(d.cleaning_minutes_by_user || {}) };
+      if (inp.value === "") delete m[inp.dataset.umin]; else m[inp.dataset.umin] = Number(inp.value);
+      d.cleaning_minutes_by_user = m; this.refreshFoot();
+    }));
     // v1.19.0: Nebenkostenabrechnung (Upload, Auswertung, Vorschlag übernehmen)
     root.querySelector("[data-bill-up]")?.addEventListener("click", () => this.billUpload(root.querySelector("[data-bill-file]")?.files?.[0]));
     root.querySelectorAll("[data-bill-show]").forEach((b) => b.addEventListener("click", () => { this._billSel = b.dataset.billShow; this.render(); }));
@@ -7024,6 +7841,38 @@ class SmoobuSettingsCard extends SmoobuCard {
       const ph = { ...(d.cleaning_phones || {}) };
       if (sel.value) ph[sel.dataset.cphone] = sel.value; else delete ph[sel.dataset.cphone];
       d.cleaning_phones = ph; this.refreshFoot();
+    }));
+    // v1.20.0b4: Zugangs-Anleitung – Sprache je Person, Text erzeugen, kopieren/teilen
+    root.querySelectorAll("[data-glang]").forEach((sel) => sel.addEventListener("change", () => {
+      const m = { ...(d.zugang_sprachen || {}) };
+      if (sel.value && sel.value !== "de") m[sel.dataset.glang] = sel.value; else delete m[sel.dataset.glang];
+      d.zugang_sprachen = m; this.refreshFoot();
+    }));
+    root.querySelectorAll("[data-guide]").forEach((b) => b.addEventListener("click", async () => {
+      const uid = b.dataset.guide;
+      b.disabled = true;
+      try {
+        this._guide = await this.store.ws("smoobu/guide", { entry_id: this._data.entry_id, user_id: uid,
+          sprache: (d.zugang_sprachen || {})[uid] || "de", kontakt_name: d.zugang_kontakt_name || "",
+          kontakt_telefon: d.zugang_kontakt_telefon || "" }, { cache: false });
+        redraw();
+      } catch (err) {
+        toast(`${t("Fehler")}: ${t(GUIDE_ERR[err?.code] || err?.message || String(err))}`);
+        b.disabled = false;
+      }
+    }));
+    root.querySelectorAll("[data-gact]").forEach((b) => b.addEventListener("click", async () => {
+      const text = this._guide?.text || "";
+      const a = b.dataset.gact;
+      if (a === "close") { this._guide = null; return redraw(); }
+      if (a === "copy") {
+        try { await navigator.clipboard.writeText(text); toast(t("Kopiert")); }
+        catch (e) { const ta = root.querySelector(".sprop textarea"); ta?.select(); toast(t("Text markiert – bitte kopieren")); }
+      } else if (a === "share") {
+        try { await navigator.share({ text }); } catch (e) { /* abgebrochen */ }
+      } else if (a === "wa") {
+        window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank", "noopener");
+      }
     }));
     // Benutzerrollen (nur Admins sehen die Auswahl); leer = Standardrolle
     root.querySelectorAll("[data-role]").forEach((sel) => sel.addEventListener("change", () => {
@@ -7167,7 +8016,7 @@ class SmoobuCleaningCard extends SmoobuCard {
     const filter = s.filter || (r.darf_zuweisen ? "alle" : "fuer_mich");
     const limit = iso(addDays(D(r.heute), this._config.days));
     // Vergangene nur, solange nicht erledigt (vergessen?) – außer im Filter „Erledigt“
-    const base = r.reinigungen.filter((x) => x.datum <= limit && (filter === "erledigt" ? x.status === "erledigt" : x.status !== "erledigt"));
+    const base = r.reinigungen.filter((x) => x.tag <= limit && (filter === "erledigt" ? x.status === "erledigt" : x.status !== "erledigt"));
     const pick = {
       fuer_mich: (x) => x.zugewiesen === me || (!x.zugewiesen && r.darf_uebernehmen),
       offen: (x) => !x.zugewiesen,
@@ -7176,7 +8025,7 @@ class SmoobuCleaningCard extends SmoobuCard {
     }[filter];
     const list = base.filter(pick);
     if (filter === "erledigt") list.reverse();
-    const open = r.reinigungen.filter((x) => x.status !== "erledigt" && x.datum <= limit);
+    const open = r.reinigungen.filter((x) => x.status !== "erledigt" && x.tag <= limit);
     const free = open.filter((x) => !x.zugewiesen).length;
     const mine = open.filter((x) => x.zugewiesen === me).length;
     const users = r.benutzer || [];
@@ -7186,7 +8035,9 @@ class SmoobuCleaningCard extends SmoobuCard {
     const guest = (name, n, dog, nights) => [name ? esc(name) : "", pers(n), nights ? plural(nights, t("Nacht"), t("Nächte")) : ""].filter(Boolean).join(", ") + (dog ? " 🐕" : "");
     const row = (x) => {
       const n = x.naechste;
-      const late = x.datum < r.heute;
+      // v1.20.0: geplanter Reinigungstag (`tag`); `datum` bleibt der Abreisetag
+      const late = x.tag < r.heute;
+      const later = x.tag !== x.datum;
       const cls = ["cl", x.status === "erledigt" ? "done" : "", x.zugewiesen === me ? "mine" : "", !x.zugewiesen ? "free" : "", late ? "late" : ""].join(" ");
       const next = x.wechsel ? `<div class="s wx">🔄 ${t("Gästewechsel")}: ${t("Anreise")} ${uhr(n.check_in)} · ${guest(n.vorname, n.personen, n.hund)}</div>`
         : n ? `<div class="s">${n.sperre ? `${t("Danach gesperrt ab")} ${fdowLong(n.datum)}` : `${t("Nächste Anreise")} ${fdowLong(n.datum)} ${uhr(n.check_in)} · ${guest(n.vorname, n.personen, n.hund)}`}</div>`
@@ -7200,24 +8051,28 @@ class SmoobuCleaningCard extends SmoobuCard {
       if (!done && r.darf_uebernehmen && !x.zugewiesen) acts.push(`<button class="btn flat" data-cl="uebernehmen" data-key="${esc(x.key)}" data-entry="${esc(x.entry_id)}">${t("Übernehmen")}</button>`);
       if (!done && x.zugewiesen === me) acts.push(`<button class="lnk" data-cl="abgeben" data-key="${esc(x.key)}" data-entry="${esc(x.entry_id)}">${t("Abgeben")}</button>`);
       const mayDone = r.darf_zuweisen || !x.zugewiesen || x.zugewiesen === me;
+      // v1.20.0: Reinigungstag planen (nur „Reinigung zuweisen“) – Grenzen kommen aus dem Backend
+      if (!done && r.darf_zuweisen) acts.push(`<label class="dur" title="${t("Reinigungstag (bis zur nächsten Anreise; später = Nächte dazwischen in Smoobu sperren)")}">📅<input type="date"
+        data-plan="${esc(x.key)}" data-entry="${esc(x.entry_id)}" data-abreise="${esc(x.datum)}" min="${esc(x.planbar_von)}" max="${esc(x.planbar_bis)}" value="${esc(x.tag)}" style="width:140px">${beta("reinigung_planen")}</label>`);
       // v1.19.0: tatsächliche Reinigungszeit je Reinigung buchen (leer = Standard)
       if (mayDone) acts.push(`<label class="dur" title="${t("Reinigungszeit (leer = Standard)")}"><input type="number" data-cmin="${esc(x.key)}" data-entry="${esc(x.entry_id)}"
-        min="1" max="600" step="5" value="${x.minuten ?? ""}" placeholder="${r.standard_minuten || 60}"><span class="unit">min</span></label>`);
+        min="1" max="600" step="5" value="${x.minuten ?? ""}" placeholder="${x.standard_minuten_person || r.standard_minuten || 60}"><span class="unit">min</span></label>`);
       if (mayDone) acts.push(done
         ? `<button class="lnk" data-cl="offen" data-key="${esc(x.key)}" data-entry="${esc(x.entry_id)}">↺ ${t("Wieder offen")}</button>`
         : `<button class="btn" data-cl="erledigt" data-key="${esc(x.key)}" data-entry="${esc(x.entry_id)}">✓ ${t("Erledigt")}</button>`);
       return `<div class="${cls}"><span class="bar"></span><div>
-          <div class="t">${t("ab")} ${uhr(x.check_out)}${x.kuerzel && this.multi ? codeTag(x.kuerzel) : ""}
+          <div class="t">${later ? `📅 ${t("Abreise am")} ${fdowLong(x.datum)}` : `${t("ab")} ${uhr(x.check_out)}`}${x.kuerzel && this.multi ? codeTag(x.kuerzel) : ""}
             <span class="sub">${t("Abreise")}: ${guest(x.vorname, x.personen, x.hund, x.naechte)}</span></div>
           ${next}
-          ${done ? `<div class="s">✓ ${t("erledigt von")} ${esc(x.erledigt_von || "?")}${x.erledigt_um ? `, ${fdate(x.erledigt_um)} ${String(x.erledigt_um).slice(11, 16)}` : ""} · ${num(x.minuten || r.standard_minuten || 60)} min${x.minuten ? "" : ` (${t("Standard")})`}</div>` : ""}
+          ${x.gesperrt_bis ? `<div class="s">🔒 ${t("In Smoobu gesperrt bis einschließlich")} ${fdowLong(iso(addDays(D(x.gesperrt_bis), -1)))}</div>` : ""}
+          ${done ? `<div class="s">✓ ${t("erledigt von")} ${esc(x.erledigt_von || "?")}${x.erledigt_um ? `, ${fdate(x.erledigt_um)} ${String(x.erledigt_um).slice(11, 16)}` : ""} · ${num(x.minuten || x.standard_minuten_person || r.standard_minuten || 60)} min${x.minuten ? "" : ` (${t("Standard")})`}</div>` : ""}
           ${late && !done ? `<div class="s" style="color:var(--sm-bad)">${t("Noch nicht abgehakt")}</div>` : ""}
         </div><div class="a">${acts.join("")}</div></div>`;
     };
     let html = "", day = null;
     for (const x of list) {
-      if (x.datum !== day) {
-        day = x.datum;
+      if (x.tag !== day) {
+        day = x.tag;
         const rel = nightsBetween(r.heute, day);
         html += `<div class="day ${rel === 0 ? "today" : ""}">${fdowLong(day)}${rel >= 0 && rel <= 1 ? ` · ${daysWord(rel)}` : ""}</div>`;
       }
@@ -7227,7 +8082,9 @@ class SmoobuCleaningCard extends SmoobuCard {
       ? `<div class="sub" style="margin-top:10px">⚠ = ${t("kein Handy für Pushes hinterlegt (Einstellungen → Reinigung & Zugang)")}</div>` : "";
     return `<div class="head"><h2>🧹 ${esc(t(this._config.title || "Reinigung"))}${neuBadge("neu-reinigung")}</h2>
         ${mine ? `<span class="badge good">${t("Für dich")}: ${num(mine)}</span>` : ""}
-        ${free ? `<span class="badge warn">${t("Nicht zugewiesen")}: ${num(free)}</span>` : ""}</div>
+        ${free ? `<span class="badge warn">${t("Nicht zugewiesen")}: ${num(free)}</span>` : ""}
+        ${/* v1.20.0b4: Fokus-Benutzer (Reinigung) kommen sonst nicht ins Profil – Passwort selbst ändern (HA erzwingt das nicht) */ ""}
+        ${window.__smoobuFocus?.aktiv ? `<span class="grow"></span><button class="btn" data-pw title="${esc(t("Passwort ändern"))}">🔑 ${t("Passwort ändern")}</button>` : ""}</div>
       <div class="seg" role="group">${CLEAN_FILTERS.filter(([k]) => k !== "fuer_mich" || r.darf_uebernehmen)
         .map(([k, l]) => `<button data-cf="${k}" aria-pressed="${filter === k}">${t(l)}</button>`).join("")}</div>
       ${html || `<div class="done" style="margin-top:14px">✓ ${t(filter === "erledigt" ? "Noch keine erledigten Reinigungen." : "Keine Reinigungen.")}</div>`}
@@ -7236,16 +8093,26 @@ class SmoobuCleaningCard extends SmoobuCard {
   }
   bind(root) {
     root.querySelectorAll("[data-cf]").forEach((b) => b.addEventListener("click", () => this.setState({ filter: b.dataset.cf })));
+    root.querySelector("[data-pw]")?.addEventListener("click", () => {
+      history.pushState(null, "", "/profile/security");
+      window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } }));
+    });
     const send = async (el, aktion, extra = {}) => {
       el.disabled = true;
       try {
         await this.store.ws("smoobu/cleaning/set", { entry_id: el.dataset.entry, key: el.dataset.key || el.dataset.assign, aktion, ...extra }, { cache: false });
-        toast(aktion === "erledigt" ? `✓ ${t("Erledigt")}` : aktion === "zuweisen" ? t("Zugewiesen") : aktion === "dauer" ? t("Reinigungszeit gespeichert") : t("Gespeichert"));
+        toast(aktion === "erledigt" ? `✓ ${t("Erledigt")}` : aktion === "zuweisen" ? t("Zugewiesen") : aktion === "dauer" ? t("Reinigungszeit gespeichert")
+          : aktion === "planen" ? t("Reinigungstag gespeichert") : t("Gespeichert"));
         this._reload();
       } catch (e) { el.disabled = false; toast(`${t("Fehler")}: ${t(e?.message || String(e))}`); }
     };
     root.querySelectorAll("[data-cl]").forEach((b) => b.addEventListener("click", () => send(b, b.dataset.cl)));
     root.querySelectorAll("[data-assign]").forEach((sel) => sel.addEventListener("change", () => send(sel, "zuweisen", { benutzer_id: sel.value || null })));
+    // v1.20.0: Reinigungstag – leer = zurück auf den Abreisetag
+    root.querySelectorAll("[data-plan]").forEach((inp) => inp.addEventListener("change", () => {
+      inp.dataset.key = inp.dataset.plan;
+      send(inp, "planen", { datum: inp.value || null });
+    }));
     root.querySelectorAll("[data-cmin]").forEach((inp) => inp.addEventListener("change", () => {
       inp.dataset.key = inp.dataset.cmin;
       send(inp, "dauer", { minuten: inp.value === "" ? null : Number(inp.value) });

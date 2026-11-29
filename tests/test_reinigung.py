@@ -187,3 +187,239 @@ async def test_rolle_reinigung_und_board(hass, setup, hass_ws_client, hass_read_
     assert st["kosten"] == 0.0
     from custom_components.smoobu import settings as _settings
     assert _settings.current(entry)["cleaning_wages"] == {hass_read_only_user.id: 0.0}  # 0 €/h auch in den Einstellungen
+
+
+async def test_reinigung_nachtragen(hass, setup, hass_ws_client, hass_read_only_user, hass_read_only_access_token, freezer):  # noqa: F811
+    """v1.19.1: vergangene Reinigung nachtragen – auch außerhalb des Board-Fensters, ohne Push, nur Zuweisende."""
+    pushes = async_mock_service(hass, "notify", "mobile_app_putz")
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    hass.config_entries.async_update_entry(entry, options={**entry.options, "user_roles": {hass_read_only_user.id: "reinigung"},
+                                                          "cleaning_phones": {hass_read_only_user.id: "notify.mobile_app_putz"}})
+    await hass.async_block_till_done()
+    eid, key = entry.entry_id, "1:2026-11-16"
+    admin = await hass_ws_client(hass)  # vor dem Zeitsprung anmelden (Token läuft sonst ab)
+    cleaner = await hass_ws_client(hass, hass_read_only_access_token)
+    freezer.move_to("2026-12-15T11:00:00+00:00")  # Abreise 16.11. liegt jetzt außerhalb der 7 Tage
+
+    # Board ohne die alte Reinigung, Buchungsdetails (reservation_id) mit ihr
+    assert key not in [x["key"] for x in (await _call(admin, 1, type="smoobu/cleaning/get"))["result"]["reinigungen"]]
+    one = (await _call(admin, 2, type="smoobu/cleaning/get", reservation_id=1))["result"]["reinigungen"]
+    assert [x["key"] for x in one] == [key] and one[0]["status"] == "offen"
+    # Normale Aktionen gehen außerhalb des Fensters nicht; Reinigung darf nicht nachtragen
+    assert (await _call(admin, 3, type="smoobu/cleaning/set", entry_id=eid, key=key, aktion="erledigt"))["error"]["code"] == "not_found"
+    res = await _call(cleaner, 4, type="smoobu/cleaning/set", entry_id=eid, key=key, aktion="nachtragen", benutzer_id=hass_read_only_user.id)
+    assert res["error"]["code"] == "not_found"
+    # Ungültige Person
+    res = await _call(admin, 5, type="smoobu/cleaning/set", entry_id=eid, key=key, aktion="nachtragen", benutzer_id="gibtsnicht")
+    assert res["error"]["code"] == "invalid_user"
+    # Nachtragen: gereinigt von der Reinigungskraft, erledigt, ohne Abhak-Zeitpunkt, ohne Push
+    res = await _call(admin, 6, type="smoobu/cleaning/set", entry_id=eid, key=key, aktion="nachtragen",
+                      benutzer_id=hass_read_only_user.id, minuten=120)
+    z = res["result"]["zustand"]
+    assert z["status"] == "erledigt" and z["gereinigt_von"] == hass_read_only_user.id and z["erledigt_um"] is None
+    assert z["nachgetragen"] and z["minuten"] == 120 and z["snapshot"]["datum"] == "2026-11-16"
+    await hass.async_block_till_done()
+    assert pushes == []
+    one = (await _call(admin, 7, type="smoobu/cleaning/get", reservation_id=1))["result"]["reinigungen"][0]
+    assert one["status"] == "erledigt" and one["nachgetragen"] and one["gereinigt_name"]
+    # Statistik zählt sie (Verzug unbekannt), Liste markiert „nachgetragen“
+    st = (await _call(admin, 8, type="smoobu/cleaning/stats", start="2026-11-01", end="2026-12-01"))["result"]
+    assert st["anzahl"] == 1 and st["liste"][0]["nachgetragen"] and st["liste"][0]["verzug_min"] is None
+    assert st["personen"][0]["minuten"] == 120
+    # Korrigieren: wieder offen geht auch außerhalb des Fensters
+    res = await _call(admin, 9, type="smoobu/cleaning/set", entry_id=eid, key=key, aktion="offen")
+    assert res["success"] and "nachgetragen" not in res["result"]["zustand"]
+    # Zukünftige Abreise lässt sich nicht nachtragen
+    future = (await _call(admin, 10, type="smoobu/cleaning/get"))["result"]["reinigungen"]
+    if future:
+        f = next((x for x in future if x["datum"] > "2026-12-15"), None)
+        if f:
+            res = await _call(admin, 11, type="smoobu/cleaning/set", entry_id=eid, key=f["key"], aktion="nachtragen",
+                              benutzer_id=hass_read_only_user.id)
+            assert res["error"]["code"] == "not_past"
+
+
+async def test_reinigung_sammeln_unbekannt(hass, setup, hass_ws_client, hass_read_only_user, freezer):  # noqa: F811
+    """v1.19.1b2: Sammel-Nachtragen als „Unbekannt“ (0 €/h), Ersetzen einer Person, erledigte bleiben dauerhaft."""
+    from custom_components.smoobu.reinigung import UNKNOWN, wage_of
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    hass.config_entries.async_update_entry(entry, options={**entry.options, "user_roles": {hass_read_only_user.id: "reinigung"}})
+    await hass.async_block_till_done()
+    eid = entry.entry_id
+    admin = await hass_ws_client(hass)
+    freezer.move_to("2030-12-15T11:00:00+00:00")  # > 3 Jahre nach den Testabreisen
+    # Erste Abreise einzeln der Reinigungskraft, dann Sammelaktion für den Rest als „Unbekannt“
+    r = await _call(admin, 1, type="smoobu/cleaning/set", entry_id=eid, key="1:2026-11-16", aktion="nachtragen",
+                    benutzer_id=hass_read_only_user.id)
+    assert r["success"]
+    r = (await _call(admin, 2, type="smoobu/cleaning/bulk", entry_id=eid, benutzer_id=UNKNOWN, bis="2030-12-31"))["result"]
+    assert r["nachgetragen"] >= 1 and r["ersetzt"] == 0
+    one = (await _call(admin, 3, type="smoobu/cleaning/get", reservation_id=2))["result"]["reinigungen"][0]
+    assert one["status"] == "erledigt" and one["gereinigt_name"] == "Unbekannt" and one["zugewiesen"] is None
+    # Ersetzen: die Reinigungskraft-Einträge ebenfalls auf „Unbekannt“
+    r = (await _call(admin, 4, type="smoobu/cleaning/bulk", entry_id=eid, benutzer_id=UNKNOWN, bis="2030-12-31",
+                     ersetzen=hass_read_only_user.id))["result"]
+    assert r == {"nachgetragen": 0, "ersetzt": 1}
+    # Statistik: nur „Unbekannt“, Kosten 0 €
+    st = (await _call(admin, 5, type="smoobu/cleaning/stats", start="2026-01-01", end="2027-01-01"))["result"]
+    assert [p["person"] for p in st["personen"]] == ["Unbekannt"] and st["kosten"] == 0.0
+    # Erledigte laufen nicht mehr ab (Store neu laden)
+    board = entry.runtime_data.cleaning
+    board.state = None
+    assert any(v.get("status") == "erledigt" for v in (await board._load()).values())
+    # Lohn: „Unbekannt“ 0 €/h, sofern nicht eigens eingetragen
+    assert wage_of({}, UNKNOWN, 17.0) == 0.0 and wage_of({UNKNOWN: 12.0}, UNKNOWN, 17.0) == 12.0 and wage_of({}, "x", 17.0) == 17.0
+    # Ungültige Person, Reinigungsrecht reicht nicht
+    assert (await _call(admin, 6, type="smoobu/cleaning/bulk", entry_id=eid, benutzer_id="nix", bis="2030-12-31"))["error"]["code"] == "invalid_user"
+
+
+async def test_reinigung_anonymisieren(hass, setup, hass_ws_client, hass_read_only_user, freezer):  # noqa: F811
+    """v1.19.1b3: nach cleaning_keep_years wird die Person zu „Unbekannt“; Statistik bleibt."""
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    hass.config_entries.async_update_entry(entry, options={**entry.options, "user_roles": {hass_read_only_user.id: "reinigung"}})
+    await hass.async_block_till_done()
+    eid = entry.entry_id
+    admin = await hass_ws_client(hass)
+    freezer.move_to("2026-12-15T11:00:00+00:00")
+    assert (await _call(admin, 1, type="smoobu/cleaning/set", entry_id=eid, key="1:2026-11-16", aktion="nachtragen",
+                        benutzer_id=hass_read_only_user.id))["success"]
+    # Einstellung: Standard 10, Grenzen 1–30
+    meta = (await _call(admin, 2, type="smoobu/settings/get"))["result"]
+    assert meta["werte"]["cleaning_keep_years"] == 10
+    from custom_components.smoobu import settings as _settings
+    _v, err = _settings.validate(hass, entry, {"cleaning_keep_years": 0}, None)
+    assert err.get("cleaning_keep_years")
+    board = entry.runtime_data.cleaning
+    # 9 Jahre später: noch mit Person; 10 Jahre + 1 Tag: anonymisiert
+    freezer.move_to("2035-12-15T11:00:00+00:00")
+    board.state = None
+    assert (await board._load())["1:2026-11-16"]["gereinigt_von"] == hass_read_only_user.id
+    freezer.move_to("2036-11-17T11:00:00+00:00")
+    await board._remind(None)
+    v = board.state["1:2026-11-16"]
+    assert v["gereinigt_von"] == "unbekannt" and v["gereinigt_name"] == "Unbekannt" and v["erledigt_von"] is None
+    assert v["anonymisiert"] and v["status"] == "erledigt" and v["snapshot"]["datum"] == "2026-11-16"
+    assert board._anonymize(board.state) == 0  # nur einmal
+
+
+async def test_reinigungszeit_je_person(hass, setup, hass_ws_client, hass_read_only_user, freezer):  # noqa: F811
+    """v1.19.1b4: Standard-Reinigungszeit je Person – gebucht > Person > allgemein (Kosten, Statistik, Board)."""
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    uid = hass_read_only_user.id
+    hass.config_entries.async_update_entry(entry, options={**entry.options, "user_roles": {uid: "reinigung"},
+                                                          "cleaning_wages": {uid: 20.0}, "cost_cleaning_minutes": 45,
+                                                          "cleaning_minutes_by_user": {uid: 90}})
+    await hass.async_block_till_done()
+    eid = entry.entry_id
+    admin = await hass_ws_client(hass)
+    keys = [x["key"] for x in (await _call(admin, 1, type="smoobu/cleaning/get"))["result"]["reinigungen"]]
+    assert (await _call(admin, 2, type="smoobu/cleaning/set", entry_id=eid, key=keys[0], aktion="zuweisen", benutzer_id=uid))["success"]
+    item = (await _call(admin, 3, type="smoobu/cleaning/get"))["result"]["reinigungen"][0]
+    assert item["standard_minuten_person"] == 90
+    c = entry.runtime_data
+    await c.async_refresh()
+    assert {r["id"]: r for r in c.records_all()}[1]["reinigung_kosten"] == 30.0  # 90 min × 20 €/h
+    assert (await _call(admin, 4, type="smoobu/cleaning/set", entry_id=eid, key=keys[0], aktion="erledigt"))["success"]
+    st = (await _call(admin, 5, type="smoobu/cleaning/stats", start="2026-11-01", end="2026-12-01"))["result"]
+    assert st["liste"][0]["minuten"] == 90 and st["kosten"] == 30.0
+    # gebuchte Dauer hat Vorrang
+    assert (await _call(admin, 6, type="smoobu/cleaning/set", entry_id=eid, key=keys[0], aktion="dauer", minuten=60))["success"]
+    st = (await _call(admin, 7, type="smoobu/cleaning/stats", start="2026-11-01", end="2026-12-01"))["result"]
+    assert st["liste"][0]["minuten"] == 60 and st["kosten"] == 20.0
+    # Einstellungen: Grenzen
+    from custom_components.smoobu import settings as _settings
+    _v, err = _settings.validate(hass, entry, {"cleaning_minutes_by_user": {uid: 0}}, None)
+    assert err.get("cleaning_minutes_by_user")
+    vals, err = _settings.validate(hass, entry, {"cleaning_minutes_by_user": {uid: 75, "x": ""}}, None)
+    assert not err and vals["cleaning_minutes_by_user"] == {uid: 75}
+
+
+async def test_reinigung_planen_sperren(hass, setup, hass_ws_client, hass_read_only_user, hass_read_only_access_token,  # noqa: F811
+                                        aioclient_mock, freezer):
+    """v1.20.0: Reinigungstag planen → Nächte bis zum Vortag sperren; Grenze nächste Belegung; nur „zuweisen“;
+    verschieben = löschen + neu; früher erledigt → Rest ab Folgetag frei; Aufräumen bei Storno/von Hand gelöscht."""
+    from .test_smoobu import BASE
+
+    aioclient_mock.post(f"{BASE}/api/reservations", json={"id": 50})
+    aioclient_mock.delete(f"{BASE}/api/reservations/50", status=204, text="")
+    aioclient_mock.delete(f"{BASE}/api/reservations/3", status=204, text="")
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    hass.config_entries.async_update_entry(entry, options={**entry.options, "user_roles": {hass_read_only_user.id: "reinigung"}})
+    await hass.async_block_till_done()
+    eid, key = entry.entry_id, "2:2026-11-21"  # Abreise 21.11., danach Sperre ab 25.11.
+    admin = await hass_ws_client(hass)
+    cleaner = await hass_ws_client(hass, hass_read_only_access_token)
+
+    import json
+
+    def body_of(call):
+        raw = call[2]
+        return json.loads(raw) if isinstance(raw, (bytes, str)) else raw
+
+    def calls(method):
+        return [c for c in aioclient_mock.mock_calls if c[0] == method and "/api/reservations" in str(c[1])
+                and not str(c[1]).endswith("/messages")]
+
+    item = next(x for x in (await _call(admin, 1, type="smoobu/cleaning/get"))["result"]["reinigungen"] if x["key"] == key)
+    assert item["tag"] == "2026-11-21" and item["planbar_von"] == "2026-11-21" and item["planbar_bis"] == "2026-11-25"
+    # Nur „Reinigung zuweisen“; Grenze = nächste Belegung (auch eine Sperre)
+    assert (await _call(cleaner, 2, type="smoobu/cleaning/set", entry_id=eid, key=key, aktion="planen", datum="2026-11-24"))["error"]["code"] == "unauthorized"
+    assert (await _call(admin, 3, type="smoobu/cleaning/set", entry_id=eid, key=key, aktion="planen", datum="2026-11-26"))["error"]["code"] == "out_of_range"
+    assert (await _call(admin, 4, type="smoobu/cleaning/set", entry_id=eid, key=key, aktion="planen", datum="2026-11-20"))["error"]["code"] == "out_of_range"
+    assert calls("POST") == []
+    # Planen 25.11. (= Anreise der Folgebelegung erlaubt) → Sperre 21.–25.11. (Nächte bis Vortag)
+    z = (await _call(admin, 5, type="smoobu/cleaning/set", entry_id=eid, key=key, aktion="planen", datum="2026-11-25"))["result"]["zustand"]
+    assert z["geplant"] == "2026-11-25" and z["sperre_id"] == 50 and (z["sperre_von"], z["sperre_bis"]) == ("2026-11-21", "2026-11-25")
+    body = body_of(calls("POST")[-1])
+    assert (body["arrivalDate"], body["departureDate"], body["channelId"], body["apartmentId"]) == ("2026-11-21", "2026-11-25", 3, 123)
+    assert body["notice"].startswith("Reinigung geplant (HA)")
+    item = next(x for x in (await _call(admin, 6, type="smoobu/cleaning/get"))["result"]["reinigungen"] if x["key"] == key)
+    assert item["tag"] == "2026-11-25" and item["gesperrt_bis"] == "2026-11-25" and item["planbar_bis"] == "2026-11-25"
+    # Verschieben → alte löschen, neue anlegen
+    z = (await _call(admin, 7, type="smoobu/cleaning/set", entry_id=eid, key=key, aktion="planen", datum="2026-11-23"))["result"]["zustand"]
+    assert len(calls("DELETE")) == 1 and body_of(calls("POST")[-1])["departureDate"] == "2026-11-23" and z["sperre_bis"] == "2026-11-23"
+    # Zurück auf Abreise → Sperre frei
+    z = (await _call(admin, 8, type="smoobu/cleaning/set", entry_id=eid, key=key, aktion="planen", datum=None))["result"]["zustand"]
+    assert "geplant" not in z and "sperre_id" not in z and len(calls("DELETE")) == 2
+    # Früher erledigt: Sperre 21.–25.11., am 22.11. abgehakt → Rest ab 23.11. frei (neu 21.–23.11.)
+    await _call(admin, 9, type="smoobu/cleaning/set", entry_id=eid, key=key, aktion="planen", datum="2026-11-25")
+    # Smoobu liefert die Sperre jetzt mit aus (sonst gälte sie nach der Karenzzeit als von Hand gelöscht)
+    from .test_smoobu import BOOKINGS, mock_api
+
+    aioclient_mock.clear_requests()
+    blk = {**BOOKINGS[2], "id": 50, "arrival": "2026-11-21", "departure": "2026-11-25"}
+    aioclient_mock.get(f"{BASE}/api/reservations", json={"page_count": 1, "page": 1, "bookings": [*BOOKINGS, blk]})
+    mock_api(aioclient_mock)
+    aioclient_mock.post(f"{BASE}/api/reservations", json={"id": 50})
+    aioclient_mock.delete(f"{BASE}/api/reservations/50", status=204, text="")
+    aioclient_mock.delete(f"{BASE}/api/reservations/3", status=204, text="")
+    await entry.runtime_data.async_refresh()
+    item = next(x for x in (await _call(admin, 91, type="smoobu/cleaning/get"))["result"]["reinigungen"] if x["key"] == key)
+    assert item["naechste"]["datum"] == "2026-11-25"  # eigene Sperre zählt nicht als nächste Belegung
+    freezer.move_to("2026-11-22T10:00:00+00:00")
+    z = (await _call(admin, 92, type="smoobu/cleaning/set", entry_id=eid, key=key, aktion="erledigt"))["result"]["zustand"]
+    assert z["status"] == "erledigt" and z["sperre_bis"] == "2026-11-23" and body_of(calls("POST")[-1])["departureDate"] == "2026-11-23"
+    assert z["snapshot"]["geplant"] == "2026-11-25"
+    assert (await _call(admin, 93, type="smoobu/cleaning/set", entry_id=eid, key=key, aktion="planen", datum="2026-11-24"))["error"]["code"] == "already_done"
+
+    # Aufräumen: Reinigung gibt es nicht mehr → eigene Sperre löschen; Sperre fehlt in Smoobu → Planung zurück
+    board = entry.runtime_data.cleaning
+    board.state["99:2026-11-30"] = {"geplant": "2026-12-02", "sperre_id": 3, "sperre_von": "2026-11-30", "sperre_bis": "2026-12-02",
+                                    "sperre_seit": "2026-11-01T00:00:00+00:00"}
+    board.state[key].update({"status": "offen", "sperre_id": 77, "sperre_seit": "2026-11-01T00:00:00+00:00", "sperre_bis": "2026-11-25"})
+    assert await board.async_reconcile() == 2
+    assert str(calls("DELETE")[-1][1]).endswith("/api/reservations/3")
+    assert "sperre_id" not in board.state["99:2026-11-30"] and "geplant" not in board.state[key]
+    assert await board.async_reconcile() == 0
+
+
+def test_plan_und_sperrbereich():
+    from custom_components.smoobu.reinigung import block_range, plan_range
+
+    item = {"datum": "2026-11-21", "naechste": None}
+    assert plan_range(item, date(2026, 11, 15)) == ("2026-11-21", "2027-01-20")  # ohne Folgebelegung 60 Tage
+    assert plan_range(item, date(2026, 11, 23)) == ("2026-11-23", "2027-01-20")  # Abreise vorbei → ab heute
+    assert block_range(item, None, date(2026, 11, 15)) is None
+    assert block_range(item, "2026-11-23", date(2026, 11, 15)) == ("2026-11-21", "2026-11-23")
+    assert block_range(item, "2026-11-23", date(2026, 11, 22)) == ("2026-11-22", "2026-11-23")  # nicht rückwirkend
+    assert block_range(item, "2026-11-23", date(2026, 11, 23)) is None

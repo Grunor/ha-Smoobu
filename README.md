@@ -37,6 +37,7 @@ Sie verbindet Home Assistant direkt mit der Smoobu-API und stellt Buchungen, Gä
 - [Dashboard-Karten](#dashboard-karten-ab-180)
 - [Dashboard-Vorlage](#dashboard-vorlage)
 - [KI-Assistent und KI-Sperre](#ki-assistent-ab-1100)
+- [Lexware Office (Beta)](#lexware-office-beta-ab-1200)
 - [Events](#events)
 - [Beispiele](#beispiele)
 - [Webhook](#webhook)
@@ -73,7 +74,9 @@ Diese Integration übernimmt die Signatur und stellt alle Daten nativ in Home As
 - 📈 **Statistik-Werkbank:** Bewertung & Empfehlung (Preise per Button übernehmen und rückgängig machen), **Deckungsbeitrag** mit Brücke, Buchungstempo mit Prognose, Saison-Matrix mit Abweichung zum Ø, Wochentage, Kanäle, Buchungsfenster und -zeitpunkt, verlorene Nächte, Stornos, Gäste, Ehrentafel, Service, **Reinigung** (wer hat wann welche Wohnung gereinigt); **eigene Module** mit Vorlagen, Vorschau und Bearbeiten; Anordnung im HA-Benutzerprofil
 - 🌦️ **Saisons** frei einstellbar (Name + Startmonat) mit **automatischer Erkennung** aus den bisherigen Jahren
 - 💬 **Posteingang:** offene Gastnachrichten, „Keine Antwort nötig“, KI-Vorschlag
-- 🔑 **Türcodes:** Zufallscode je Buchung (Stellen einstellbar, keine trivialen Codes) oder statischer Code je Wohnung, z. B. für einen Schlüsseltresor, Gültigkeit Check-in − 2 h bis Check-out + 1 h (einstellbar), in der Smoobu-Notiz, in den Buchungsdetails, als Entität und optional direkt im Schloss (Matter, Z-Wave JS, ZHA, Zigbee2MQTT oder eigenes Skript); in Antworten als Platzhalter `{{ turcode }}`, der erst beim Senden lokal ersetzt wird
+- 🧾 **Umsatzsteuer (optional):** Beträge ohne USt in Finanzen, Statistik und Umsatz-Sensoren – mit „USt-pflichtig seit“, Sätzen mit Gültigkeit, Steuerart je Smoobu-Preisbestandteil und Kosten ohne Vorsteuer; Umschalter Brutto / ohne USt
+- 🧾 **Lexware Office (BETA, optional, ab Lexware-Tarif XL):** Rechnungsentwurf per Button aus den Buchungsdetails nach deinen Lexware-Artikeln (je Nacht, Zusatzperson, Kind, Hund, Endreinigung bis/ab n Nächte, Rest aus dem Buchungspreis), Firmen netto mit Gast als Ansprechpartner, Zahlungsstand (Anzahlung/komplett) und Hinweise in „Wartet auf dich“
+- 🔑 **Türcodes:** Zufallscode je Buchung (Stellen einstellbar, keine trivialen Codes) oder statischer Code je Wohnung, z. B. für einen Schlüsseltresor (ab 1.20.0 mit „gültig ab/bis“ und nächstem Code, der am Starttag nachrückt; maßgeblich ist der Anreisetag, Erinnerung vor Ablauf), Gültigkeit Check-in − 2 h bis Check-out + 1 h (einstellbar), in der Smoobu-Notiz, in den Buchungsdetails, als Entität und optional direkt im Schloss (Matter, Z-Wave JS, ZHA, Zigbee2MQTT oder eigenes Skript); in Antworten als Platzhalter `{{ turcode }}`, der erst beim Senden lokal ersetzt wird
 - 🧹 **Reinigungsboard:** Reinigung je Abreise mit Check-out, nächster Anreise und Gästewechsel; **zuweisen**, selbst übernehmen und abhaken, Push an die zugewiesene Person (bei Zuweisung und am Vorabend)
 - ⚙️ **Einstellungen im Dashboard** mit **Rollenkonfigurator** (Rechte je Rolle per Häkchen, eigene Rollen, Rolle **Reinigung** – sieht vom Gast nur den Vornamen); neue Optionen erscheinen unter „Wartet auf dich“ → Einrichtung, Neuerungen unter **„✨ Neu“** in der Kopfzeile
 - 🎨 Hell/Dunkel/System, mehrere Wohnungen mit Gesamtansicht, Handy-Ansicht
@@ -103,7 +106,10 @@ Alle Bilder zeigen eine **erfundene Demo-Ferienwohnung**. Die Bilder stammen aus
 **Statistik-Werkbank:** Aussage-Satz, Kennzahlen mit Vergleich und Endstand, Bewertung & Empfehlung, Buchungstempo, Saison-Matrix und weitere Module (Werkbank am PC, Einfach am Handy)
 ![Statistik](https://raw.githubusercontent.com/Grunor/ha-Smoobu/main/docs/screenshots/seite_statistik_hell.png)
 
-**Reinigungsboard (ab 1.19.0):** Reinigung je Abreise mit Check-out, nächster Anreise (Uhrzeit, Personen, Hund) und Gästewechsel; zuweisen per Auswahl, selbst übernehmen, abhaken; am Handy gut bedienbar
+**Reinigungsboard (ab 1.19.0):** Reinigung je Abreise mit Check-out, nächster Anreise (Uhrzeit, Personen, Hund) und Gästewechsel; zuweisen per Auswahl, selbst übernehmen, abhaken; am Handy gut bedienbar. **Ab 1.20.0 Reinigung später planen:** 📅 Reinigungstag wählbar vom Abreisetag bis zur nächsten Belegung; liegt er später, sperrt die Integration die Nächte dazwischen automatisch in Smoobu (Anreise am Reinigungstag bleibt möglich), verschieben/zurücksetzen/früher erledigt passt die Sperre an
+
+![Reinigung später planen](https://raw.githubusercontent.com/Grunor/ha-Smoobu/main/docs/screenshots/reinigung_planen.png)
+
 ![Reinigung](https://raw.githubusercontent.com/Grunor/ha-Smoobu/main/docs/screenshots/reinigung.png)
 ![Reinigung am Handy](https://raw.githubusercontent.com/Grunor/ha-Smoobu/main/docs/screenshots/reinigung_handy.png)
 
@@ -113,7 +119,7 @@ Alle Bilder zeigen eine **erfundene Demo-Ferienwohnung**. Die Bilder stammen aus
 **Türcodes (ab 1.19.0):** Stellen, Gültigkeit, Smoobu-Notiz und Schloss je Wohnung
 ![Türcodes](https://raw.githubusercontent.com/Grunor/ha-Smoobu/main/docs/screenshots/einstellungen_tuercode.png)
 
-**Stromkosten (ab 1.19.0):** konstant wie bisher oder gemessen aus dem Stromzähler der Wohnung – Vorheizstart bis Check-out, Leerstand separat oder anteilig, Netzanteil stündlich aus dem Energie-Dashboard
+**Stromkosten (ab 1.19.0):** konstant wie bisher oder gemessen aus dem Stromzähler der Wohnung – Vorheizstart bis Check-out, Leerstand separat oder anteilig, Netzanteil stündlich aus dem Energie-Dashboard. **Netzanteil (ab 1.19.1b5)** wahlweise aus einem Netzbezug-Sensor der Wohnung (z. B. ein Sensor, der den Wohnungsverbrauch zeitgleich nach Autarkie auf Netz/PV aufteilt; Lücken wie importierte Monatswerte werden gemittelt), stündlich aus dem Energie-Dashboard (ganzes Haus), aus 12 festen Monatswerten oder als ein Jahreswert
 ![Stromkosten](https://raw.githubusercontent.com/Grunor/ha-Smoobu/main/docs/screenshots/einstellungen_strom.png)
 
 **Nebenkostenabrechnung (ab 1.19.0):** PDF hochladen, die KI liest die Werte, Vorschlag mit Herleitung, Fundstelle und Prüfung – übernommen erst nach Bestätigung
@@ -150,7 +156,7 @@ Alle Bilder zeigen eine **erfundene Demo-Ferienwohnung**. Die Bilder stammen aus
 ![Posteingang](https://raw.githubusercontent.com/Grunor/ha-Smoobu/main/docs/screenshots/posteingang.png)
 ![Buchungsdetails](https://raw.githubusercontent.com/Grunor/ha-Smoobu/main/docs/screenshots/buchungsdetails.png)
 ![Buchungsdetails mit offener Zahlung](https://raw.githubusercontent.com/Grunor/ha-Smoobu/main/docs/screenshots/buchungsdetails_zahlung.png)
-![Einstellungen Kosten & Preise](https://raw.githubusercontent.com/Grunor/ha-Smoobu/main/docs/screenshots/seite_einstellungen_kosten_hell.png)
+![Einstellungen Kosten](https://raw.githubusercontent.com/Grunor/ha-Smoobu/main/docs/screenshots/seite_einstellungen_kosten_hell.png)
 ![Einstellungen Datenschutz](https://raw.githubusercontent.com/Grunor/ha-Smoobu/main/docs/screenshots/einstellungen_datenschutz.png)
 ![Assistent](https://raw.githubusercontent.com/Grunor/ha-Smoobu/main/docs/screenshots/assistent.png)
 ![Posteingang mit gesperrter KI](https://raw.githubusercontent.com/Grunor/ha-Smoobu/main/docs/screenshots/ki_gesperrt_posteingang.png)
@@ -259,7 +265,7 @@ Schritt **Benachrichtigungen** (ab 1.17.0) – je Push-Art an/aus und eigene Emp
 
 Schritt **Wohnungskürzel** (ab 1.17.0): eigenes Kürzel je Wohnung (bis 4 Zeichen, Buchstaben/Ziffern, eindeutig über alle Konten); leer = automatisch. Gilt für Dashboard und Pushes.
 
-**Nur in der Einstellungs-Karte** (`custom:smoobu-settings-card`, ab 1.18.0): **Kosten & Preise** (variable Kosten je Aufenthalt und Nacht, ab 1.19.0 **Strom, Wasser und Heizung konstant oder aus Zähler**, **Nebenkostenabrechnung per KI**, Aufschläge je Kanal, Genius, Last-Minute), **Reinigung & Zugang** (ab 1.19.0: Reinigung = Zeit × Stundenlohn je Reinigungskraft, Pushes an Reinigungskräfte, Türcodes), **Benutzer & Rechte** (Rollen, nur Admins), **Saisons** (2–6 Saisons mit Namen und Startmonat, automatische Erkennung aus den bisherigen Jahren) und die Kategorien des Aufgaben-Boards. Neue Optionen nach einem Update erscheinen in der Übersicht unter **„Wartet auf dich“ → Einrichtung** mit Link zur Stelle.
+**Nur in der Einstellungs-Karte** (`custom:smoobu-settings-card`, ab 1.18.0): **Kosten** (variable Kosten je Aufenthalt und Nacht, ab 1.19.0 **Strom, Wasser und Heizung konstant oder aus Zähler**, **Nebenkostenabrechnung per KI**), **Preise & Kanäle** (Provisionen, Direktkanäle, Zahlung über das Portal sowie – ab 1.19.1 hierher verschoben – Aufschläge je Kanal, Genius, Last-Minute), **Reinigung & Zugang** (ab 1.19.0: Reinigung = Zeit × Stundenlohn je Reinigungskraft, Pushes an Reinigungskräfte, Türcodes), **Benutzer & Rechte** (Rollen, nur Admins), **Saisons** (2–6 Saisons mit Namen und Startmonat, automatische Erkennung aus den bisherigen Jahren) und die Kategorien des Aufgaben-Boards. Neue Optionen nach einem Update erscheinen in der Übersicht unter **„Wartet auf dich“ → Einrichtung** mit Link zur Stelle.
 
 Nach dem Speichern wird die Integration automatisch neu geladen.
 
@@ -275,7 +281,7 @@ Je Smoobu-Wohnung entsteht ein Gerät **„Smoobu &lt;Wohnungsname&gt;“**, zus
 
 | Entität | Beispiel-ID | Inhalt |
 |---|---|---|
-| Kalender | `calendar.smoobu_ferienwohnung_belegung` | Alle Buchungen. Titel = Gastname, mit 🐕 bei Hund (blockierte Zeiträume: „Blockiert“). Beginn = Anreise + Check-in-Zeit, Ende = Abreise + Check-out-Zeit. |
+| Kalender | `calendar.smoobu_ferienwohnung_belegung` | Alle Buchungen. Titel = Gastname, mit 🐕 bei Hund (blockierte Zeiträume: „Blockiert“ bzw. ab 1.20.0b6 „Blockiert: <Titel aus Smoobu>“). Beginn = Anreise + Check-in-Zeit, Ende = Abreise + Check-out-Zeit. |
 | Belegt | `binary_sensor.smoobu_ferienwohnung_belegt` | An von der Check-in-Zeit bis zur Freigabe (Abreisezeit bzw. Standard-Check-out + Wartezeit) |
 | Anreise heute | `binary_sensor.smoobu_ferienwohnung_anreise_heute` | Heute reist ein Gast an |
 | Türcode aktueller / nächster Gast (ab 1.19.0, nur mit Türcodes an) | `sensor.smoobu_ferienwohnung_turcode_aktueller_gast`, `…_turcode_nachster_gast` | Code als Zustand; Attribute `gueltig_von`, `gueltig_bis`, `status`, `buchung_id`, `code_platz`. **Den Zustand sieht jeder HA-Benutzer, der die Entität sehen kann – nicht auf Gäste-Dashboards zeigen.** |
@@ -352,12 +358,12 @@ Brutto = Buchungspreis laut Smoobu. Provision = Wert, den Smoobu zur Buchung lie
 
 | Entität | Beispiel-ID | Inhalt |
 |---|---|---|
-| Nettoumsatz Monat / Jahr | `sensor.smoobu_ferienwohnung_nettoumsatz_monat` / `…_jahr` | Netto; Attribute `brutto`, `provision`, `zahlungsgebuehren`, `kostenquote_prozent`, `davon_bis_heute`, `vorjahr_gesamt`, `vorjahr_bis_heute`, `veraenderung_vorjahr_bis_heute_prozent`, `monate`, `monate_vorjahr`, `kanaele` |
+| Erlös Monat / Jahr (bis 1.19: Nettoumsatz) | `sensor.smoobu_ferienwohnung_erlos_monat` / `…_jahr` | Erlös (Umsatz − Provision/Gebühren); Attribute `brutto`, `provision`, `zahlungsgebuehren`, `kostenquote_prozent`, `davon_bis_heute`, `vorjahr_gesamt`, `vorjahr_bis_heute`, `veraenderung_vorjahr_bis_heute_prozent`, `monate`, `monate_vorjahr`, `kanaele` |
 | Provision & Gebühren Jahr | `sensor.smoobu_ferienwohnung_provision_gebuhren_jahr` | Summe Provision + Zahlungsgebühren; `je_kanal`, `vorjahr`, `vorjahr_bis_heute`, Kostenquote |
 | Umsatz Direkt / Portale Jahr | `sensor.smoobu_ferienwohnung_umsatz_direkt_jahr` / `…_umsatz_portale_jahr` | Brutto der Gruppe; `netto`, `buchungen`, `naechte`, `netto_pro_nacht`, `anteil_prozent`, `bis_heute`, `vorjahr`, `vorjahr_bis_heute`, Veränderung, `monate`, `monate_vorjahr` |
 | Direktanteil Jahr | `sensor.smoobu_ferienwohnung_direktanteil_jahr` | % am Bruttoumsatz; `anteil_naechte_prozent`, `vorjahr_prozent`, `veraenderung_prozentpunkte`, `ersparnis_direkt` (Direktumsatz × Kostenquote der Portale), `kanaele` / `kanaele_vorjahr` / `…_bis_heute` je Kanal (Brutto, Netto, Kosten, Buchungen, Nächte, Netto/Nacht, Anteil) |
 
-Je Gast zusätzlich: `…_aktueller_gast_kanalgruppe` (Direkt/Portal), `…_provision`, `…_nettopreis`; die Preis-Sensoren haben die Attribute `kanal_gruppe`, `provision`, `provision_quelle`, `zahlungsgebuehr`, `netto`, `kostenquote_prozent`.
+Je Gast zusätzlich: `…_aktueller_gast_kanalgruppe` (Direkt/Portal), `…_provision`, `…_erlos` (bis 1.19: `…_nettopreis`); die Preis-Sensoren haben die Attribute `kanal_gruppe`, `provision`, `provision_quelle`, `zahlungsgebuehr`, `netto`, `kostenquote_prozent`.
 
 **Optionen → Schritt „Provisionen“:** % je Kanal (Standard Airbnb 15,5 · Booking.com 15 · FeWo-direkt 8 · Website 0 · Direktbuchung 0), sonstige Portale (15), weitere Kanäle als `Kanal=Prozent; …`, Direktkanäle (Standard: Direct booking, Website). In der Einstellungs-Karte wählst du Kanäle per Dropdown: zuerst Kanäle mit Buchungen (mit Anzahl), dann in den Einstellungen genutzte, dann alle übrigen Smoobu-Kanäle. Smoobu hat keinen API-Endpunkt für angebundene Kanäle. Ein angebundenes Portal ohne Buchung (z. B. HomeToGo) findest du deshalb in der Katalog-Gruppe.
 
@@ -473,9 +479,9 @@ Die Integration bringt eigene Karten mit. Sie werden automatisch geladen (keine 
 | `custom:smoobu-analytics-card` | Finanzen: dieselbe Filterleiste wie die Statistik (Monat/Quartal/Saison/Jahr/Frei mit ‹ › blättern, Vergleich Stichtag Vorjahr/Ganzes Vorjahr/Vorperiode/Kein, Raster Auto/Tag/Woche/Monat, Wohnung, Kanäle mehrfach), dazu Schnellwahl (Vormonat, Folgemonat, Vorjahr, Jahr bis heute, letzte/nächste 12 Monate, gesamter Zeitraum) und Mehrfachvergleich über mehrere Jahre bzw. Perioden (Tabelle und zusätzliche Linien). Bei „Stichtag Vorjahr“ zusätzlich der **Endstand** des Vergleichszeitraums in den Kacheln. Kennzahlen mit Veränderung, gestapeltes Diagramm je Kanal mit Vergleichslinie, Anteile, Erkenntnisse, Kanaltabelle | `title`, `period` (`monat`/`quartal`/`saison`/`jahr`/`custom` oder ein Schnellwahl-Schlüssel), `compare` (`stichtag` Standard, `vorjahr`, `vorperiode`, `kein`), `compare_count` (Standard 1), `raster` (`auto`), `apartment_id` |
 | `custom:smoobu-stats-card` | Statistik-Werkbank: Aussage-Satz, Filterleiste (Monat/Quartal/Saison/Jahr/frei, Vergleich Stichtag Vorjahr/Vorjahr/Vorperiode, Kanäle, Wohnung, Raster), Ansicht Werkbank/Einfach je Gerät; 14 Module (Kennzahlen mit Fokus-Verlauf, **Deckungsbeitrag** (Netto − variable Kosten mit Brücke Preis/Nächte/Kosten je Nacht), **Bewertung & Empfehlung** (Buchungsstand je Monat gegen die Vorjahre am gleichen Tag, Preis senken/halten/erhöhen in Schritten, Preisuntergrenze je Kanal aus den variablen Kosten, Hinweise zu Wochenende, Einzelnächten, Feiertagen und kurzen Lücken – auch in „Einfach“; Empfehlungen und Hinweise per Button übernehmen, änderbar, mit Vorschau und Rückgängig), Buchungstempo mit Prognose-Spanne, Saison-Matrix (mit Abweichung zum Ø, auch DB), Belegung nach Wochentag, Kanal-Wirtschaftlichkeit, Buchungsfenster, verlorene Nächte, Stornos, Gäste (Anteil Buchungen und Nächte), **Ehrentafel** (Fun-Statistik: „Die Goldene Fußmatte“ und „Die Rostige Klobürste“ – je Top 3 der abgeschlossenen Aufenthalte nach Preis je Nacht, Kommunikation, Extra-Stunden durch frühen Check-in/späten Check-out, Vorlauf, Aufenthaltsdauer und Portal-Abzug; Perzentil-Rang je Kriterium, fehlende Werte neutral; Vorname + Initial; nur Anzeige, nichts wird gespeichert), Service/Antwortzeit, Datentabelle mit CSV) plus Baukasten für eigene Module (Vorlagen, Live-Vorschau, nachträglich bearbeiten, Darstellung im Modulkopf umschalten); Anordnung und eigene Module im HA-Benutzerprofil (alle Geräte, übersteht Updates). Zeitraum „Saison“ nach den eingestellten Saisons. Werte mit n < 5 als „wenig Daten“ markiert | `title`, `period`, `compare`, `matrix_exclude_years` (Standard `[2020]`), `matrix_since`, `apartment_id` |
 | `custom:smoobu-inbox-card` | Posteingang: laufende, kommende und kürzliche Buchungen, Nachrichtenverlauf, antworten, ✨ KI-Vorschlag. **Antwort offen** = neueste Nachricht kommt vom Gast (Nachrichten an den Gast, auch automatische, schließen); Button **„Keine Antwort nötig“** hakt sie ohne Antwort ab, bis der Gast erneut schreibt (rückgängig machbar) | `title`, `days_back`, `days_ahead`, `message_entity` |
-| `custom:smoobu-cleaning-card` (ab 1.19.0) | Reinigungsboard: Reinigungen je Abreise (Check-out, nächste Anreise mit Uhrzeit/Personen/Hund, Gästewechsel), Filter Für mich / Nicht zugewiesen / Alle offenen / Erledigt; **zuweisen** (Recht „Reinigung zuweisen“), **übernehmen/abgeben** und **abhaken** (Recht „Reinigung übernehmen und abhaken“); vom Gast nur der Vorname. Push an die zugewiesene Person über das in den Einstellungen gewählte Handy | `title`, `days` (30), `apartment_id` |
+| `custom:smoobu-cleaning-card` (ab 1.19.0) | Reinigungsboard: Reinigungen je Abreise (Check-out, nächste Anreise mit Uhrzeit/Personen/Hund, Gästewechsel), Filter Für mich / Nicht zugewiesen / Alle offenen / Erledigt; **zuweisen** und **Reinigungstag planen** mit automatischer Sperre (Recht „Reinigung zuweisen“), **übernehmen/abgeben** und **abhaken** (Recht „Reinigung übernehmen und abhaken“); vom Gast nur der Vorname. Push an die zugewiesene Person über das in den Einstellungen gewählte Handy | `title`, `days` (30), `apartment_id` |
 | `custom:smoobu-assistant-card` | KI-Assistent: Wissensdatenbank (freigeben, bearbeiten, vertraulich), Vorschläge, Gelerntes, Lücken, Import | `title` |
-| `custom:smoobu-settings-card` | Einstellungen im Dashboard: Benachrichtigungen (Push-Arten, Empfänger, Uhrzeiten, Ruhezeit), KI-Assistent, Provisionen & Kanäle, Kosten & Preise, Reinigung & Zugang (Reinigungskosten, Pushes an Reinigungskräfte, Türcodes), Benutzer & Rechte (Rollen Verwalter/Betrieb/Mitarbeiter/Reinigung/Nur lesen/Kein Zugriff und eigene Rollen; ab 1.19.0 **Rechte je Rolle einstellbar**, **abschaltbare Module** (Reinigung, Kosten, Preise) und **Fokus-Modus** – Benutzer ausgewählter Rollen sehen in HA nur Smoobu, ohne Seitenleiste und Menüs (Oberflächen-Sperre, nicht der HA-API); nur Admins vergeben und stellen Rollen ein; Prüfung im Backend für Karten und `smoobu.*`-Aktionen), Allgemein & Abruf inkl. Wohnungskürzel und **Saisons** (mit automatischer Erkennung) – dieselben Werte wie der Options-Dialog, dazu Optionen, die es nur hier gibt. Ändern dürfen HA-Admins und die in der Option „Einstellungen im Dashboard erlauben für“ gewählten Benutzer (Prüfung im Backend); nach dem Speichern lädt die Integration neu | `title`, `tab`, `entry_id` |
+| `custom:smoobu-settings-card` | Einstellungen im Dashboard: Benachrichtigungen (Push-Arten, Empfänger, Uhrzeiten, Ruhezeit), KI-Assistent, Preise & Kanäle (Provisionen, Direktkanäle, Aufschläge, Genius, Last-Minute), Kosten, Reinigung & Zugang (Reinigungskosten, Pushes an Reinigungskräfte, Türcodes), Benutzer & Rechte (Rollen Verwalter/Betrieb/Mitarbeiter/Reinigung/Nur lesen/Kein Zugriff und eigene Rollen; ab 1.19.0 **Rechte je Rolle einstellbar**, **abschaltbare Module** (Reinigung, Kosten, Preise) und **Fokus-Modus** – Benutzer ausgewählter Rollen sehen in HA nur Smoobu, ohne Seitenleiste und Menüs (Oberflächen-Sperre, nicht der HA-API); nur Admins vergeben und stellen Rollen ein; Prüfung im Backend für Karten und `smoobu.*`-Aktionen), Allgemein & Abruf inkl. Wohnungskürzel und **Saisons** (mit automatischer Erkennung) – dieselben Werte wie der Options-Dialog, dazu Optionen, die es nur hier gibt. Ändern dürfen HA-Admins und die in der Option „Einstellungen im Dashboard erlauben für“ gewählten Benutzer (Prüfung im Backend); nach dem Speichern lädt die Integration neu | `title`, `tab`, `entry_id` |
 
 **Design (ab 1.15.0):** Eigene, aufeinander abgestimmte Farben für hell und dunkel (Kanäle, Zustände, Flächen) und die Schrift *Schibsted Grotesk* (SIL OFL, wird mit der Integration ausgeliefert, kein externer Server). Der Modus wird **je Gerät** gespeichert; „System“ folgt dem Dunkelmodus von Home Assistant.
 
@@ -541,6 +547,21 @@ Option **„Datenschutz-Stufe“** (Optionen → KI-Assistent bzw. Einstellungsk
 ![Probelauf: was an die KI ginge](https://raw.githubusercontent.com/Grunor/ha-Smoobu/main/docs/screenshots/datenschutz_probelauf.png)
 
 ---
+
+### Lexware Office (Beta, ab 1.20.0)
+
+> **BETA** – noch nicht mit einem echten Lexware-Konto bestätigt. Jeden Entwurf in Lexware prüfen.
+
+Optionales Modul für die [Lexware Office Public API](https://developers.lexware.io/docs/) (laut Lexware ab Tarif **XL**). Einschalten unter Einstellungen → Reiter **„Lexware (Beta)“** (oder Options-Dialog, letzter Schritt) mit dem API-Key aus Lexware (Erweiterungen → Public API). Ohne XL lässt sich alles im **Testmodus** mit Beispielartikeln ausprobieren – dabei wird nichts gesendet.
+
+- **Positionen:** je Kanalgruppe (Direkt/Portal) eine Liste von Regelzeilen. Jede Zeile = ein Lexware-Artikel (Bezeichnung, Einheit, Steuersatz aus Lexware) mit Menge (pauschal, je Nacht, je Person/Zusatzperson, je Kind, je Hund mit Obergrenze …), optionaler Bedingung (z. B. nur bis 14 Nächte) und Preis aus dem Artikel oder **Rest aus dem Buchungspreis** – so stimmt die Summe immer mit Smoobu. „Vorlage übernehmen“ legt eine typische Ferienwohnungs-Rechnung an. Platzhalter `[Portal]`, `[n]`, `[Nächte]`, `[Fällig]`, `[Betrag]`, `[Anzahlung]` ersetzt die Integration.
+- **Rechnung:** Button „Rechnungsentwurf erstellen“ in den Buchungsdetails → Vorschau (Mengen, Preise, Hunde, Gesamtrabatt, Firma, Kontakt) → Lexware bekommt einen **Entwurf**; finalisiert wird in Lexware. Rechnungsdatum = heute, **fällig am Anreisetag** (so zeigt Lexware die Rechnung bis zur Anreise als offen, nicht als überfällig). Privatgäste brutto, Firmen netto (einstellbar); bei Firmen wird der Gast Ansprechpartner.
+- **Kontakt:** Suche über den Namen (bei Firmen Firmenname), nur exakte Treffer; mehrere Treffer → Auswahl in der Vorschau; sonst neuer Kunde.
+- **Zahlungen:** Abgleich per Webhook (öffentliche HTTPS-URL, z. B. Nabu Casa) und stündlich. Soll-Anzahlung = Anzahlung aus Smoobu, sonst 50 % (einstellbar). Hinweise in „Wartet auf dich“ und Push „Rechnungen & Zahlungen“: Anzahlung nach n Tagen nicht da (Storno möglich – die Integration storniert nie selbst), Rest am Anreisetag offen, Entwurf nicht finalisiert, Rechnung fehlt.
+- **Bedeutung „bezahlt“** (auch ohne Lexware): je Kanalgruppe „Zahlung erhalten“ oder „Rechnung gestellt“ von Hand – mit Lexware automatisch „Zahlung laut Lexware“ bzw. „Rechnung gestellt laut Lexware“ (nur Lexware → Smoobu).
+- **Recht:** „Rechnungen erstellen (Lexware)“; den Zahlungsstand sieht, wer „Finanzen“ sehen darf.
+
+![Lexware: Rechnung in den Buchungsdetails](docs/screenshots/lexware_rechnung.png) ![Lexware: Vorschau](docs/screenshots/lexware_vorschau.png)
 
 ### Events
 
@@ -705,6 +726,9 @@ Wird der Webhook in den Optionen abgeschaltet oder die Integration gelöscht, en
 - API-Schlüssel und Secret liegen im Config-Entry von Home Assistant, nicht in YAML-Dateien.
 - Gästedaten (Name, E-Mail, Telefon, Notizen) stehen in Entitäts-Attributen und damit auch in der **Historie** von Home Assistant. Wer das nicht möchte, schließt die betroffenen Entitäten im Recorder aus.
 - Der **Diagnose-Download** schwärzt Zugangsdaten, Webhook-URL und alle Gästedaten.
+- **Reinigungsdaten (Beschäftigte):** Das Reinigungsboard speichert je erledigter Reinigung, **wer** gereinigt hat und wer abgehakt hat, dazu Tag, Wohnung und Dauer – keine Gastnamen. Bei angestellten Reinigungskräften sind das Beschäftigtendaten: Informiert die Personen, dass und wofür (Einsatzplanung, Abrechnung, Kosten je Aufenthalt) das erfasst wird (Art. 13 DSGVO). Nach der Frist **„Person aufbewahren“** (Einstellungen → Reinigung & Zugang → Datenschutz, Standard **10 Jahre** = steuerliche Aufbewahrung) wird die Person automatisch zu **„Unbekannt“**; die Statistik bleibt. Offene, nicht erledigte Einträge verfallen nach 60 Tagen.
+- **Verantwortlich** für die Verarbeitung (DSGVO) bist du als Betreiber der Home-Assistant-Installation. Die Integration speichert alles lokal in Home Assistant; an Dritte gehen Daten nur an Smoobu selbst und – wenn eingeschaltet – an den gewählten KI-Anbieter (siehe Datenschutz-Stufe).
+- **Lexware (Beta):** Für Rechnungen gehen Name, Adresse, E-Mail, Telefon, Zeitraum und Preis des Gastes an Lexware Office – nur auf Knopfdruck. Rechnungsdaten gehen nie an die KI. Der API-Key liegt in den Optionen und wird nie an die Dashboard-Karten geschickt.
 - Smoobu signiert Webhooks nicht. Die Integration schützt sich deshalb über die geheime, zufällige Webhook-URL und nimmt nur Ereignisse an, deren Smoobu-Benutzer-ID zum eingerichteten Konto passt. Bei abweichender ID wird mit `403` abgelehnt.
 - Die Webhook-URL nicht weitergeben. Bei Verdacht: Webhook in den Optionen aus- und wieder einschalten, dann wird eine neue URL erzeugt.
 
@@ -784,6 +808,7 @@ It connects Home Assistant directly to the Smoobu API and provides bookings, gue
 - [Dashboard cards](#dashboard-cards-since-180)
 - [Dashboard template](#dashboard-template)
 - [AI assistant and AI lock](#ai-assistant-since-1100)
+- [Lexware Office (beta)](#lexware-office-beta-since-1200)
 - [Events](#events-1)
 - [Examples](#examples)
 - [Webhook](#webhook-1)
@@ -820,6 +845,8 @@ This integration handles the signing and exposes all data natively in Home Assis
 - 📈 **Statistics workbench:** rating & recommendation (apply prices with one click and undo), **contribution margin** with bridge, booking pace with forecast, season matrix with deviation from the average, weekdays, channels, booking window and timing, lost nights, cancellations, guests, hall of fame, service, **cleaning** (who cleaned which property when); **custom modules** with templates, preview and editing; arrangement stored in the HA user profile
 - 🌦️ **Seasons** freely adjustable (name + start month) with **automatic detection** from past years
 - 💬 **Inbox:** open guest messages, "No reply needed", AI suggestion
+- 🧾 **VAT (optional):** amounts excluding VAT in finances, statistics and revenue sensors – with "VAT liable since", rates with validity, tax type per Smoobu price element and costs without input VAT; toggle gross / excl. VAT
+- 🧾 **Lexware Office (BETA, optional, Lexware plan XL and up):** draft invoice by button from the booking details based on your Lexware articles (per night, extra person, child, dog, final cleaning up to/from n nights, remainder of the booking price), companies net with the guest as contact person, payment status (deposit/full) and notices in "Waiting for you"
 - 🔑 **Door codes:** random code per booking (digits configurable, no trivial codes), valid from check-in − 2 h to check-out + 1 h (configurable), in the Smoobu note, in the booking details, as an entity and optionally written to the lock (Matter, Z-Wave JS, ZHA, Zigbee2MQTT or own script); in replies as placeholder `{{ turcode }}`, replaced locally only when sending
 - 🧹 **Cleaning board:** one cleaning per departure with check-out, next arrival and same-day changeover; **assign**, take over and tick off, push to the assigned person (on assignment and the evening before)
 - ⚙️ **Settings in the dashboard** with a **role configurator** (permissions per role via checkboxes, custom roles, role **Cleaning** – sees only the guest's first name); new options appear under "Waiting for you" → Setup, changes under **"✨ New"** in the header
@@ -860,7 +887,7 @@ All images show a **fictional demo apartment**. They come from the real integrat
 **Door codes (from 1.19.0):** digits, validity, Smoobu note and lock per property
 ![Door codes](https://raw.githubusercontent.com/Grunor/ha-Smoobu/main/docs/screenshots/einstellungen_tuercode.png)
 
-**Electricity costs (from 1.19.0):** constant as before or measured from the property's meter – pre-heating start to check-out, vacancy separately or distributed, grid share hourly from the energy dashboard
+**Electricity costs (from 1.19.0):** constant as before or measured from the property's meter – pre-heating start to check-out, vacancy separately or distributed, grid share hourly from the energy dashboard. **Grid share (from 1.19.1b5)** either from a grid import sensor of the property (e.g. a sensor that splits the property's consumption into grid/PV by self-sufficiency at the same time; gaps such as imported monthly values are averaged), hourly from the energy dashboard (whole house), from 12 fixed monthly values or as one annual value
 ![Electricity costs](https://raw.githubusercontent.com/Grunor/ha-Smoobu/main/docs/screenshots/einstellungen_strom.png)
 
 **Utility bill (from 1.19.0):** upload a PDF, the AI reads the values, suggestion with derivation, source location and checks – applied only after confirmation
@@ -897,7 +924,7 @@ All images show a **fictional demo apartment**. They come from the real integrat
 ![Inbox](https://raw.githubusercontent.com/Grunor/ha-Smoobu/main/docs/screenshots/posteingang.png)
 ![Booking details](https://raw.githubusercontent.com/Grunor/ha-Smoobu/main/docs/screenshots/buchungsdetails.png)
 ![Booking details with open payment](https://raw.githubusercontent.com/Grunor/ha-Smoobu/main/docs/screenshots/buchungsdetails_zahlung.png)
-![Settings costs & prices](https://raw.githubusercontent.com/Grunor/ha-Smoobu/main/docs/screenshots/seite_einstellungen_kosten_hell.png)
+![Settings costs](https://raw.githubusercontent.com/Grunor/ha-Smoobu/main/docs/screenshots/seite_einstellungen_kosten_hell.png)
 ![Settings privacy](https://raw.githubusercontent.com/Grunor/ha-Smoobu/main/docs/screenshots/einstellungen_datenschutz.png)
 ![Assistant](https://raw.githubusercontent.com/Grunor/ha-Smoobu/main/docs/screenshots/assistent.png)
 ![Inbox with AI locked](https://raw.githubusercontent.com/Grunor/ha-Smoobu/main/docs/screenshots/ki_gesperrt_posteingang.png)
@@ -1020,7 +1047,7 @@ Each Smoobu apartment becomes a device **"Smoobu &lt;apartment name&gt;"**, plus
 
 | Entity | Example ID | Content |
 |---|---|---|
-| Calendar | `calendar.smoobu_apartment_occupancy` | All bookings. Title = guest name, with 🐕 for dogs (blocked periods: "Blockiert"). Start = arrival + check-in time, end = departure + check-out time. |
+| Calendar | `calendar.smoobu_apartment_occupancy` | All bookings. Title = guest name, with 🐕 for dogs (blocked periods: "Blockiert", from 1.20.0b6 "Blockiert: <title from Smoobu>"). Start = arrival + check-in time, end = departure + check-out time. |
 | Occupied | `binary_sensor.smoobu_apartment_occupied` | On from check-in time until release (departure time or default check-out + waiting time) |
 | Arrival today | `binary_sensor.smoobu_apartment_arrival_today` | A guest arrives today |
 | Arrival tomorrow | `binary_sensor.smoobu_apartment_arrival_tomorrow` | A guest arrives tomorrow (same attributes as "Arrival today", incl. `hund`) |
@@ -1096,7 +1123,7 @@ Gross = booking price from Smoobu. Commission = the value Smoobu sends with the 
 
 | Entity | Example ID | Content |
 |---|---|---|
-| Net revenue month / year | `sensor.smoobu_apartment_net_revenue_month` / `…_year` | Net; attributes `brutto`, `provision`, `zahlungsgebuehren`, `kostenquote_prozent`, `davon_bis_heute`, `vorjahr_gesamt`, `vorjahr_bis_heute`, change, `monate`, `monate_vorjahr`, `kanaele` |
+| Revenue after commission month / year (until 1.19: net revenue) | `sensor.smoobu_apartment_revenue_after_commission_month` / `…_year` | Revenue after commission/fees; attributes `brutto`, `provision`, `zahlungsgebuehren`, `kostenquote_prozent`, `davon_bis_heute`, `vorjahr_gesamt`, `vorjahr_bis_heute`, change, `monate`, `monate_vorjahr`, `kanaele` |
 | Commission & fees year | `sensor.smoobu_apartment_commission_fees_year` | Commission + payment fees; `je_kanal`, previous year, cost ratio |
 | Direct / portal revenue year | `sensor.smoobu_apartment_direct_revenue_year` / `…_portal_revenue_year` | Gross of the group; net, bookings, nights, net per night, share, year-to-date, previous year, monthly values |
 | Direct share year | `sensor.smoobu_apartment_direct_share_year` | % of gross revenue; share of nights, previous year, change in points, `ersparnis_direkt` (direct revenue × portal cost ratio), per-channel tables |
@@ -1271,6 +1298,21 @@ Option **"Privacy level"** (Options → AI assistant, or settings card → AI as
 
 ---
 
+### Lexware Office (beta, since 1.20.0)
+
+> **BETA** – not yet confirmed with a real Lexware account. Review every draft in Lexware.
+
+Optional module for the [Lexware Office Public API](https://developers.lexware.io/docs/) (according to Lexware plan **XL** and up). Enable it in the settings tab **"Lexware (beta)"** (or the last step of the options dialog) with the API key from Lexware (Add-ons → Public API). Without XL everything can be tried in **test mode** with sample articles – nothing is sent.
+
+- **Lines:** per channel group (direct/portal) a list of rules. Each rule = one Lexware article (name, unit, tax rate from Lexware) with quantity (flat, per night, per person/extra person, per child, per dog with cap …), optional condition (e.g. only up to 14 nights) and price from the article or the **remainder of the booking price** – so the total always matches Smoobu. "Use template" creates a typical holiday-rental invoice. Placeholders `[Portal]`, `[n]`, `[Nächte]`, `[Fällig]`, `[Betrag]`, `[Anzahlung]` are replaced by the integration.
+- **Invoice:** button "Create draft invoice" in the booking details → preview (quantities, prices, dogs, total discount, company, contact) → Lexware receives a **draft**; finalising happens in Lexware. Invoice date = today, **due on arrival day** (Lexware shows it as open, not overdue, until arrival). Private guests gross, companies net (configurable); for companies the guest becomes the contact person.
+- **Contact:** looked up by name (company name for companies), exact matches only; several → choice in the preview; otherwise a new customer.
+- **Payments:** sync via webhook (public HTTPS URL, e.g. Nabu Casa) and hourly. Due deposit = deposit from Smoobu, otherwise 50 % (configurable). Notices in "Waiting for you" and push "Invoices & payments": deposit missing after n days (cancellation possible – the integration never cancels on its own), balance open on arrival day, draft not finalised, invoice missing.
+- **Meaning of "paid"** (also without Lexware): per channel group "payment received" or "invoice issued" by hand – with Lexware automatically "payment according to Lexware" or "invoice issued according to Lexware" (Lexware → Smoobu only).
+- **Permission:** "Create invoices (Lexware)"; the payment status is visible to everyone who may see "Finances".
+
+![Lexware: invoice in the booking details](docs/screenshots/lexware_rechnung.png) ![Lexware: preview](docs/screenshots/lexware_vorschau.png)
+
 ### Events
 
 Every webhook event is fired on the Home Assistant event bus as **`smoobu_event`**.
@@ -1434,6 +1476,9 @@ If the webhook is turned off in the options or the integration is deleted, the r
 - API key and secret are stored in the Home Assistant config entry, not in YAML files.
 - Guest data (name, email, phone, notes) is stored in entity attributes and therefore also in the Home Assistant **history**. If you don't want that, exclude the affected entities from the recorder.
 - The **diagnostics download** redacts credentials, the webhook URL and all guest data.
+- **Cleaning data (staff):** for each completed cleaning the cleaning board stores **who** cleaned and who checked it off, plus date, property and duration – no guest names. For employed cleaners this is employee data: tell them that and why it is recorded (scheduling, payroll, cost per stay; Art. 13 GDPR). After the **"Keep person for"** period (Settings → Cleaning & access → Privacy, default **10 years** = tax retention), the person automatically becomes **"Unknown"**; statistics stay. Open, unfinished entries expire after 60 days.
+- You, as operator of the Home Assistant installation, are the **controller** under GDPR. The integration stores everything locally in Home Assistant; data only goes to Smoobu itself and – if enabled – to the chosen AI provider (see privacy level).
+- **Lexware (beta):** for invoices the guest's name, address, e-mail, phone, period and price are sent to Lexware Office – only on button press. Invoice data never goes to the AI. The API key is stored in the options and never sent to the dashboard cards.
 - Smoobu does not sign webhooks. The integration therefore relies on the secret, random webhook URL and only accepts events whose Smoobu user ID matches the configured account. Other IDs are rejected with `403`.
 - Do not share the webhook URL. If in doubt: turn the webhook off and on again in the options, which creates a new URL.
 
