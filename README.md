@@ -281,7 +281,7 @@ Je Smoobu-Wohnung entsteht ein Gerät **„Smoobu &lt;Wohnungsname&gt;“**, zus
 
 | Entität | Beispiel-ID | Inhalt |
 |---|---|---|
-| Kalender | `calendar.smoobu_ferienwohnung_belegung` | Alle Buchungen. Titel = Gastname, mit 🐕 bei Hund (blockierte Zeiträume: „Blockiert“). Beginn = Anreise + Check-in-Zeit, Ende = Abreise + Check-out-Zeit. |
+| Kalender | `calendar.smoobu_ferienwohnung_belegung` | Alle Buchungen. Titel = Gastname, mit 🐕 bei Hund (blockierte Zeiträume: „Blockiert“ bzw. ab 1.20.0b6 „Blockiert: <Titel aus Smoobu>“). Beginn = Anreise + Check-in-Zeit, Ende = Abreise + Check-out-Zeit. |
 | Belegt | `binary_sensor.smoobu_ferienwohnung_belegt` | An von der Check-in-Zeit bis zur Freigabe (Abreisezeit bzw. Standard-Check-out + Wartezeit) |
 | Anreise heute | `binary_sensor.smoobu_ferienwohnung_anreise_heute` | Heute reist ein Gast an |
 | Türcode aktueller / nächster Gast (ab 1.19.0, nur mit Türcodes an) | `sensor.smoobu_ferienwohnung_turcode_aktueller_gast`, `…_turcode_nachster_gast` | Code als Zustand; Attribute `gueltig_von`, `gueltig_bis`, `status`, `buchung_id`, `code_platz`. **Den Zustand sieht jeder HA-Benutzer, der die Entität sehen kann – nicht auf Gäste-Dashboards zeigen.** |
@@ -1047,7 +1047,7 @@ Each Smoobu apartment becomes a device **"Smoobu &lt;apartment name&gt;"**, plus
 
 | Entity | Example ID | Content |
 |---|---|---|
-| Calendar | `calendar.smoobu_apartment_occupancy` | All bookings. Title = guest name, with 🐕 for dogs (blocked periods: "Blockiert"). Start = arrival + check-in time, end = departure + check-out time. |
+| Calendar | `calendar.smoobu_apartment_occupancy` | All bookings. Title = guest name, with 🐕 for dogs (blocked periods: "Blockiert", from 1.20.0b6 "Blockiert: <title from Smoobu>"). Start = arrival + check-in time, end = departure + check-out time. |
 | Occupied | `binary_sensor.smoobu_apartment_occupied` | On from check-in time until release (departure time or default check-out + waiting time) |
 | Arrival today | `binary_sensor.smoobu_apartment_arrival_today` | A guest arrives today |
 | Arrival tomorrow | `binary_sensor.smoobu_apartment_arrival_tomorrow` | A guest arrives tomorrow (same attributes as "Arrival today", incl. `hund`) |

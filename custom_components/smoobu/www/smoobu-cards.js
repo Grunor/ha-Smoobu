@@ -1775,7 +1775,7 @@ class SmoobuOverviewCard extends SmoobuCard {
       const s = Math.max(nightsBetween(today, b.anreise), 0), e = Math.min(nightsBetween(today, b.abreise), n);
       const cut = b.anreise < today, cr = D(b.abreise) > end;
       const cs = cut ? 1 : 2 * s + 2, ce = cr ? 2 * n + 1 : 2 * e + 2;
-      if (b.blockiert) return `<div class="bar blk ${cut ? "cut" : ""} ${cr ? "cr" : ""}" data-id="${b.id}" style="grid-column:${cs} / ${ce}" title="${esc(b.notiz || t("Gesperrt"))}"><span class="bn">🔒</span></div>`;
+      if (b.blockiert) return `<div class="bar blk ${cut ? "cut" : ""} ${cr ? "cr" : ""}" data-id="${b.id}" style="grid-column:${cs} / ${ce}" title="${esc(b.sperre_titel || b.notiz || t("Gesperrt"))}"><span class="bn">🔒</span></div>`;
       const sub = this.multi ? "" : `<span class="bs">${plural(b.naechte, t("Nacht"), t("Nächte"))}, ${money(b.brutto, apt.currency)}</span>`;
       return `<div class="bar ${cut ? "cut" : ""} ${cr ? "cr" : ""}" data-id="${b.id}" style="grid-column:${cs} / ${ce};--c:${colorOf(apt, b.kanal)}"
         title="${esc(`${b.gast} · ${chn(b.kanal)} · ${fdate(b.anreise)} – ${fdate(b.abreise)}`)}"><span class="bn">${esc(b.gast)}${b.hund ? " 🐕" : ""}</span>${sub}</div>`;
@@ -2223,9 +2223,9 @@ class SmoobuTimelineCard extends SmoobuCard {
           const cutL = b.anreise < mStart, cutR = b.abreise > mEnd;
           const left = cutL ? 0 : (a.getDate() - 1 + 0.55) / 31;
           const right = cutR ? dim / 31 : Math.min((b.abreise === mEnd ? dim + 0.45 : d.getDate() - 1 + 0.45) / 31, 1);
-          const label = b.blockiert ? `🔒 ${t("Gesperrt")}${b.notiz ? ", " + esc(b.notiz) : ""}` : `${esc(b.gast || "")}${b.hund ? " 🐕" : ""}`;
+          const label = b.blockiert ? `🔒 ${b.sperre_titel ? esc(b.sperre_titel) : t("Gesperrt")}${b.notiz ? ", " + esc(b.notiz) : ""}` : `${esc(b.gast || "")}${b.hund ? " 🐕" : ""}`;
           bars += `<div class="bar ${b.blockiert ? "blocked" : ""} ${cutL ? "cl" : ""} ${cutR ? "cr" : ""}" data-id="${b.id}"
-            title="${esc(b.blockiert ? t("Sperrzeit") : `${b.gast}, ${b.personen} P., ${chn(b.kanal)}, ${money(b.brutto, cur)}`)}"
+            title="${esc(b.blockiert ? (b.sperre_titel ? `${t("Sperrzeit")}: ${b.sperre_titel}` : t("Sperrzeit")) : `${b.gast}, ${b.personen} P., ${chn(b.kanal)}, ${money(b.brutto, cur)}`)}"
             style="left:calc(${(left * 100).toFixed(3)}%);width:calc(${((right - left) * 100).toFixed(3)}%);--c:${colorOf(apt, b.kanal)}">${label}</div>`;
         }
         const lab = `${wi === 0 ? `<span>${m.toLocaleDateString(locale(), MONTH_FMT)}</span>` : ""}${this.multi ? `<span class="ak" title="${esc(w.name)}">${esc(w.kuerzel)}</span>` : ""}`;
@@ -2576,7 +2576,7 @@ class SmoobuBookingsCard extends SmoobuCard {
     });
     const k = s.sort;
     rows = rows.map((b) => ({ ...b, kosten: Math.round((b.provision + b.zahlungsgebuehr) * 100) / 100, wohnung: aptCode(this.store.info, b.wohnung_id) }));
-    const val = (r) => (k === "status" ? BOOKING_STATUS_ORDER[r.status] ?? 9 : k === "gast" ? (r.blockiert ? r.notiz || "" : r.gast || "") : r[k]);
+    const val = (r) => (k === "status" ? BOOKING_STATUS_ORDER[r.status] ?? 9 : k === "gast" ? (r.blockiert ? r.sperre_titel || r.notiz || "" : r.gast || "") : r[k]);
     rows.sort((a, b) => {
       const x = val(a), y = val(b);
       // Leere Werte immer ans Ende, unabhängig von der Richtung
@@ -2620,7 +2620,7 @@ class SmoobuBookingsCard extends SmoobuCard {
     const row = (b) => `<tr class="click ${b.storniert ? "cx" : ""} ${b.blockiert ? "bl" : ""}" data-id="${b.id}">
       <td class="st"><ha-icon icon="${STATUS_ICON[b.status]}" title="${t(b.status)}"></ha-icon></td>
       ${this.multi ? `<td>${codeTag(b.wohnung)}</td>` : ""}<td>${fdow(b.anreise)}</td><td>${fdow(b.abreise)}</td><td class="n">${b.naechte}</td>
-      <td>${b.blockiert ? `🔒 ${esc(b.notiz || t("Gesperrt"))}` : esc(b.gast)}${b.hund ? " 🐕" : ""}${b.storniert ? "" : visitBadge(b)}</td>
+      <td>${b.blockiert ? `🔒 ${esc(b.sperre_titel || b.notiz || t("Gesperrt"))}` : esc(b.gast)}${b.hund ? " 🐕" : ""}${b.storniert ? "" : visitBadge(b)}</td>
       <td class="n">${b.blockiert ? "" : b.personen}</td>
       <td><span class="dot" style="background:${colorOf(apt, b.kanal, b.blockiert)}"></span>${esc(chn(b.kanal))}</td>
       <td class="n">${b.blockiert ? "" : money(b.brutto, cur, 2)}</td><td class="n">${b.blockiert ? "" : money(b.kosten, cur, 2)}</td>
@@ -3312,7 +3312,7 @@ class SmoobuBookingDialog extends HTMLElement {
     const multi = (this.store.info?.wohnungen || []).length > 1;
     const code = multi && d?.buchung ? codeTag(aptCode(this.store.info, d.buchung.wohnung_id)) : "";
     this.shadowRoot.innerHTML = `<style>${vars}${BASE_CSS}${DIALOG_CSS}${REPLY_CSS}</style><div class="back"><div class="dlg">
-      <div class="top"><h2>${d?.buchung ? (d.buchung.blockiert ? `🔒 ${t("Sperrzeit")}` : esc(d.buchung.gast)) + (d.buchung.hund ? " 🐕" : "") + code : t("Details")}</h2>
+      <div class="top"><h2>${d?.buchung ? (d.buchung.blockiert ? `🔒 ${t("Sperrzeit")}${d.buchung.sperre_titel ? `: ${esc(d.buchung.sperre_titel)}` : ""}` : esc(d.buchung.gast)) + (d.buchung.hund ? " 🐕" : "") + code : t("Details")}</h2>
       <button class="x" data-act="close" aria-label="close">×</button></div>${inner}</div></div>`;
     this.bind();
   }
@@ -3495,7 +3495,7 @@ class SmoobuBookingDialog extends HTMLElement {
     else if (ck) {
       const lines = [`${t("Nächte")}: ${ck.naechte_alt} → <b>${ck.naechte}</b>`];
       if (ck.konflikte?.length) lines.push(`<span style="color:var(--sm-bad)">${t("Überschneidung mit")}: ${ck.konflikte.map((k) =>
-        `${k.blockiert ? `🔒 ${t("Sperre")}` : esc(k.gast || t("Buchung"))} ${fdate(k.anreise)} – ${fdate(k.abreise)}`).join(", ")}</span>`);
+        `${k.blockiert ? `🔒 ${k.sperre_titel ? esc(k.sperre_titel) : t("Sperre")}` : esc(k.gast || t("Buchung"))} ${fdate(k.anreise)} – ${fdate(k.abreise)}`).join(", ")}</span>`);
       if (ck.gruende?.length) lines.push(`<span style="color:var(--sm-bad)">${ck.gruende.filter((g) => g !== "belegt").map((g) => esc(t(why[g] || g))).join(" · ")}</span>`);
       if (ck.mindestaufenthalt) lines.push(`<span style="color:var(--sm-warn)">⚠ ${t("Mindestaufenthalt am Anreisetag")}: ${ck.mindestaufenthalt} ${t("Nächte")}</span>`);
       const priceRow = ck.preis_alt !== undefined && ck.preis_vorschlag !== null && ck.preis_vorschlag !== undefined

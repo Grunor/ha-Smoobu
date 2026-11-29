@@ -242,6 +242,7 @@ FINANCE_KEYS = {
 # Felder, die nur mit „gaeste“ ausgeliefert werden (Personenbezug)
 GUEST_KEYS = {"gast", "vorname", "email", "telefon", "gast_id", "guest-name", "firstname", "lastname", "phone", "guestId",
               "notiz", "assistent_notiz", "notice", "assistant-notice", "guest-app-url",
+              "sperre_titel",  # v1.20.0b6: Titel einer Sperre kann ein Name sein („Familie Müller“)
               # v1.18.0: Aufenthalts-Historie des Gastes (Personenbezug)
               "besuche_vorher", "zuletzt_id", "zuletzt_anreise", "zuletzt_abreise", "zuletzt_wohnung_id"}
 
