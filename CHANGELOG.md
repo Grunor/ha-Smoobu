@@ -8,6 +8,8 @@ Changes are collected on the `develop` branch under "Unreleased". A release is c
 
 ## Unveröffentlicht / Unreleased
 
+## 1.20.0b6
+
 - **Kalender: „＋“ – Sperre oder Direktbuchung anlegen** (BETA): Maske mit Umschalter Sperre/Buchung. Sperre mit **Titel** (erscheint als „Blockiert: <Titel>“) und Notiz. Direktbuchung mit Gastdaten, Personen, Hund, Ankunftszeit, Sprache, Direktkanal, **Preisvorschlag aus Smoobu** (Buchungstool, sonst Summe der Tagespreise; änderbar), Anzahlung und Bezahlt-Status; danach öffnen sich die Buchungsdetails. Vorher Prüfung auf Überschneidungen. Recht „Kalender ändern“, für Buchungen zusätzlich „Gästedaten sehen“; Preis nur mit „Finanzen“. Ob Smoobu dem Gast eine Bestätigung schickt, entscheidet die Smoobu-Einstellung. „🔒 Sperren“ nach Markierung im Kalender öffnet dieselbe Maske. Neuer Befehl `smoobu/booking/create` (mit `dry_run`) / **calendar "＋" – add block or direct booking** (BETA): block with title and note, direct booking with guest data, price suggestion from Smoobu, deposit and paid status
 - **BETA-Kennzeichnung für alle neuen Funktionen:** zentrale Liste in der Kartendatei, offene Labels in `docs/BETA.md`. Das Label verschwindet erst mit einem stabilen Release nach einzelner Freigabe / **BETA label for all new features**, open labels listed in `docs/BETA.md`
 
