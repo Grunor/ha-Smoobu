@@ -8,6 +8,8 @@ Changes are collected on the `develop` branch under "Unreleased". A release is c
 
 ## Unveröffentlicht / Unreleased
 
+- Doku: README (DE/EN) und alle Screenshots auf Stand 1.20.0 – Begriffe Umsatz/Erlös, Kalender „＋“, Sperrtitel, Zugangs-Anleitung, statischer Türcode, Umsatzsteuer, BETA-Kennzeichnung; Screenshot-Renderer läuft auch im Dezember (Umbuchen-Bild nutzt eine Buchung im laufenden Jahr) / docs: README (DE/EN) and all screenshots updated to 1.20.0
+
 ## 1.20.0 – 2026-11-29
 
 **Deutsch**
