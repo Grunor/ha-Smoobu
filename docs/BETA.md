@@ -22,3 +22,4 @@ Rule (maintainer, 29 Nov 2026): every new feature carries a **BETA** label in th
 | `zugang` | Zugangs-Anleitung für Reinigungskräfte / access guide | 1.20.0b4 | Einstellungen → Benutzer & Rechte |
 | `sperre_titel` | Titel von Sperrzeiten / block titles | 1.20.0b6 | Kalender-Maske, Buchungsdetails |
 | `kalender_neu` | Sperre/Direktbuchung über „＋“ anlegen / add block or booking | 1.20.0b6 | Kalender |
+| `reinigung_anbieten` | Offene Reinigungen per Push anbieten (Button „Übernehmen“) / offer open cleanings | 1.21.0b1 | Einstellungen → Reinigung & Zugang |

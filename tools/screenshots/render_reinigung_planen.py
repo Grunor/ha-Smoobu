@@ -32,7 +32,7 @@ ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "docs" / "screenshots"
 HARNESS = Path(__file__).parent / "harness.html"
 SCALE = float(os.environ.get("SMOOBU_SHOT_SCALE", "1.5"))
-OPTIONS = {"default_checkin": "16:00", "default_checkout": "11:00", "use_webhook": False}
+OPTIONS = {"default_checkin": "16:00", "default_checkout": "11:00", "use_webhook": False, "cleaning_offer": True}
 
 
 class PlanDemo(DemoClient):
@@ -65,9 +65,15 @@ def _shots(base: str, token: str) -> list[str]:
                                " return r && r.textContent.includes('In Smoobu gesperrt'); }", timeout=20000)
         page.wait_for_timeout(500)
         page.locator("#stage").screenshot(path=str(OUT / "reinigung_planen.png"))
+        # v1.20.0b7: Einstellungen → Reinigung & Zugang → Pushes (Offene Reinigungen anbieten)
+        page.evaluate("([t, c, w]) => showCard(t, c, w)", ["smoobu-settings-card", {"tab": "reinigung"}, 1100])
+        page.wait_for_function("() => { const e = document.querySelector('smoobu-settings-card'); const r = e && e.shadowRoot;"
+                               " return r && r.querySelector('[data-neu=push-reinigung]'); }", timeout=20000)
+        page.wait_for_timeout(400)
+        page.locator("smoobu-settings-card").locator('[data-neu="push-reinigung"]').screenshot(path=str(OUT / "einstellungen_reinigung_anbieten.png"))
         browser.close()
         assert not errors, errors
-    return ["reinigung_planen.png"]
+    return ["reinigung_planen.png", "einstellungen_reinigung_anbieten.png"]
 
 
 async def test_render_reinigung_planen(socket_enabled, hass: HomeAssistant, aiohttp_client, hass_access_token, hass_admin_user) -> None:

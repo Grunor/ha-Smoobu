@@ -8,6 +8,7 @@ Changes are collected on the `develop` branch under "Unreleased". A release is c
 
 ## Unveröffentlicht / Unreleased
 
+- **Offene Reinigungen anbieten** (BETA, Einstellungen → Reinigung & Zugang → „Offene Reinigungen anbieten“, Standard aus, Zeitfenster Standard 14 Tage): Ist eine Reinigung im Zeitfenster niemandem zugewiesen, bekommen alle Reinigungskräfte mit Handy (ohne Admins) **einmal** einen Push mit Button **„Übernehmen“**, 3 Tage vorher noch einmal. Wer übernimmt, bekommt die Reinigung zugewiesen; bei den anderen verschwindet der Push, alle mit „Reinigung zuweisen“ erfahren es per Push. Wer zu spät ist, bekommt „Schon vergeben“. Hält die Ruhezeit ein / **offer open cleanings** (BETA): push with a "Take over" button to all cleaners when a cleaning in the window is unassigned; the push disappears for the others, assigners are informed
 - Wartung: neue GitHub-Action „Release-Vorschlag“ (sonntags) – fasst develop vs. main, Changelog, Versionsvorschlag, Doku-Stand und offene BETA-Kennzeichnungen in einem Issue zusammen / maintenance: weekly "release proposal" GitHub Action
 
 ## 1.20.1 – 2026-11-29

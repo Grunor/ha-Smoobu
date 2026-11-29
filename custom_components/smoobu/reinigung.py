@@ -52,6 +52,17 @@ Reinigung planen (v1.20.0, Wunsch/Entscheidungen Betreiber 27.11.2026):
 - Die eigene Sperre zählt bei der Reinigung nicht als „nächste Belegung“ (sonst wäre sie ihre eigene Grenze).
 - Board, Vorabend-Erinnerung und Push richten sich nach dem geplanten Tag (`tag`); `datum` bleibt der Abreisetag
   (Schlüssel, Statistik).
+
+Offene Reinigungen anbieten (v1.20.0b7, Wunsch/Entscheidungen Betreiber 29.11.2026, BETA):
+- Option `cleaning_offer` (Standard aus) und Zeitfenster `cleaning_offer_days` (Standard 14 Tage).
+- **Einmal je Reinigung** ein Push an **alle Reinigungskräfte** (Recht „reinigung“, keine Admins, Handy hinterlegt),
+  sobald eine Reinigung ohne Zuweisung im Zeitfenster liegt; ist sie `OFFER_REMIND_DAYS` (3) Tage vorher noch frei,
+  einmal erinnern. Gemerkt in `angeboten` / `angebot_erinnert` (keine Wiederholung).
+- Push mit **Button „Übernehmen“** (Aktion `SMOOBU_REINIGUNG_UEBERNEHMEN|<entry>|<key>`, Ereignis
+  `mobile_app_notification_action`, Benutzer aus dem Kontext der App). Wer zu spät ist, bekommt „schon vergeben“.
+- Sobald zugewiesen (Button, Board oder Zuweisung): Angebots-Push bei den anderen entfernen (gleicher Tag);
+  bei Selbst-Übernahme kurzer Push an alle mit „Reinigung zuweisen“ und Handy (Option `cleaning_phones`).
+- Ruhezeit wie die übrigen Reinigungs-Pushes.
 """
 
 from __future__ import annotations
@@ -77,6 +88,11 @@ CONF_CLEANING_PHONES = "cleaning_phones"        # {HA-Benutzer-ID: "notify.mobil
 CONF_CLEANING_NOTIFY = "cleaning_notify"        # Pushes an/aus (Standard an)
 CONF_CLEANING_REMIND_TIME = "cleaning_remind_time"  # Vorabend-Erinnerung, HH:MM
 DEFAULT_CLEANING_REMIND_TIME = "18:00"
+CONF_CLEANING_OFFER = "cleaning_offer"            # v1.20.0b7: offene Reinigungen an Reinigungskräfte anbieten
+CONF_CLEANING_OFFER_DAYS = "cleaning_offer_days"  # Zeitfenster in Tagen
+DEFAULT_OFFER_DAYS = 14
+OFFER_REMIND_DAYS = 3
+OFFER_ACTION = "SMOOBU_REINIGUNG_UEBERNEHMEN"
 DAYS_BACK = 7      # erledigte/vergessene der letzten Woche bleiben sichtbar
 DAYS_AHEAD = 60
 KEEP_DAYS = 60          # offene/zugewiesene Einträge
@@ -183,6 +199,7 @@ class CleaningBoard:
         self.state: dict[str, dict[str, Any]] | None = None
         self._unsubs: list[Callable[[], None]] = []
         self._lock = asyncio.Lock()  # v1.20.0: Sperren nie parallel anlegen/löschen
+        self._offering = False       # v1.20.0b7: Angebote laufen gerade
 
     @property
     def opts(self) -> dict[str, Any]:
@@ -198,10 +215,103 @@ class CleaningBoard:
             pass
         # v1.20.0: nach jeder Aktualisierung eigene Reinigungs-Sperren prüfen (Storno, verschobene Abreise)
         self._unsubs.append(self.c.async_add_listener(self._on_update))
+        # v1.20.0b7: Button „Übernehmen“ im Angebots-Push
+        self._unsubs.append(self.hass.bus.async_listen("mobile_app_notification_action", self._on_action))
 
     def _on_update(self) -> None:
         if self.state and any(v.get("sperre_id") for v in self.state.values()) and not self._lock.locked():
             self.hass.async_create_task(self.async_reconcile(), "smoobu_reinigung_sperren")
+        if self.state is not None and self.opts.get(CONF_CLEANING_OFFER) and not self._offering:
+            self.hass.async_create_task(self.async_offers(), "smoobu_reinigung_angebote")
+
+    # --- Offene Reinigungen anbieten (v1.20.0b7) ------------------------------
+    async def _offer_recipients(self) -> dict[str, str]:
+        """{HA-Benutzer-ID: notify-Dienst} aller Reinigungskräfte (Recht „reinigung“, keine Admins, Handy hinterlegt)."""
+        phones = self.opts.get(CONF_CLEANING_PHONES) or {}
+        return {u.id: phones[u.id] for u in await self.hass.auth.async_get_users()
+                if u.is_active and not u.system_generated and not u.is_admin and phones.get(u.id)
+                and rechte.allowed(u, self.opts, "reinigung")}
+
+    async def _assigner_phones(self) -> list[str]:
+        phones = self.opts.get(CONF_CLEANING_PHONES) or {}
+        return [phones[u.id] for u in await self.hass.auth.async_get_users()
+                if u.is_active and not u.system_generated and phones.get(u.id) and rechte.allowed(u, self.opts, "reinigung_zuweisen")]
+
+    async def async_offers(self) -> int:
+        """Offene Reinigungen im Zeitfenster einmal anbieten (bzw. kurz vorher einmal erinnern). Rückgabe: Anzahl Pushes."""
+        if self._offering or not self.opts.get(CONF_CLEANING_OFFER) or not rechte.module_on(self.opts, "reinigung") \
+                or not self.opts.get(CONF_CLEANING_NOTIFY, True):
+            return 0
+        self._offering = True
+        try:
+            state = await self._load()
+            today = dt_util.now().date()
+            window = int(self.opts.get(CONF_CLEANING_OFFER_DAYS, DEFAULT_OFFER_DAYS) or DEFAULT_OFFER_DAYS)
+            recipients = await self._offer_recipients()
+            if not recipients:
+                return 0
+            sent = 0
+            for item in self._build(today, days_back=0, days_ahead=window + 60):
+                cur = state.get(item["key"], {})
+                day = cur.get("geplant") or item["datum"]
+                if cur.get("zugewiesen") or cur.get("status") == "erledigt" or not today.isoformat() <= day <= (today + timedelta(days=window)).isoformat():
+                    continue
+                remind = day <= (today + timedelta(days=OFFER_REMIND_DAYS)).isoformat()
+                if cur.get("angeboten") and (not remind or cur.get("angebot_erinnert")):
+                    continue
+                why = "erinnerung_angebot" if cur.get("angeboten") else "angebot"
+                cur = {**cur, "angeboten": cur.get("angeboten") or today.isoformat()}
+                if why == "erinnerung_angebot" or remind:
+                    cur["angebot_erinnert"] = today.isoformat()
+                state[item["key"]] = cur
+                await self._push_offer(list(recipients.values()), {**item, "tag": day}, why)
+                sent += 1
+            if sent:
+                await self.store.async_save(state)
+            return sent
+        finally:
+            self._offering = False
+
+    async def _push_offer(self, phones: list[str], item: dict[str, Any], why: str) -> None:
+        notifier = getattr(self.c, "notifier", None)
+        if notifier is None or not phones:
+            return
+        title = "🧹 Reinigung frei – wer übernimmt?" if why == "angebot" else "🧹 Reinigung noch frei"
+        entry = self.c.config_entry.entry_id
+        await notifier.send("reinigung", title, self._text(item),
+                            {"tag": f"smoobu_reinigung_angebot_{item['key']}", "url": self._path(),
+                             "actions": [{"action": f"{OFFER_ACTION}|{entry}|{item['key']}", "title": "Übernehmen"}]},
+                            check_enabled=False, to=phones)
+
+    async def _clear_offer(self, key: str, keep: str | None = None) -> None:
+        """Angebots-Push bei allen Reinigungskräften entfernen (außer bei `keep`, der übernommen hat)."""
+        notifier = getattr(self.c, "notifier", None)
+        if notifier is None:
+            return
+        phones = [svc for uid, svc in (await self._offer_recipients()).items() if uid != keep]
+        if phones:
+            await notifier.send("reinigung", None, "clear_notification", {"tag": f"smoobu_reinigung_angebot_{key}"},
+                                check_enabled=False, to=phones)
+
+    async def _on_action(self, event: Any) -> None:
+        """Button „Übernehmen“ aus dem Angebots-Push."""
+        action = str((event.data or {}).get("action") or "")
+        parts = action.split("|", 2)
+        if len(parts) != 3 or parts[0] != OFFER_ACTION or parts[1] != self.c.config_entry.entry_id:
+            return
+        user = await self.hass.auth.async_get_user(event.context.user_id) if event.context.user_id else None
+        if user is None:
+            return
+        phone = (self.opts.get(CONF_CLEANING_PHONES) or {}).get(user.id)
+        notifier = getattr(self.c, "notifier", None)
+        try:
+            await self.async_set(parts[2], "uebernehmen", user)
+        except CleaningError as err:
+            if notifier and phone:
+                text = "Diese Reinigung hat schon jemand übernommen." if err.code == "already_assigned" else "Übernehmen hat nicht geklappt – bitte im Reinigungsboard nachsehen."
+                await notifier.send("reinigung", "🧹 Schon vergeben" if err.code == "already_assigned" else "🧹 Reinigung",
+                                    text, {"tag": f"smoobu_reinigung_angebot_{parts[2]}", "url": self._path()},
+                                    check_enabled=False, urgent=True, to=[phone])
 
     def own_blocks(self) -> set[Any]:
         """IDs der eigenen Reinigungs-Sperren (v1.20.0)."""
@@ -456,6 +566,9 @@ class CleaningBoard:
                 for k in ("erledigt_von", "erledigt_von_id", "erledigt_um", "gereinigt_von", "gereinigt_name", "snapshot",
                           "nachgetragen"):
                     cur.pop(k, None)
+        if before and not cur.get("zugewiesen"):  # v1.20.0b7: wieder frei → darf erneut angeboten werden
+            cur.pop("angeboten", None)
+            cur.pop("angebot_erinnert", None)
         cur["geaendert"] = dt_util.now().isoformat(timespec="seconds")
         state[key] = cur
         await self.store.async_save(state)
@@ -465,7 +578,18 @@ class CleaningBoard:
                 await self._push(after, item, "zugewiesen")
             if before and before != me:
                 await self._push(before, item, "entfernt")
-        elif moved and after and after != me:  # v1.20.0: Termin verschoben → Push an die zugewiesene Person
+        # v1.20.0b7: Angebot erledigt → Push bei den anderen entfernen; Selbst-Übernahme an die Zuweisenden melden
+        if after and not before and cur.get("angeboten"):
+            await self._clear_offer(key, keep=after)
+            if action == "uebernehmen":
+                phones = [p for p in await self._assigner_phones() if p != (self.opts.get(CONF_CLEANING_PHONES) or {}).get(me)]
+                notifier = getattr(self.c, "notifier", None)
+                if phones and notifier:
+                    d = date.fromisoformat(cur.get("geplant") or item["datum"])
+                    await notifier.send("reinigung", "🧹 Reinigung übernommen",
+                                        f"{getattr(user, 'name', None) or 'Jemand'} hat die Reinigung am {_DOW[d.weekday()]} {d.strftime('%d.%m.')} übernommen.",
+                                        {"tag": f"smoobu_reinigung_uebernommen_{key}", "url": self._path()}, check_enabled=False, to=phones)
+        if moved and after and after != me:  # v1.20.0: Termin verschoben → Push an die zugewiesene Person
             await self._push(after, {**item, "tag": cur.get("geplant") or item["datum"]}, "verschoben")
         self.c.async_update_listeners()  # Karten laden neu (Datenabo)
         return cur

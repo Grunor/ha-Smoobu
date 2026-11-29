@@ -488,6 +488,8 @@ const EN = {
   "Reinigungskosten": "Cleaning costs", "Reinigungszeit (Standard)": "Cleaning time (default)",
   "Reinigungszeit (leer = Standard)": "Cleaning time (empty = default)", "Reinigungszeit gespeichert": "Cleaning time saved",
   "Reinigungstag gespeichert": "Cleaning day saved",
+  "Offene Reinigungen anbieten": "Offer open cleanings", "Zeitfenster": "Time window",
+  "Push mit Button „Übernehmen“ an alle Reinigungskräfte mit Handy (ohne Admins), sobald eine Reinigung im Zeitfenster niemandem zugewiesen ist – einmal je Reinigung, 3 Tage vorher noch einmal. Wer übernimmt, wird allen mit „Reinigung zuweisen“ gemeldet.": "Push with a \"Take over\" button to all cleaners with a phone (no admins) as soon as a cleaning in the time window is unassigned – once per cleaning, again 3 days before. Whoever takes it is reported to everyone with \"Assign cleaning\".",
   "Sperre oder Buchung eintragen": "Add block or booking", "🔒 Sperre": "🔒 Block", "🛏 Buchung": "🛏 Booking", "Neue Direktbuchung": "New direct booking",
   "Zeitraum sperren": "Block dates", "Titel (optional)": "Title (optional)", "z. B. Eigennutzung, Renovierung": "e.g. own use, renovation",
   "Notiz (optional)": "Note (optional)", "Vorname": "First name", "Nachname": "Last name", "Telefon": "Phone", "Erwachsene": "Adults", "Kinder": "Children",
@@ -806,6 +808,7 @@ const BETA = {
   zugang: ["1.20.0b4", "Zugangs-Anleitung für Reinigungskräfte"],
   sperre_titel: ["1.20.0b6", "Titel von Sperrzeiten aus Smoobu"],
   kalender_neu: ["1.20.0b6", "Sperre oder Direktbuchung über die Kalender-Maske anlegen"],
+  reinigung_anbieten: ["1.21.0b1", "Offene Reinigungen per Push mit Button „Übernehmen“ anbieten"],
 };
 const beta = (id) => (BETA[id] ? `<span class="beta" title="${esc(`Beta (seit ${BETA[id][0]}): ${BETA[id][1]}`)}">BETA</span>` : "");
 // Für Dialoge mit Inline-Stilen (ohne Karten-CSS)
@@ -6837,7 +6840,12 @@ class SmoobuSettingsCard extends SmoobuCard {
       : `<div class="muted">${t("Noch niemand mit Recht „Reinigung übernehmen und abhaken“ (Reiter Benutzer & Rechte).")}</div>`;
     return `<div class="grp ${d.cleaning_notify ? "" : "off"}" data-neu="push-reinigung"><div class="gh"><div class="grow"><b>${t("Reinigung")}${neuBadge("opt-reinigung")}</b>
         <span class="sub">${t("An die zugewiesene Person: bei Zuweisung/Abgabe und am Vorabend. Hält die Ruhezeit ein.")}</span></div>${this.sw("cleaning_notify", "Reinigung")}</div>
-      <div class="gb">${this.fld("Erinnerung am Vorabend", this.timeIn("cleaning_remind_time"), "", "cleaning_remind_time")}${rows}</div></div>`;
+      <div class="gb">${this.fld("Erinnerung am Vorabend", this.timeIn("cleaning_remind_time"), "", "cleaning_remind_time")}
+        ${/* v1.20.0b7 (BETA): offene Reinigungen anbieten – Push mit Button „Übernehmen“ an alle Reinigungskräfte */ ""}
+        ${this.fld("Offene Reinigungen anbieten", this.sw("cleaning_offer", "Offene Reinigungen anbieten") + beta("reinigung_anbieten"),
+          "Push mit Button „Übernehmen“ an alle Reinigungskräfte mit Handy (ohne Admins), sobald eine Reinigung im Zeitfenster niemandem zugewiesen ist – einmal je Reinigung, 3 Tage vorher noch einmal. Wer übernimmt, wird allen mit „Reinigung zuweisen“ gemeldet.", "cleaning_offer")}
+        ${d.cleaning_offer ? this.fld("Zeitfenster", this.numIn("cleaning_offer_days", 1, 60, 1, "Tage"), "", "cleaning_offer_days") : ""}
+        ${rows}</div></div>`;
   }
   // v1.20.0b4 (Wunsch Betreiber 28.11.2026): Zugangs-Anleitung je Reinigungskraft als Text zum Kopieren/Teilen
   // (WhatsApp, Signal, SMS). Text kommt vom Backend (zugang.py, smoobu/guide) mit Nabu-Casa-Adresse und

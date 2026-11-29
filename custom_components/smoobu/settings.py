@@ -82,12 +82,15 @@ from .tuercode import (
 )
 from .reinigung import (
     CONF_CLEANING_NOTIFY,
+    CONF_CLEANING_OFFER,
+    CONF_CLEANING_OFFER_DAYS,
     CONF_CLEANING_PHONES,
     CONF_CLEANING_REMIND_TIME,
     CONF_CLEANING_KEEP_YEARS,
     CONF_CLEANING_MINUTES_BY_USER,
     DEFAULT_CLEANING_KEEP_YEARS,
     DEFAULT_CLEANING_REMIND_TIME,
+    DEFAULT_OFFER_DAYS,
 )
 from .const import (
     MODULES,
@@ -280,6 +283,9 @@ def current(entry: ConfigEntry) -> dict[str, Any]:
         CONF_CLEANING_NOTIFY: bool(o.get(CONF_CLEANING_NOTIFY, True)),
         CONF_CLEANING_REMIND_TIME: str(o.get(CONF_CLEANING_REMIND_TIME, DEFAULT_CLEANING_REMIND_TIME))[:5],
         CONF_CLEANING_PHONES: {str(k): str(v) for k, v in (o.get(CONF_CLEANING_PHONES) or {}).items() if v},
+        # v1.20.0b7 (BETA): offene Reinigungen den Reinigungskräften per Push anbieten
+        CONF_CLEANING_OFFER: bool(o.get(CONF_CLEANING_OFFER, False)),
+        CONF_CLEANING_OFFER_DAYS: int(o.get(CONF_CLEANING_OFFER_DAYS, DEFAULT_OFFER_DAYS)),
         # v1.19.1b3: Datenschutz – Person in erledigten Reinigungen nach N Jahren anonymisieren
         CONF_CLEANING_KEEP_YEARS: int(o.get(CONF_CLEANING_KEEP_YEARS, DEFAULT_CLEANING_KEEP_YEARS)),
         # v1.20.0b4: Zugangs-Anleitung – Sprache je Benutzer, Ansprechpartner (leer = wer den Text erzeugt)
@@ -1028,6 +1034,8 @@ FIELDS: dict[str, Any] = {
     CONF_CLEANING_NOTIFY: bool,
     CONF_CLEANING_REMIND_TIME: _hhmm,
     CONF_CLEANING_PHONES: _phones,
+    CONF_CLEANING_OFFER: bool,
+    CONF_CLEANING_OFFER_DAYS: _int(1, 60),
     CONF_CLEANING_KEEP_YEARS: _int(1, 30),
     zugang.CONF_GUIDE_LANGS: _guide_langs,
     zugang.CONF_GUIDE_CONTACT_NAME: vol.All(vol.Coerce(str), vol.Strip, vol.Length(max=60)),

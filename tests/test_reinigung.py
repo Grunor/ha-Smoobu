@@ -423,3 +423,40 @@ def test_plan_und_sperrbereich():
     assert block_range(item, "2026-11-23", date(2026, 11, 15)) == ("2026-11-21", "2026-11-23")
     assert block_range(item, "2026-11-23", date(2026, 11, 22)) == ("2026-11-22", "2026-11-23")  # nicht rückwirkend
     assert block_range(item, "2026-11-23", date(2026, 11, 23)) is None
+
+
+async def test_reinigung_anbieten(hass, setup, hass_read_only_user, hass_admin_user):  # noqa: F811
+    """v1.20.0b7: offene Reinigungen einmal anbieten (Button „Übernehmen“), Übernahme per Push-Aktion,
+    Angebot bei anderen entfernen, Meldung an Zuweisende, „schon vergeben“ für Nachzügler."""
+    from homeassistant.core import Context
+
+    p1 = async_mock_service(hass, "notify", "mobile_app_putz")
+    p2 = async_mock_service(hass, "notify", "mobile_app_putz2")
+    pa = async_mock_service(hass, "notify", "mobile_app_chef")
+    other = await hass.auth.async_create_user("Putz 2")
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    hass.config_entries.async_update_entry(entry, options={
+        **entry.options, "cleaning_offer": True, "cleaning_offer_days": 14,
+        "user_roles": {hass_read_only_user.id: "reinigung", other.id: "reinigung"},
+        "cleaning_phones": {hass_read_only_user.id: "notify.mobile_app_putz", other.id: "notify.mobile_app_putz2",
+                            hass_admin_user.id: "notify.mobile_app_chef"}})
+    await hass.async_block_till_done()
+    board = entry.runtime_data.cleaning
+    await board.async_offers()
+    await hass.async_block_till_done()
+    # Zwei offene Reinigungen (16.11., 21.11.) → je ein Push an beide Reinigungskräfte, nicht an den Admin
+    assert len(p1) == 2 and len(p2) == 2 and pa == []
+    key = "1:2026-11-16"
+    action = next(c.data["data"]["actions"][0]["action"] for c in p1 if c.data["data"]["tag"].endswith(key))
+    assert action == f"SMOOBU_REINIGUNG_UEBERNEHMEN|{entry.entry_id}|{key}" and "wer übernimmt" in p1[0].data["title"]
+    assert await board.async_offers() == 0  # einmal je Reinigung (16.11. ist schon als Erinnerung vermerkt)
+    # Putz 1 übernimmt per Button → zugewiesen, Angebot bei Putz 2 entfernt, Admin informiert
+    hass.bus.async_fire("mobile_app_notification_action", {"action": action}, context=Context(user_id=hass_read_only_user.id))
+    await hass.async_block_till_done()
+    assert board.state[key]["zugewiesen"] == hass_read_only_user.id
+    assert p2[-1].data["message"] == "clear_notification" and p2[-1].data["data"]["tag"] == f"smoobu_reinigung_angebot_{key}"
+    assert len(pa) == 1 and "übernommen" in pa[0].data["message"]
+    # Putz 2 ist zu spät → „schon vergeben“
+    hass.bus.async_fire("mobile_app_notification_action", {"action": action}, context=Context(user_id=other.id))
+    await hass.async_block_till_done()
+    assert board.state[key]["zugewiesen"] == hass_read_only_user.id and p2[-1].data["title"] == "🧹 Schon vergeben"
