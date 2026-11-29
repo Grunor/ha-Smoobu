@@ -8,6 +8,8 @@ Changes are collected on the `develop` branch under "Unreleased". A release is c
 
 ## Unveröffentlicht / Unreleased
 
+- **Titel von Sperrzeiten** ([#23](https://github.com/Grunor/ha-Smoobu/issues/23)): Den Namen, den man einer Sperre in Smoobu gibt (z. B. „Eigennutzung“, „Familie Müller“), zeigt die Integration jetzt an – im Belegungskalender als „Blockiert: <Titel>“, in Kalender-, Buchungs- und Übersichtskarten und in den Buchungsdetails (neues Feld `sperre_titel`; sichtbar mit Recht „Gästedaten sehen“). Ohne Titel wie bisher „Blockiert“ / **block titles** (#23): the name given to a block in Smoobu is now shown – calendar "Blockiert: <title>", cards and booking details (new field `sperre_titel`, visible with permission "see guest data")
+
 ## 1.20.0b5
 
 - **Zugangs-Anleitung umgezogen:** jetzt unter Einstellungen → Benutzer & Rechte (unter „Rollen der Benutzer“), damit Benutzer anlegen, Rolle vergeben und Zugang schicken an einer Stelle liegen. Verwalter sehen den Block weiterhin. Einträge (Ansprechpartner, Sprachen) bleiben erhalten / **Access guide moved** to Settings → Users & permissions
