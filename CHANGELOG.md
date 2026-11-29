@@ -8,6 +8,40 @@ Changes are collected on the `develop` branch under "Unreleased". A release is c
 
 ## Unveröffentlicht / Unreleased
 
+## 1.20.0 – 2026-11-29
+
+**Deutsch**
+- Stabiler Release mit allen Änderungen der Betas 1.19.1b1–1.19.1b6 und 1.20.0b1–1.20.0b6 (Einzelheiten in den Abschnitten unten). Die wichtigsten Neuerungen:
+  - **Umsatzsteuer (optional):** neuer Reiter, „USt-pflichtig seit“, Steuersätze mit Gültigkeit, Steuerart je Preisbestandteil, Kosten ohne Vorsteuer, Umschalter Brutto / ohne USt, Kachel „Umsatzsteuer“
+  - **Lexware Office (BETA, optional, Modul):** Rechnungsentwurf aus den Buchungsdetails, Zahlungsstand per Webhook, Hinweise in „Wartet auf dich“, Push-Art „Rechnungen & Zahlungen“, Recht „Rechnungen erstellen (Lexware)“
+  - **Neue Begriffe** „Umsatz“ (bisher Brutto) und „Erlös“ (bisher Netto); Einstellung **Bedeutung „bezahlt“** je Kanalgruppe
+  - **Reinigung:** später planen mit automatischer Sperre in Smoobu, nachtragen (auch „Unbekannt“ und als Sammel-Nachtragen), Reinigungszeit je Person, Person nach Frist anonymisieren (Standard 10 Jahre)
+  - **Türcodes:** statischer Code mit Gültigkeit und nächstem Code, Erinnerung vor Ablauf, Push-Art „Türcode“
+  - **Kalender:** Sperre oder Direktbuchung über „＋“ anlegen (BETA), Titel von Sperrzeiten ([#23](https://github.com/Grunor/ha-Smoobu/issues/23))
+  - **Zugangs-Anleitung** für Reinigungskräfte (5 Sprachen) unter Benutzer & Rechte; Passwort ändern im Fokus-Modus
+  - **Netzanteil der Stromkosten** wählbar (Sensor, Energie-Dashboard, Monatswerte, Jahreswert); Einstellungen neu geordnet („Preise & Kanäle“, „Kosten“)
+  - Neue Funktionen tragen das Label **BETA** (Liste in `docs/BETA.md`)
+- **Hinweise beim Umstieg von 1.19.0**
+  - ⚠️ **Geänderte Entitäts-IDs:** `…_nettoumsatz_monat/_jahr` → `…_erlos_monat/_jahr`, `…_aktueller_gast_nettopreis` / `…_nachster_gast_nettopreis` → `…_aktueller_gast_erlos` / `…_nachster_gast_erlos`, `…_auswertung_brutto` → `…_auswertung_umsatz`, `…_auswertung_netto` → `…_auswertung_erlos`, `…_auswertung_netto_pro_nacht` → `…_auswertung_erlos_pro_nacht`. Die Umbenennung erfolgt automatisch (Historie bleibt) – **Automationen, Skripte und Dashboards mit den alten IDs bitte anpassen**
+  - Nach dem Update Home Assistant neu starten
+  - Umsatzsteuer und Lexware sind standardmäßig aus; Lexware-Entwürfe immer in Lexware prüfen
+
+**English**
+- Stable release with all changes of betas 1.19.1b1–1.19.1b6 and 1.20.0b1–1.20.0b6 (details in the sections below). Main changes:
+  - **VAT (optional):** new tab, "VAT liable since", rates with validity, tax type per price element, costs without input VAT, toggle gross / excl. VAT, tile "VAT"
+  - **Lexware Office (BETA, optional, module):** draft invoice from the booking details, payment status via webhook, notices in "Waiting for you", push type "Invoices & payments", permission "Create invoices (Lexware)"
+  - **New terms** "revenue" (formerly gross) and "revenue after commission" (formerly net); setting **meaning of "paid"** per channel group
+  - **Cleaning:** plan later with automatic block in Smoobu, record past cleanings (also "Unknown" and in bulk), cleaning time per person, anonymise person after retention period (default 10 years)
+  - **Door codes:** static code with validity and next code, reminder before expiry, push type "door code"
+  - **Calendar:** add block or direct booking via "＋" (BETA), block titles (#23)
+  - **Access guide** for cleaners (5 languages) under Users & permissions; password change in focus mode
+  - **Grid share of power costs** selectable (sensor, energy dashboard, monthly values, annual value); settings reorganised ("Prices & channels", "Costs")
+  - New features carry the label **BETA** (list in `docs/BETA.md`)
+- **Notes when upgrading from 1.19.0**
+  - ⚠️ **Changed entity IDs** (see German list above, English: `…_revenue_after_commission…`, `…_analysis_revenue`). Renamed automatically (history kept) – **please update automations, scripts and dashboards using the old IDs**
+  - Restart Home Assistant after the update
+  - VAT and Lexware are off by default; always review Lexware drafts in Lexware
+
 ## 1.20.0b6
 
 - **Kalender: „＋“ – Sperre oder Direktbuchung anlegen** (BETA): Maske mit Umschalter Sperre/Buchung. Sperre mit **Titel** (erscheint als „Blockiert: <Titel>“) und Notiz. Direktbuchung mit Gastdaten, Personen, Hund, Ankunftszeit, Sprache, Direktkanal, **Preisvorschlag aus Smoobu** (Buchungstool, sonst Summe der Tagespreise; änderbar), Anzahlung und Bezahlt-Status; danach öffnen sich die Buchungsdetails. Vorher Prüfung auf Überschneidungen. Recht „Kalender ändern“, für Buchungen zusätzlich „Gästedaten sehen“; Preis nur mit „Finanzen“. Ob Smoobu dem Gast eine Bestätigung schickt, entscheidet die Smoobu-Einstellung. „🔒 Sperren“ nach Markierung im Kalender öffnet dieselbe Maske. Neuer Befehl `smoobu/booking/create` (mit `dry_run`) / **calendar "＋" – add block or direct booking** (BETA): block with title and note, direct booking with guest data, price suggestion from Smoobu, deposit and paid status
