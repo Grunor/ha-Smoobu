@@ -326,7 +326,10 @@ def block_title(booking: dict[str, Any]) -> str:
     `guest-name` bzw. `firstname`/`lastname` ab (z. B. „Eigennutzung“, „Familie Müller“). Leer = kein Titel;
     eigene Platzhalter der Integration („Sperre Home Assistant“) zählen nicht als Titel."""
     name = guest_name(booking)
-    return "" if name.casefold() in _OWN_BLOCK_NAMES else name
+    if name.casefold() in _OWN_BLOCK_NAMES:
+        return ""
+    # Sperre mit Titel aus der Kalender-Maske, Nachname vom Konto verlangt → Platzhalter wieder abschneiden
+    return name.removesuffix(" Home Assistant").strip()
 
 
 def first_name(booking: dict[str, Any]) -> str:

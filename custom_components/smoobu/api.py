@@ -378,6 +378,18 @@ class SmoobuClient:
                 raise
             return await self.create_reservation({**block_placeholders(missing, body), **body})
 
+    async def check_availability(self, customer_id: int, arrival: str, departure: str, apartment_id: int,
+                                 guests: int | None = None) -> dict[str, Any]:
+        """v1.20.0b6: Verfügbarkeit und Preis laut Buchungstool (POST /booking/checkApartmentAvailability).
+
+        Liefert {availableApartments, prices: {id: {price, currency}}, errorMessages: {id: {...}}} – Preis inkl.
+        der Regeln des Buchungstools (z. B. Endreinigung, Personen), Grundlage für den Preisvorschlag."""
+        body: dict[str, Any] = {"arrivalDate": arrival, "departureDate": departure, "apartments": [apartment_id],
+                                "customerId": customer_id}
+        if guests:
+            body["guests"] = guests
+        return await self.request("POST", "/booking/checkApartmentAvailability", body=body) or {}
+
     async def update_reservation(self, reservation_id: int, body: dict[str, Any]) -> dict[str, Any]:
         """Buchung ändern (PUT /api/reservations/{id}), z. B. arrivalTime, departureTime, notice."""
         return await self.request("PUT", f"/api/reservations/{reservation_id}", body=body) or {}

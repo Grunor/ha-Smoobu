@@ -62,14 +62,14 @@ from .analytics import (
     guest_history,
     period_range,
 )
-from .api import SmoobuError
+from .api import SmoobuError, block_missing_fields
 from .seasons import from_options as seasons_from_options
-from . import neuigkeiten, umbuchung, zugang
+from . import neuanlage, neuigkeiten, umbuchung, zugang
 from .reinigung import ACTIONS as CLEANING_ACTIONS, CleaningError
 from .stats import DIMENSIONS, MEASURES, gaps as stats_gaps, pace as stats_pace, query as stats_query
 from .stats import ranking as stats_ranking, service as stats_service, storno as stats_storno
 from .empfehlung import recommend as stats_recommend
-from .const import CONF_TASK_CATEGORIES, DEFAULT_TASK_CATEGORIES, DOMAIN, MODULES, TASK_CATEGORIES, TASK_RIGHTS
+from .const import CONF_TASK_CATEGORIES, CONF_USER_ID, DEFAULT_TASK_CATEGORIES, DOMAIN, MODULES, TASK_CATEGORIES, TASK_RIGHTS
 
 # v1.19.0b10: Aufgaben-Kategorien, die zu einem abschaltbaren Modul gehören
 TASK_MODULES = {"reinigung": "reinigung", "preise": "preise", "lastminute": "preise"}
@@ -192,6 +192,7 @@ def async_register(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_tasks_get)
     websocket_api.async_register_command(hass, ws_tasks_set)
     websocket_api.async_register_command(hass, ws_booking_move)
+    websocket_api.async_register_command(hass, ws_booking_create)
     websocket_api.async_register_command(hass, ws_cleaning_get)
     websocket_api.async_register_command(hass, ws_cleaning_set)
     websocket_api.async_register_command(hass, ws_cleaning_bulk)
@@ -1036,6 +1037,125 @@ async def ws_tasks_set(hass: HomeAssistant, connection: websocket_api.ActiveConn
         return
     state = await c.async_set_task(msg["key"], msg["aktion"], connection.user.name if connection.user else None, msg["tage"])
     connection.send_result(msg["id"], {"zustand": state})
+
+
+# Feldnamen aus Smoobu-Pflichtfeld-Fehlern → Beschriftung der Maske
+_FIELD_LABELS = {"firstName": "Vorname", "lastName": "Nachname", "email": "E-Mail", "phone": "Telefon", "address": "Adresse",
+                 "street": "Straße", "postalCode": "PLZ", "location": "Ort", "country": "Land", "arrivalTime": "Ankunftszeit",
+                 "notice": "Notiz", "adults": "Erwachsene"}
+_TEXT = vol.Any(None, vol.All(str, vol.Length(max=200)))
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "smoobu/booking/create",
+        **_TARGET,
+        vol.Required("art"): vol.In(["sperre", "buchung"]),
+        vol.Required("anreise"): str,
+        vol.Required("abreise"): str,  # exklusiv (Abreisetag)
+        vol.Optional("titel"): _TEXT, vol.Optional("notiz"): vol.Any(None, vol.All(str, vol.Length(max=2000))),
+        vol.Optional("vorname"): _TEXT, vol.Optional("nachname"): _TEXT, vol.Optional("email"): _TEXT,
+        vol.Optional("telefon"): _TEXT, vol.Optional("sprache"): vol.Any(None, vol.All(str, vol.Length(max=5))),
+        vol.Optional("check_in"): vol.Any(None, vol.Match(r"^\d{2}:\d{2}$")),
+        vol.Optional("erwachsene"): vol.Any(None, vol.All(vol.Coerce(int), vol.Range(min=0, max=50))),
+        vol.Optional("kinder"): vol.Any(None, vol.All(vol.Coerce(int), vol.Range(min=0, max=50))),
+        vol.Optional("hund", default=False): bool,
+        vol.Optional("kanal_id"): vol.Any(None, vol.Coerce(int)),
+        vol.Optional("preis"): vol.Any(None, vol.All(vol.Coerce(float), vol.Range(min=0, max=100000))),
+        vol.Optional("bezahlt", default=False): bool,
+        vol.Optional("anzahlung"): vol.Any(None, vol.All(vol.Coerce(float), vol.Range(min=0, max=100000))),
+        vol.Optional("anzahlung_bezahlt", default=False): bool,
+        vol.Optional("dry_run", default=True): bool,
+    }
+)
+@websocket_api.async_response
+async def ws_booking_create(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """v1.20.0b6: Sperre oder Direktbuchung über die Kalender-Maske anlegen (siehe neuanlage.py).
+
+    dry_run = nur prüfen (Überschneidungen, Zeitraum) + Preisvorschlag und Kanalauswahl. Rechte: „belegung“,
+    für Buchungen zusätzlich „gaeste“; Preis nur mit „finanzen“ sichtbar/änderbar (ohne: Vorschlag wird übernommen)."""
+    try:
+        c, apt = _resolve(hass, msg)
+    except vol.Invalid as err:
+        connection.send_error(msg["id"], "not_found", str(err))
+        return
+    booking = msg["art"] == "buchung"
+    if not _guard(connection, msg, [c], "belegung") or (booking and not _guard(connection, msg, [c], "gaeste")):
+        return
+    finance = rechte.allowed(connection.user, c.config_entry.options, "finanzen")
+    try:
+        arrival, departure = date.fromisoformat(msg["anreise"][:10]).isoformat(), date.fromisoformat(msg["abreise"][:10]).isoformat()
+    except ValueError:
+        connection.send_error(msg["id"], "invalid_format", "Datum ungültig")
+        return
+    today = dt_util.now().date()
+    records = c.records(apt)
+    errors = neuanlage.check(arrival, departure, today)
+    clash = neuanlage.conflicts(records, arrival, departure) if not errors else []
+    if clash:
+        errors.append("belegt")
+    result: dict[str, Any] = {"moeglich": not errors, "gruende": errors, "konflikte": clash,
+                              "naechte": max((date.fromisoformat(departure) - date.fromisoformat(arrival)).days, 0)}
+    channels = neuanlage.direct_channels(c.records_all(), c.direct_channels)
+    suggestion: dict[str, Any] = {"preis": None, "basis": None, "mindestaufenthalt": None}
+    if booking and not errors:
+        result["kanaele"] = channels
+        guests = (msg.get("erwachsene") or 0) + (msg.get("kinder") or 0) or None
+        # Preisvorschlag: Buchungstool (inkl. Regeln wie Endreinigung/Personen), sonst Summe der Tagespreise
+        try:
+            avail = await c.client.check_availability(int(c.config_entry.data.get(CONF_USER_ID) or 0), arrival, departure, apt, guests)
+            price = ((avail.get("prices") or {}).get(str(apt)) or (avail.get("prices") or {}).get(apt) or {}).get("price")
+            if price is not None:
+                suggestion.update(preis=round(float(price), 2), basis="buchungstool")
+            err = (avail.get("errorMessages") or {}).get(str(apt)) or (avail.get("errorMessages") or {}).get(apt)
+            if err:
+                result["hinweis_smoobu"] = err.get("message")
+        except (SmoobuError, TypeError, ValueError, AttributeError):
+            pass
+        try:
+            rp = neuanlage.rates_price(await c.client.get_rates(apt, arrival, (date.fromisoformat(departure) - timedelta(days=1)).isoformat()),
+                                       arrival, departure)
+            suggestion["mindestaufenthalt"] = rp["mindestaufenthalt"] if rp["mindestaufenthalt"] and rp["mindestaufenthalt"] > result["naechte"] else None
+            if suggestion["preis"] is None and rp["preis"] is not None:
+                suggestion.update(preis=rp["preis"], basis="tagespreise")
+        except SmoobuError:
+            pass
+        result["mindestaufenthalt"] = suggestion["mindestaufenthalt"]
+        if finance:
+            result.update(preis_vorschlag=suggestion["preis"], preis_basis=suggestion["basis"])
+    if msg["dry_run"] or errors:
+        connection.send_result(msg["id"], {**result, "gespeichert": False})
+        return
+    try:
+        if booking:
+            chan = msg.get("kanal_id") or channels[0]["id"]
+            if chan not in {x["id"] for x in channels}:
+                connection.send_error(msg["id"], "invalid_channel", "Nur Direktkanäle")
+                return
+            data = {k: msg.get(k) for k in ("vorname", "nachname", "email", "telefon", "sprache", "check_in", "erwachsene",
+                                            "kinder", "hund", "notiz", "bezahlt", "anzahlung", "anzahlung_bezahlt")}
+            data["preis"] = msg.get("preis") if finance and msg.get("preis") is not None else suggestion["preis"]
+            if not finance:
+                data.update(anzahlung=None, bezahlt=False)
+            res = await c.client.create_reservation(neuanlage.booking_body(apt, chan, arrival, departure, data))
+        else:
+            chan = block_channel_id(c.records(apt)) or block_channel_id(c.records_all())
+            if chan is None:
+                connection.send_error(msg["id"], "no_block_channel", "Keine Sperrzeit in Smoobu gefunden, aus der die ID des Sperr-Kanals "
+                                      "gelesen werden kann. Bitte einmal in Smoobu einen Zeitraum sperren.")
+                return
+            res = await c.client.create_block(neuanlage.block_body(apt, chan, arrival, departure, msg.get("titel"), msg.get("notiz")))
+    except SmoobuError as err:
+        missing = block_missing_fields(err)
+        if missing:
+            names = ", ".join(_FIELD_LABELS.get(m.split(".")[-1], m) for m in missing)
+            connection.send_error(msg["id"], "pflichtfelder", f"Smoobu verlangt: {names}")
+        else:
+            connection.send_error(msg["id"], "smoobu_error", str(err))
+        return
+    c.force_revenue_refresh = True
+    await c.async_request_refresh()
+    connection.send_result(msg["id"], {**result, "gespeichert": True, "id": (res or {}).get("id")})
 
 
 @websocket_api.websocket_command(
