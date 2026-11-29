@@ -27,6 +27,7 @@ Sie verbindet Home Assistant direkt mit der Smoobu-API und stellt Buchungen, Gä
 ### Inhalt
 
 - [Warum diese Integration?](#warum-diese-integration)
+- [Wie diese Integration entsteht](#wie-diese-integration-entsteht)
 - [Funktionen](#funktionen)
 - [Screenshots](#screenshots)
 - [Voraussetzungen](#voraussetzungen)
@@ -56,6 +57,19 @@ Sie verbindet Home Assistant direkt mit der Smoobu-API und stellt Buchungen, Gä
 - **Die alte API-Anmeldung per `Api-Key`-Header wurde von Smoobu zum 31.10.2026 abgeschaltet.** Seitdem muss jede Anfrage einzeln per HMAC-SHA256 signiert werden. Mit der `rest:`-Integration von Home Assistant ist das nicht möglich, weil Jinja-Templates keine HMAC-Signatur berechnen können.
 
 Diese Integration übernimmt die Signatur und stellt alle Daten nativ in Home Assistant bereit.
+
+---
+
+### Wie diese Integration entsteht
+
+Ich bin kein Programmierer. Die Integration ist komplett in Zusammenarbeit mit [Claude](https://claude.ai) (KI von Anthropic) entstanden: Anforderungen, Entscheidungen und der Test im echten Betrieb mit einer Ferienwohnung kommen von mir, Code, Tests und Dokumentation schreibt Claude.
+
+Damit das trotzdem verlässlich bleibt:
+- ✅ **Automatische Tests:** über 180 Tests (pytest) laufen bei jedem Push und Pull Request sowie wöchentlich, zusammen mit `hassfest` und der HACS-Prüfung ([Validate](https://github.com/Grunor/ha-Smoobu/actions/workflows/validate.yml)).
+- 🧪 **Erst Beta, dann Release:** Neue Funktionen kommen zuerst als Pre-Release, laufen im eigenen Betrieb und tragen in der Oberfläche das Label **BETA**, bis sie einzeln freigegeben sind ([docs/BETA.md](docs/BETA.md)).
+- 🖥️ **Testsysteme:** Neue Funktionen laufen zuerst in einer separaten Home-Assistant-Testinstanz mit erfundenen Demodaten und – wo möglich – mit Testzugängen (z. B. Testmodus für Lexware), bevor sie als Beta in den echten Betrieb gehen.
+- 🤖 **KI komplett abschaltbar:** Bei Neuinstallationen ist die KI aus. Ausgeschaltet geht kein einziger Aufruf an einen KI-Anbieter – zentral gesperrt, auch für Aktionen, WebSocket, Push-Buttons und Webhook ([KI-Sperre](#ki-assistent-ab-1100)).
+- 👀 **Review willkommen:** Wer programmiert, darf gern kritisch in den Code schauen. Hinweise als [Issue](https://github.com/Grunor/ha-Smoobu/issues), Sicherheitslücken bitte privat melden ([SECURITY.md](SECURITY.md)).
 
 ---
 
@@ -814,6 +828,7 @@ It connects Home Assistant directly to the Smoobu API and provides bookings, gue
 ### Contents
 
 - [Why this integration?](#why-this-integration)
+- [How this integration is built](#how-this-integration-is-built)
 - [Features](#features)
 - [Screenshots](#screenshots-1)
 - [Requirements](#requirements)
@@ -843,6 +858,19 @@ It connects Home Assistant directly to the Smoobu API and provides bookings, gue
 - **Smoobu switched off the old `Api-Key` header authentication on 31 Oct 2026.** Every request now has to be signed individually with HMAC-SHA256. Home Assistant's `rest:` integration cannot do this, because Jinja templates cannot compute an HMAC signature.
 
 This integration handles the signing and exposes all data natively in Home Assistant.
+
+---
+
+### How this integration is built
+
+I am not a programmer. This integration was built entirely together with [Claude](https://claude.ai) (AI by Anthropic): requirements, decisions and real-world testing with a holiday apartment come from me; Claude writes the code, tests and documentation.
+
+To keep it reliable anyway:
+- ✅ **Automated tests:** more than 180 tests (pytest) run on every push and pull request and weekly, together with `hassfest` and the HACS check ([Validate](https://github.com/Grunor/ha-Smoobu/actions/workflows/validate.yml)).
+- 🧪 **Beta first, then release:** new features ship as a pre-release first, run in my own setup and carry a **BETA** label in the UI until they are approved one by one ([docs/BETA.md](docs/BETA.md)).
+- 🖥️ **Test systems:** new features run first on a separate Home Assistant test instance with invented demo data and – where possible – test accounts (e.g. test mode for Lexware) before going into real use as a beta.
+- 🤖 **AI can be switched off completely:** AI is off on new installations. When off, not a single request goes to an AI provider – blocked centrally, including actions, WebSocket, push buttons and webhook ([AI lock](#ai-assistant-since-1100)).
+- 👀 **Reviews welcome:** if you write code, feel free to take a critical look. Feedback as an [issue](https://github.com/Grunor/ha-Smoobu/issues), security issues please report privately ([SECURITY.md](SECURITY.md)).
 
 ---
 
