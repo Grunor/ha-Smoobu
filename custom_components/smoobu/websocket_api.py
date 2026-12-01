@@ -64,7 +64,7 @@ from .analytics import (
 )
 from .api import SmoobuError, block_missing_fields
 from .seasons import from_options as seasons_from_options
-from . import neuanlage, neuigkeiten, umbuchung, zugang
+from . import gaeste, neuanlage, neuigkeiten, umbuchung, zugang
 from .reinigung import ACTIONS as CLEANING_ACTIONS, CleaningError
 from .stats import DIMENSIONS, MEASURES, gaps as stats_gaps, pace as stats_pace, query as stats_query
 from .stats import ranking as stats_ranking, service as stats_service, storno as stats_storno
@@ -193,6 +193,7 @@ def async_register(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_tasks_set)
     websocket_api.async_register_command(hass, ws_booking_move)
     websocket_api.async_register_command(hass, ws_booking_create)
+    websocket_api.async_register_command(hass, ws_guests_search)
     websocket_api.async_register_command(hass, ws_cleaning_get)
     websocket_api.async_register_command(hass, ws_cleaning_set)
     websocket_api.async_register_command(hass, ws_cleaning_bulk)
@@ -1158,6 +1159,24 @@ async def ws_booking_create(hass: HomeAssistant, connection: websocket_api.Activ
     c.force_revenue_refresh = True
     await c.async_request_refresh()
     connection.send_result(msg["id"], {**result, "gespeichert": True, "id": (res or {}).get("id")})
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): "smoobu/guests/search", **_TARGET, vol.Required("suche"): vol.All(str, vol.Length(max=100))}
+)
+@callback
+def ws_guests_search(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """v1.21.0b3: Stammgast-Vorschlag für die Maske „＋ → Buchung“ (siehe gaeste.py).
+
+    Sucht in allen Buchungen des Kontos der gewählten Wohnung (alle Wohnungen, Direkt + Portal). Recht „gaeste“."""
+    try:
+        c, _apt = _resolve(hass, msg)
+    except vol.Invalid as err:
+        connection.send_error(msg["id"], "not_found", str(err))
+        return
+    if not _guard(connection, msg, [c], "gaeste"):
+        return
+    connection.send_result(msg["id"], {"treffer": gaeste.search(c.records_all(), msg["suche"])})
 
 
 @websocket_api.websocket_command(

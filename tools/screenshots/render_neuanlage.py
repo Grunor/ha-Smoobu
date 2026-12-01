@@ -2,7 +2,7 @@
 
 Aufruf (aus dem Repo-Stamm):
     python -m pytest tools/screenshots/render_neuanlage.py -p no:cacheprovider
-Ergebnis: docs/screenshots/kalender_neu_sperre.png, kalender_neu_buchung.png – es geht nichts an Smoobu.
+Ergebnis: docs/screenshots/kalender_neu_sperre.png, kalender_neu_buchung.png, kalender_neu_gastvorschlag.png (ab 1.21.0b3) – es geht nichts an Smoobu.
 """
 
 from __future__ import annotations
@@ -66,9 +66,22 @@ def _shots(base: str, token: str, free: tuple[str, str]) -> list[str]:
         dlg.locator('[data-f="nachname"]').fill("Neumann")
         page.wait_for_timeout(500)
         dlg.locator("div").first.screenshot(path=str(OUT / "kalender_neu_buchung.png"))
+        # v1.21.0b3: Stammgast-Vorschlag – bekannter Demo-Gast, Liste zeigen, Treffer übernehmen
+        dlg.locator('[data-f="vorname"]').fill("")
+        dlg.locator('[data-f="nachname"]').fill("")
+        dlg.locator('[data-f="nachname"]').press_sequentially("Hoff", delay=40)
+        page.wait_for_function("() => [...document.querySelectorAll('[data-g]')].length > 0", timeout=10000)
+        page.wait_for_timeout(300)
+        dlg.locator("div").first.screenshot(path=str(OUT / "kalender_neu_gastvorschlag.png"))
+        dlg.locator("button[data-g]").first.click()
+        page.wait_for_timeout(500)
+        dlg = page.locator("body > div").filter(has_text="Neue Direktbuchung").last
+        assert dlg.locator('[data-f="vorname"]').input_value() == "Paul"
+        assert dlg.locator('[data-f="email"]').input_value().endswith("@example.com")
+        assert page.locator("[data-g]").count() == 0
         browser.close()
         assert not errors, errors
-    return ["kalender_neu_sperre.png", "kalender_neu_buchung.png"]
+    return ["kalender_neu_sperre.png", "kalender_neu_buchung.png", "kalender_neu_gastvorschlag.png"]
 
 
 async def test_render_neuanlage(socket_enabled, hass: HomeAssistant, aiohttp_client, hass_access_token) -> None:

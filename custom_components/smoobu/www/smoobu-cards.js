@@ -503,7 +503,7 @@ const EN = {
   "Ob Smoobu dem Gast eine Buchungsbestätigung schickt, hängt von deiner Smoobu-Einstellung für Direktbuchungen ab.": "Whether Smoobu sends the guest a booking confirmation depends on your Smoobu settings for direct bookings.",
   "Buchung anlegen": "Create booking", "Abreise muss nach der Anreise liegen": "Departure must be after arrival", "Anreise liegt in der Vergangenheit": "Arrival is in the past",
   "Höchstens 365 Nächte": "At most 365 nights", "Zeitraum ist schon belegt": "Dates are already taken", "Frei": "Available", "Preisvorschlag": "Suggested price",
-  "Buchungstool": "booking tool", "Tagespreise": "daily rates", "Bitte einen Namen eintragen": "Please enter a name", "Direktbuchung für": "Direct booking for",
+  "Buchungstool": "booking tool", "Tagespreise": "daily rates", "Bitte einen Namen eintragen": "Please enter a name", "Bekannte Gäste": "Known guests", "Aufenthalt": "stay", "Aufenthalte": "stays", "zuletzt": "last", "storniert": "cancelled", "Portal-Adresse": "portal relay address", "Übernimmt Name, Kontakt, Sprache, Personen, Ankunftszeit und Hund": "Fills in name, contact, language, guests, arrival time and dog", "Direktbuchung für": "Direct booking for",
   "in Smoobu anlegen?": "create in Smoobu?", "Zeitraum gesperrt": "Dates blocked", "Buchung angelegt": "Booking created",
   "Was der Haken „bezahlt“ je Kanalgruppe bedeutet – beschriftet Buttons und „Wartet auf dich“.": "What the \"paid\" tick means per channel group – labels buttons and \"Waiting for you\".",
   "Lexware Office": "Lexware Office", "API-Key fehlt": "API key missing",
@@ -2475,6 +2475,9 @@ function priceDialog(card, d) {
 // Prüfung, Preisvorschlag und Anlage im Backend (smoobu/booking/create, neuanlage.py): erst prüfen (dry_run), dann anlegen.
 // Buchungen nur als Direktbuchung; Recht „Kalender ändern“, für Buchungen zusätzlich „Gästedaten sehen“; Preis nur mit „Finanzen“.
 // Bestätigungs-Mail an den Gast: Smoobu entscheidet (Konto-Einstellung) – Hinweis in der Maske.
+// v1.21.0b3 (Wunsch Betreiber 01.12.2026): Stammgast-Vorschlag beim Tippen in Vor-/Nachname (smoobu/guests/search, gaeste.py).
+// Eigene Liste statt <datalist> (wie bei den Entitäten-Vorschlägen); ein Treffer füllt alle Gastfelder – nicht Notiz,
+// Preis/Zahlung und Kanal (gelten je Buchung). Nur mit Recht „Gästedaten sehen“ (ohne Recht: keine Buchungsmaske).
 // ---------------------------------------------------------------------------
 const NEW_WHY = { zeitraum: "Abreise muss nach der Anreise liegen", anreise_vergangen: "Anreise liegt in der Vergangenheit",
   zu_lang: "Höchstens 365 Nächte", belegt: "Zeitraum ist schon belegt" };
@@ -2496,6 +2499,7 @@ function newEntryDialog(card, pre = {}) {
     const lab = (text, html, tag = "") => `<label style="display:grid;gap:4px;font-size:13px"><span>${esc(t(text))}${tag}</span>${html}</label>`;
     const field = (k, type = "text", attrs = "") => `<input type="${type}" data-f="${k}" value="${esc(v[k] ?? "")}" ${attrs} style="${inp}">`;
     let last = null, timer = null;
+    let hits = [], hitTimer = null, hitSeq = 0; // Stammgast-Vorschlag: Treffer, Entprellung, Schutz gegen veraltete Antworten
     const tg = () => { const w = apts.find((x) => x.apartment_id === v.apt); return { ...(w?.entry_id ? { entry_id: w.entry_id } : {}), apartment_id: v.apt }; };
     const draw = () => {
       const book = v.art === "buchung";
@@ -2505,8 +2509,9 @@ function newEntryDialog(card, pre = {}) {
       const chans = (last?.kanaele || []);
       const bookFields = !book ? `${lab("Titel (optional)", field("titel", "text", `maxlength="60" placeholder="${esc(t("z. B. Eigennutzung, Renovierung"))}"`), betaInline("sperre_titel"))}
           ${lab("Notiz (optional)", field("notiz"))}`
-        : `<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">${lab("Vorname", field("vorname"))}${lab("Nachname", field("nachname"))}
-            ${lab("E-Mail", field("email", "email"))}${lab("Telefon", field("telefon", "tel"))}
+        : `<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">${lab("Vorname", field("vorname", "text", 'autocomplete="off"'))}${lab("Nachname", field("nachname", "text", 'autocomplete="off"'))}</div>
+          <div data-x="gaeste"></div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">${lab("E-Mail", field("email", "email"))}${lab("Telefon", field("telefon", "tel"))}
             ${lab("Erwachsene", field("erwachsene", "number", 'min="0" max="50"'))}${lab("Kinder", field("kinder", "number", 'min="0" max="50"'))}
             ${lab("Ankunftszeit (optional)", field("check_in", "time"))}
             ${lab("Sprache", `<select data-f="sprache" style="${inp}">${LANGS.map(([k, l]) => `<option value="${k}" ${v.sprache === k ? "selected" : ""}>${l}</option>`).join("")}</select>`)}</div>
@@ -2527,6 +2532,49 @@ function newEntryDialog(card, pre = {}) {
           <button data-a="abbrechen" style="${btn(false)}">${t("Abbrechen")}</button>
           <button data-a="ok" style="${btn(true)}">${t(book ? "Buchung anlegen" : "Sperren")}</button></div></div>`;
       showCheck();
+      showHits();
+    };
+    const showHits = () => {
+      const box = wrap.querySelector('[data-x="gaeste"]');
+      if (!box) return;
+      if (!hits.length) { box.innerHTML = ""; return; }
+      const row = (h, i) => {
+        const name = esc([h.vorname, h.nachname].filter(Boolean).join(" "));
+        const meta = [h.aufenthalte ? plural(h.aufenthalte, t("Aufenthalt"), t("Aufenthalte")) : null,
+          h.zuletzt_anreise ? `${t("zuletzt")} ${fdate(h.zuletzt_anreise)}${h.zuletzt_storniert ? ` (${t("storniert")})` : ""}` : null,
+          h.zuletzt_kanal ? esc(chn(h.zuletzt_kanal)) : null].filter(Boolean).join(" · ");
+        const contact = [h.email ? `${esc(h.email)}${h.email_portal ? ` <span style="color:${p.bad}">(${t("Portal-Adresse")})</span>` : ""}` : null,
+          h.telefon ? esc(h.telefon) : null].filter(Boolean).join(" · ");
+        return `<button data-g="${i}" style="display:grid;gap:2px;text-align:left;width:100%;padding:7px 10px;border:none;border-top:${i ? `1px solid ${p.line}` : "none"};background:none;color:${p.ink};cursor:pointer;font:14px ${FONT_ATTR}">
+          <span data-g="${i}"><b data-g="${i}">${name}</b>${h.hund ? " 🐕" : ""} <span data-g="${i}" style="color:${p.mut};font-size:12px">${meta}</span></span>
+          ${contact ? `<span data-g="${i}" style="color:${p.mut};font-size:12px">${contact}</span>` : ""}</button>`;
+      };
+      box.innerHTML = `<div style="border:1px solid ${p.line};border-radius:10px;background:${p.surf2};overflow:hidden">
+        <div style="padding:6px 10px 2px;font-size:12px;color:${p.mut}">${t("Bekannte Gäste")} – ${t("Übernimmt Name, Kontakt, Sprache, Personen, Ankunftszeit und Hund")}</div>
+        ${hits.map(row).join("")}</div>`;
+    };
+    // Suche erst ab 2 Zeichen (Backend prüft ebenso); Antworten älterer Eingaben werden verworfen
+    const findGuests = () => {
+      clearTimeout(hitTimer);
+      const q = [v.vorname, v.nachname].filter(Boolean).join(" ").trim();
+      if (q.replace(/\s/g, "").length < 2) { hits = []; showHits(); return; }
+      hitTimer = setTimeout(async () => {
+        const seq = ++hitSeq;
+        try {
+          const r = await card.store.ws("smoobu/guests/search", { ...tg(), suche: q }, { cache: false });
+          if (seq === hitSeq) { hits = r.treffer || []; showHits(); }
+        } catch (e) { hits = []; showHits(); } // z. B. ohne Recht „Gästedaten sehen“: still keine Vorschläge
+      }, 250);
+    };
+    // Treffer übernehmen: alle Gastfelder überschreiben; Sprache nur, wenn die Maske sie anbietet
+    const pickGuest = (h) => {
+      read();
+      Object.assign(v, { vorname: h.vorname || "", nachname: h.nachname || "", email: h.email || "", telefon: h.telefon || "",
+        erwachsene: h.erwachsene ?? v.erwachsene, kinder: h.kinder ?? v.kinder, check_in: h.check_in || "", hund: !!h.hund });
+      if (h.sprache && LANGS.some(([k]) => k === h.sprache)) v.sprache = h.sprache;
+      hits = []; hitSeq++; clearTimeout(hitTimer);
+      draw();
+      later(); // Personenzahl kann sich geändert haben → Preisvorschlag neu prüfen
     };
     const read = () => {
       wrap.querySelectorAll("[data-f]").forEach((el) => {
@@ -2574,8 +2622,16 @@ function newEntryDialog(card, pre = {}) {
       if (k === "anreise" && v.abreise <= v.anreise) { v.abreise = iso(addDays(D(v.anreise), 1)); wrap.querySelector('[data-f="abreise"]').value = v.abreise; }
       if (["anreise", "abreise", "apt", "erwachsene", "kinder"].includes(k)) { if (k === "apt") draw(); later(); }
     });
+    wrap.addEventListener("input", (e) => {
+      const k = e.target?.dataset?.f;
+      if (v.art !== "buchung" || (k !== "vorname" && k !== "nachname")) return;
+      v[k] = e.target.value;
+      findGuests();
+    });
     wrap.addEventListener("click", async (e) => {
       const a = e.target?.dataset?.a, art = e.target?.dataset?.art;
+      const g = e.target?.closest?.("[data-g]")?.dataset?.g;
+      if (g !== undefined && hits[Number(g)]) { pickGuest(hits[Number(g)]); return; }
       if (e.target === wrap || a === "abbrechen") { wrap.remove(); resolve(null); return; }
       if (art && art !== v.art) { read(); v.art = art; last = null; draw(); check(); return; }
       if (a !== "ok") return;

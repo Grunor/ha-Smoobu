@@ -183,6 +183,8 @@ def booking_record(
         # v1.17.0: für die Stammgast-Erkennung (Smoobu-Gast-ID, sonst E-Mail/Name)
         "gast_id": booking.get("guestId") if not blocked else None,
         "vorname": first_name(booking) if not blocked else None,
+        # v1.21.0b3: für den Stammgast-Vorschlag in der Maske „＋ → Buchung“ (gaeste.py)
+        "nachname": (booking.get("lastname") or None) if not blocked else None,
         "email": booking.get("email"),
         "telefon": booking.get("phone"),
         "sprache": booking.get("language"),
