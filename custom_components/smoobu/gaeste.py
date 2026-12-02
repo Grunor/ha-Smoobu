@@ -78,6 +78,17 @@ def _latest(items: list[dict[str, Any]], key: str) -> Any:
     return None
 
 
+def _distinct(items: list[dict[str, Any]], key: str) -> list[str]:
+    """Alle verschiedenen Werte eines Felds (Groß-/Kleinschreibung egal), Reihenfolge wie items (jüngste zuerst)."""
+    seen, out = set(), []
+    for r in items:
+        val = str(r.get(key) or "").strip()
+        if val and val.casefold() not in seen:
+            seen.add(val.casefold())
+            out.append(val)
+    return out
+
+
 def search(records: list[dict[str, Any]], query: str, limit: int = MAX_HITS) -> list[dict[str, Any]]:
     """Bekannte Gäste, deren Name alle Suchwörter enthält; jüngster Aufenthalt zuerst.
 
@@ -104,6 +115,8 @@ def search(records: list[dict[str, Any]], query: str, limit: int = MAX_HITS) -> 
             "nachname": last_name(top),
             "email": mail,
             "email_portal": portal_mail(mail),
+            # v1.21.0b4 (Wunsch Betreiber 02.12.2026): alle bekannten Adressen, jüngste zuerst → Auswahl in der Maske
+            "emails": _distinct(items, "email"),
             "telefon": _latest(items, "telefon"),
             "sprache": (str(_latest(items, "sprache") or "")[:2].casefold() or None),
             "erwachsene": top.get("erwachsene"),

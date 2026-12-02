@@ -2,7 +2,7 @@
 
 Aufruf (aus dem Repo-Stamm):
     python -m pytest tools/screenshots/render_neuanlage.py -p no:cacheprovider
-Ergebnis: docs/screenshots/kalender_neu_sperre.png, kalender_neu_buchung.png, kalender_neu_gastvorschlag.png (ab 1.21.0b3) – es geht nichts an Smoobu.
+Ergebnis: docs/screenshots/kalender_neu_sperre.png, kalender_neu_buchung.png, kalender_neu_gastvorschlag.png (ab 1.21.0b3), kalender_neu_preis.png (ab 1.21.0b4) – es geht nichts an Smoobu.
 """
 
 from __future__ import annotations
@@ -57,7 +57,7 @@ def _shots(base: str, token: str, free: tuple[str, str]) -> list[str]:
         dlg.locator("div").first.screenshot(path=str(OUT / "kalender_neu_sperre.png"))
         dlg.locator('[data-art="buchung"]').click()
         try:
-            page.wait_for_function("() => [...document.body.children].some((e) => e.textContent.includes('Preisvorschlag'))", timeout=10000)
+            page.wait_for_function("() => [...document.body.children].some((e) => e.textContent.includes('Preisberechnung'))", timeout=10000)
         except Exception:
             print("DEBUG", page.evaluate("() => [...document.body.children].filter((e) => e.tagName === 'DIV' && e.id !== 'stage').map((e) => e.innerText).join('|').slice(-1500)"))
             raise
@@ -79,9 +79,39 @@ def _shots(base: str, token: str, free: tuple[str, str]) -> list[str]:
         assert dlg.locator('[data-f="vorname"]').input_value() == "Paul"
         assert dlg.locator('[data-f="email"]').input_value().endswith("@example.com")
         assert page.locator("[data-g]").count() == 0
+        # v1.21.0b4: Preisberechnung mit Zusatzoptionen – 1 Hund, Babybett angehakt, eine Position geändert
+        dlg.locator('[data-f="hunde"]').fill("1")
+        dlg.locator('[data-f="hunde"]').dispatch_event("change")
+        page.wait_for_function("() => [...document.querySelectorAll('[data-pp]')].some((e) => e.dataset.pp === 'extra0')", timeout=10000)
+        dlg = page.locator("body > div").filter(has_text="Neue Direktbuchung").last
+        dlg.locator('[data-xo="1"]').check()
+        page.wait_for_function("() => [...document.querySelectorAll('[data-pp]')].some((e) => e.dataset.pp === 'extra1')", timeout=10000)
+        page.wait_for_timeout(300)
+        dlg = page.locator("body > div").filter(has_text="Neue Direktbuchung").last
+        total = float(dlg.locator('[data-f="preis"]').input_value())
+        pp = dlg.locator('[data-pp="extra1"]')
+        pp.fill("10")
+        page.wait_for_timeout(200)
+        assert abs(float(dlg.locator('[data-f="preis"]').input_value()) - (total - 5)) < 0.01
+        dlg.locator("div").first.screenshot(path=str(OUT / "kalender_neu_preis.png"))
+        dlg.locator('[data-a="abbrechen"]').click()
+        # Einstellungen → Preise & Kanäle → Zusatzoptionen (Abrechnung umstellen, Zeile hinzufügen)
+        page.evaluate("([t, c, w]) => showCard(t, c, w)", ["smoobu-settings-card", {"tab": "provisionen"}, 1000])
+        page.wait_for_function("() => { const e = document.querySelector('smoobu-settings-card'); const r = e && e.shadowRoot;"
+                               " return r && r.querySelector('[data-exadd]'); }", timeout=20000)
+        card = page.locator("smoobu-settings-card")
+        card.locator('[data-ex="0:abrechnung"]').select_option("hund_nacht")
+        page.wait_for_timeout(200)
+        card.locator('[data-exadd="pauschal"]').click()
+        page.wait_for_timeout(300)
+        assert card.locator('[data-ex="2:name"]').count() == 1 and card.locator('[data-ex="0:max"]').count() == 1
+        card.locator('[data-ex="2:name"]').fill("Frühstück")
+        card.locator('[data-ex="2:abrechnung"]').select_option("nacht")
+        page.wait_for_timeout(300)
+        card.locator(".grp", has_text="Zusatzoptionen Direktbuchung").screenshot(path=str(OUT / "einstellungen_zusatzoptionen.png"))
         browser.close()
         assert not errors, errors
-    return ["kalender_neu_sperre.png", "kalender_neu_buchung.png", "kalender_neu_gastvorschlag.png"]
+    return ["kalender_neu_sperre.png", "kalender_neu_buchung.png", "kalender_neu_gastvorschlag.png", "kalender_neu_preis.png", "einstellungen_zusatzoptionen.png"]
 
 
 async def test_render_neuanlage(socket_enabled, hass: HomeAssistant, aiohttp_client, hass_access_token) -> None:
@@ -93,7 +123,9 @@ async def test_render_neuanlage(socket_enabled, hass: HomeAssistant, aiohttp_cli
     with patch("custom_components.smoobu.SmoobuClient", lambda *a, **k: demo):
         entry = MockConfigEntry(domain=DOMAIN, unique_id="1000", title="Demo",
                                 data={"api_key": "demo", "api_secret": "demo", "user_id": 1000},
-                                options={"default_checkin": "16:00", "default_checkout": "11:00", "use_webhook": False})
+                                options={"default_checkin": "16:00", "default_checkout": "11:00", "use_webhook": False,
+                                         "direct_extras": [{"name": "Sonderreinigung Hund", "betrag": 10, "abrechnung": "hund", "max": 2},
+                                                           {"name": "Babybett", "betrag": 15, "abrechnung": "pauschal", "max": 0}]})
         entry.add_to_hass(hass)
         assert await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done()

@@ -503,7 +503,7 @@ const EN = {
   "Ob Smoobu dem Gast eine Buchungsbestätigung schickt, hängt von deiner Smoobu-Einstellung für Direktbuchungen ab.": "Whether Smoobu sends the guest a booking confirmation depends on your Smoobu settings for direct bookings.",
   "Buchung anlegen": "Create booking", "Abreise muss nach der Anreise liegen": "Departure must be after arrival", "Anreise liegt in der Vergangenheit": "Arrival is in the past",
   "Höchstens 365 Nächte": "At most 365 nights", "Zeitraum ist schon belegt": "Dates are already taken", "Frei": "Available", "Preisvorschlag": "Suggested price",
-  "Buchungstool": "booking tool", "Tagespreise": "daily rates", "Bitte einen Namen eintragen": "Please enter a name", "Bekannte Gäste": "Known guests", "Aufenthalt": "stay", "Aufenthalte": "stays", "zuletzt": "last", "storniert": "cancelled", "Portal-Adresse": "portal relay address", "Übernimmt Name, Kontakt, Sprache, Personen, Ankunftszeit und Hund": "Fills in name, contact, language, guests, arrival time and dog", "Direktbuchung für": "Direct booking for",
+  "Buchungstool": "booking tool", "Tagespreise": "daily rates", "Bitte einen Namen eintragen": "Please enter a name", "Bekannte Gäste": "Known guests", "weitere": "more", "Preisberechnung": "Price calculation", "Positionen änderbar": "items can be edited", "Nächte (Tagespreise)": "Nights (daily rates)", "Personen & Endreinigung (Smoobu)": "Guests & final cleaning (Smoobu)", "Aufenthalt (Smoobu)": "Stay (Smoobu)", "Hund × Nacht": "dog × night", "Vorschlag neu berechnen": "Recalculate suggestion", "Gesamtpreis von Hand geändert": "Total changed by hand", "übernimmt die Summe": "uses the total", "Smoobu hat die Personenzahl abgelehnt – Personen-Aufpreis fehlt, bitte prüfen.": "Smoobu rejected the number of guests – extra-guest charge missing, please check.", "Zusatzoptionen Direktbuchung": "Extras for direct bookings", "Kommen beim Anlegen einer Direktbuchung über „＋“ zum Smoobu-Preis dazu (Nächte, Personen und Endreinigung rechnet Smoobu). Hunde-Optionen gelten nach der Hundeanzahl, alle anderen werden in der Maske angehakt.": "Added to the Smoobu price when creating a direct booking via \"＋\" (Smoobu calculates nights, guests and final cleaning). Dog extras follow the number of dogs, all others are ticked in the form.", "Abrechnung": "Charged", "Höchstens": "At most", "je Hund": "per dog", "je Hund und Nacht": "per dog and night", "0 = unbegrenzt": "0 = unlimited", "Keine Zusatzoptionen.": "No extras.", "Zusatzoption": "Extra", "Sonderreinigung Hund": "Extra cleaning dog", "z. B. Sonderreinigung Hund": "e.g. extra cleaning dog", "Aufenthalt": "stay", "Aufenthalte": "stays", "zuletzt": "last", "storniert": "cancelled", "Portal-Adresse": "portal relay address", "Übernimmt Name, Kontakt, Sprache, Personen, Ankunftszeit und Hund": "Fills in name, contact, language, guests, arrival time and dog", "Direktbuchung für": "Direct booking for",
   "in Smoobu anlegen?": "create in Smoobu?", "Zeitraum gesperrt": "Dates blocked", "Buchung angelegt": "Booking created",
   "Was der Haken „bezahlt“ je Kanalgruppe bedeutet – beschriftet Buttons und „Wartet auf dich“.": "What the \"paid\" tick means per channel group – labels buttons and \"Waiting for you\".",
   "Lexware Office": "Lexware Office", "API-Key fehlt": "API key missing",
@@ -2475,6 +2475,9 @@ function priceDialog(card, d) {
 // Prüfung, Preisvorschlag und Anlage im Backend (smoobu/booking/create, neuanlage.py): erst prüfen (dry_run), dann anlegen.
 // Buchungen nur als Direktbuchung; Recht „Kalender ändern“, für Buchungen zusätzlich „Gästedaten sehen“; Preis nur mit „Finanzen“.
 // Bestätigungs-Mail an den Gast: Smoobu entscheidet (Konto-Einstellung) – Hinweis in der Maske.
+// v1.21.0b4 (Wunsch Betreiber 02.12.2026): Preis = Smoobu (Nächte + Personen & Endreinigung) + Zusatzoptionen aus den
+// Einstellungen (z. B. Hund pauschal/je Nacht); Aufschlüsselung mit änderbaren Positionen, Gesamtpreis bleibt frei
+// überschreibbar („↻“ holt den Vorschlag zurück). Hat ein Stammgast mehrere E-Mail-Adressen, sind sie wählbar.
 // v1.21.0b3 (Wunsch Betreiber 01.12.2026): Stammgast-Vorschlag beim Tippen in Vor-/Nachname (smoobu/guests/search, gaeste.py).
 // Eigene Liste statt <datalist> (wie bei den Entitäten-Vorschlägen); ein Treffer füllt alle Gastfelder – nicht Notiz,
 // Preis/Zahlung und Kanal (gelten je Buchung). Nur mit Recht „Gästedaten sehen“ (ohne Recht: keine Buchungsmaske).
@@ -2489,7 +2492,9 @@ function newEntryDialog(card, pre = {}) {
     const apts = (info.wohnungen || []).filter((w) => can("belegung", w.apartment_id));
     const today = info.heute || iso(new Date());
     const v = { art: "sperre", apt: pre.apt || apts[0]?.apartment_id, anreise: pre.anreise || today,
-      abreise: pre.abreise || iso(addDays(D(pre.anreise || today), 1)), erwachsene: 2, kinder: 0, sprache: "de", preisVon: null };
+      abreise: pre.abreise || iso(addDays(D(pre.anreise || today), 1)), erwachsene: 2, kinder: 0, sprache: "de", preisVon: null,
+      // v1.21.0b4: Hundeanzahl, angehakte Zusatzoptionen, geänderte Positionen {key: {basis, wert}}, Gesamtpreis von Hand
+      hunde: 0, extras: [], pover: {}, preisManuell: false, emailOptions: [] };
     const mayBook = () => can("gaeste", v.apt);
     const fin = () => can("finanzen", v.apt);
     const wrap = document.createElement("div");
@@ -2500,6 +2505,38 @@ function newEntryDialog(card, pre = {}) {
     const field = (k, type = "text", attrs = "") => `<input type="${type}" data-f="${k}" value="${esc(v[k] ?? "")}" ${attrs} style="${inp}">`;
     let last = null, timer = null;
     let hits = [], hitTimer = null, hitSeq = 0; // Stammgast-Vorschlag: Treffer, Entprellung, Schutz gegen veraltete Antworten
+    // Mehrere E-Mail-Adressen eines Stammgasts: Auswahl als Chips unter dem Feld
+    const emailPick = () => (v.emailOptions || []).length > 1 ? `<span style="display:flex;gap:4px;flex-wrap:wrap">${v.emailOptions.map((m, i) =>
+      `<button data-em="${i}" style="font:12px ${FONT_ATTR};padding:2px 8px;border-radius:999px;cursor:pointer;border:1px solid ${m === v.email ? p.acc : p.line};background:${m === v.email ? p.acc : "none"};color:${m === v.email ? p.accInk : p.ink}">${esc(m)}</button>`).join("")}</span>` : "";
+    // Positionen mit Änderungen der Nutzerin/des Nutzers; eine Änderung verfällt, sobald sich die Grundlage der Position ändert
+    const lines = () => (last?.preis_positionen || []).map((x) => {
+      const o = v.pover[x.key];
+      return { ...x, wert: o && o.basis === x.betrag ? o.wert : x.betrag, geaendert: !!(o && o.basis === x.betrag) };
+    });
+    const lineSum = () => { const l = lines(); return l.length ? Math.round(l.reduce((a, x) => a + (Number(x.wert) || 0), 0) * 100) / 100 : null; };
+    const syncPrice = () => {
+      if (v.preisManuell) return;
+      const sum = lineSum();
+      if (sum === null) return;
+      v.preis = sum;
+      const pf = wrap.querySelector('[data-f="preis"]'); if (pf) pf.value = sum;
+    };
+    const showPrice = () => {
+      const box = wrap.querySelector('[data-x="preis"]');
+      if (!box) return;
+      const l = lines();
+      if (!l.length) { box.innerHTML = ""; return; }
+      const sum = lineSum();
+      const row = (x) => `<div style="display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;font-size:13px">
+        <span>${esc(t(x.text))}${x.einzel !== undefined ? ` <span style="color:${p.mut}">${num(x.menge)} × ${money(x.einzel, "EUR", 2)}${x.einheit ? ` (${esc(t(x.einheit))})` : ""}</span>`
+          : x.key === "naechte" ? ` <span style="color:${p.mut}">${plural(x.menge, t("Nacht"), t("Nächte"))}</span>` : ""}${x.geaendert ? ` <span style="color:${p.acc}">✎</span>` : ""}</span>
+        <span style="display:flex;gap:4px;align-items:center"><input type="number" data-pp="${esc(x.key)}" step="0.01" value="${esc(x.wert)}" style="${inp};width:110px;padding:4px 8px;text-align:right">€</span></div>`;
+      box.innerHTML = `<div style="border:1px solid ${p.line};border-radius:10px;padding:8px 10px;display:grid;gap:6px;background:${p.surf2}">
+        <div style="font-size:12px;color:${p.mut}">${t("Preisberechnung")} – ${t("Positionen änderbar")}</div>${l.map(row).join("")}
+        <div style="display:grid;grid-template-columns:1fr auto;font-size:13px;border-top:1px solid ${p.line};padding-top:6px"><b>${t("Summe")}</b><b>${money(sum, "EUR", 2)}</b></div>
+        ${last.hinweis_preis === "personen_fehlen" ? `<div style="font-size:12px;color:${p.bad}">⚠ ${t("Smoobu hat die Personenzahl abgelehnt – Personen-Aufpreis fehlt, bitte prüfen.")}</div>` : ""}
+        ${v.preisManuell && v.preis !== sum ? `<div style="font-size:12px;color:${p.bad}">${t("Gesamtpreis von Hand geändert")} (${t("Summe")} ${money(sum, "EUR", 2)}) – ↻ ${t("übernimmt die Summe")}</div>` : ""}</div>`;
+    };
     const tg = () => { const w = apts.find((x) => x.apartment_id === v.apt); return { ...(w?.entry_id ? { entry_id: w.entry_id } : {}), apartment_id: v.apt }; };
     const draw = () => {
       const book = v.art === "buchung";
@@ -2511,14 +2548,16 @@ function newEntryDialog(card, pre = {}) {
           ${lab("Notiz (optional)", field("notiz"))}`
         : `<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">${lab("Vorname", field("vorname", "text", 'autocomplete="off"'))}${lab("Nachname", field("nachname", "text", 'autocomplete="off"'))}</div>
           <div data-x="gaeste"></div>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">${lab("E-Mail", field("email", "email"))}${lab("Telefon", field("telefon", "tel"))}
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">${lab("E-Mail", field("email", "email") + emailPick())}${lab("Telefon", field("telefon", "tel"))}
             ${lab("Erwachsene", field("erwachsene", "number", 'min="0" max="50"'))}${lab("Kinder", field("kinder", "number", 'min="0" max="50"'))}
             ${lab("Ankunftszeit (optional)", field("check_in", "time"))}
             ${lab("Sprache", `<select data-f="sprache" style="${inp}">${LANGS.map(([k, l]) => `<option value="${k}" ${v.sprache === k ? "selected" : ""}>${l}</option>`).join("")}</select>`)}</div>
-          <label style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox" data-c="hund" ${v.hund ? "checked" : ""}>🐕 ${t("Mit Hund")}</label>
+          <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center;font-size:14px">
+            <label style="display:flex;gap:8px;align-items:center">🐕 ${t("Hunde")} <input type="number" data-f="hunde" min="0" max="20" value="${esc(v.hunde ?? 0)}" style="${inp};width:72px"></label>
+            ${(last?.zusatzoptionen || []).map((x, i) => x.abrechnung.startsWith("hund") ? "" : `<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-xo="${i}" ${v.extras.includes(i) ? "checked" : ""}>${esc(x.name)}</label>`).join("")}</div>
           ${chans.length > 1 ? lab("Kanal", `<select data-f="kanal_id" style="${inp}">${chans.map((c) => `<option value="${c.id}" ${Number(v.kanal_id) === c.id ? "selected" : ""}>${esc(chn(c.name))}</option>`).join("")}</select>`) : ""}
-          ${fin() ? `<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-            ${lab("Gesamtpreis", field("preis", "number", 'min="0" step="0.01"'))}${lab("Anzahlung (optional)", field("anzahlung", "number", 'min="0" step="0.01"'))}</div>
+          ${fin() ? `<div data-x="preis"></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+            ${lab("Gesamtpreis", `<span style="display:flex;gap:6px;align-items:center">${field("preis", "number", 'min="0" step="0.01"')}<button data-a="neupreis" title="${esc(t("Vorschlag neu berechnen"))}" style="${btn(false)};padding:6px 10px">↻</button></span>`)}${lab("Anzahlung (optional)", field("anzahlung", "number", 'min="0" step="0.01"'))}</div>
             <div style="display:flex;gap:14px;flex-wrap:wrap;font-size:14px"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-c="bezahlt" ${v.bezahlt ? "checked" : ""}>${t("Komplett bezahlt")}</label>
               <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-c="anzahlung_bezahlt" ${v.anzahlung_bezahlt ? "checked" : ""}>${t("Anzahlung bezahlt")}</label></div>` : ""}
           ${lab("Notiz (optional)", field("notiz"))}
@@ -2543,7 +2582,8 @@ function newEntryDialog(card, pre = {}) {
         const meta = [h.aufenthalte ? plural(h.aufenthalte, t("Aufenthalt"), t("Aufenthalte")) : null,
           h.zuletzt_anreise ? `${t("zuletzt")} ${fdate(h.zuletzt_anreise)}${h.zuletzt_storniert ? ` (${t("storniert")})` : ""}` : null,
           h.zuletzt_kanal ? esc(chn(h.zuletzt_kanal)) : null].filter(Boolean).join(" · ");
-        const contact = [h.email ? `${esc(h.email)}${h.email_portal ? ` <span style="color:${p.bad}">(${t("Portal-Adresse")})</span>` : ""}` : null,
+        const more = (h.emails || []).length - 1;
+        const contact = [h.email ? `${esc(h.email)}${h.email_portal ? ` <span style="color:${p.bad}">(${t("Portal-Adresse")})</span>` : ""}${more > 0 ? ` <span style="color:${p.acc}">+${more} ${t("weitere")}</span>` : ""}` : null,
           h.telefon ? esc(h.telefon) : null].filter(Boolean).join(" · ");
         return `<button data-g="${i}" style="display:grid;gap:2px;text-align:left;width:100%;padding:7px 10px;border:none;border-top:${i ? `1px solid ${p.line}` : "none"};background:none;color:${p.ink};cursor:pointer;font:14px ${FONT_ATTR}">
           <span data-g="${i}"><b data-g="${i}">${name}</b>${h.hund ? " 🐕" : ""} <span data-g="${i}" style="color:${p.mut};font-size:12px">${meta}</span></span>
@@ -2570,7 +2610,8 @@ function newEntryDialog(card, pre = {}) {
     const pickGuest = (h) => {
       read();
       Object.assign(v, { vorname: h.vorname || "", nachname: h.nachname || "", email: h.email || "", telefon: h.telefon || "",
-        erwachsene: h.erwachsene ?? v.erwachsene, kinder: h.kinder ?? v.kinder, check_in: h.check_in || "", hund: !!h.hund });
+        erwachsene: h.erwachsene ?? v.erwachsene, kinder: h.kinder ?? v.kinder, check_in: h.check_in || "", hunde: h.hund ? Math.max(Number(h.hunde) || 1, 1) : 0,
+        emailOptions: h.emails || [] });
       if (h.sprache && LANGS.some(([k]) => k === h.sprache)) v.sprache = h.sprache;
       hits = []; hitSeq++; clearTimeout(hitTimer);
       draw();
@@ -2579,14 +2620,14 @@ function newEntryDialog(card, pre = {}) {
     const read = () => {
       wrap.querySelectorAll("[data-f]").forEach((el) => {
         const k = el.dataset.f;
-        v[k] = ["erwachsene", "kinder", "preis", "anzahlung", "apt", "kanal_id"].includes(k) ? (el.value === "" ? null : Number(el.value)) : el.value;
+        v[k] = ["erwachsene", "kinder", "hunde", "preis", "anzahlung", "apt", "kanal_id"].includes(k) ? (el.value === "" ? null : Number(el.value)) : el.value;
       });
       wrap.querySelectorAll("[data-c]").forEach((el) => { v[el.dataset.c] = el.checked; });
     };
     const payload = (dry) => {
       const o = { ...tg(), art: v.art, anreise: v.anreise, abreise: v.abreise, dry_run: dry };
       const keys = v.art === "sperre" ? ["titel", "notiz"] : ["vorname", "nachname", "email", "telefon", "erwachsene", "kinder", "check_in", "sprache",
-        "hund", "notiz", "kanal_id", ...(fin() ? ["preis", "anzahlung", "bezahlt", "anzahlung_bezahlt"] : [])];
+        "hunde", "extras", "notiz", "kanal_id", ...(fin() ? ["preis", "anzahlung", "bezahlt", "anzahlung_bezahlt"] : [])];
       for (const k of keys) if (v[k] !== undefined && v[k] !== null && v[k] !== "") o[k] = v[k];
       return o;
     };
@@ -2598,32 +2639,48 @@ function newEntryDialog(card, pre = {}) {
       const clash = (last.konflikte || []).map((k) => `${k.blockiert ? `🔒 ${esc(k.sperre_titel || t("Sperre"))}` : esc(k.gast || t("Buchung"))} ${fdate(k.anreise)} – ${fdate(k.abreise)}`).join(", ");
       box.innerHTML = bad ? `<span style="color:${p.bad}">⚠ ${last.gruende.map((g) => t(NEW_WHY[g] || g)).join(" · ")}${clash ? `: ${clash}` : ""}</span>`
         : `✓ ${t("Frei")} · ${plural(last.naechte, t("Nacht"), t("Nächte"))}${last.mindestaufenthalt ? ` · <span style="color:${p.bad}">${t("Mindestaufenthalt")} ${last.mindestaufenthalt} ${t("Nächte")}</span>` : ""}`
-          + (last.preis_vorschlag !== undefined && last.preis_vorschlag !== null ? ` · ${t("Preisvorschlag")} ${money(last.preis_vorschlag, "EUR")} (${t(last.preis_basis === "buchungstool" ? "Buchungstool" : "Tagespreise")})` : "")
+          + (last.preis_vorschlag !== undefined && last.preis_vorschlag !== null && !(last.preis_positionen || []).length ? ` · ${t("Preisvorschlag")} ${money(last.preis_vorschlag, "EUR")} (${t(last.preis_basis === "buchungstool" ? "Buchungstool" : "Tagespreise")})` : "")
           + (last.hinweis_smoobu ? `<br>${t("Smoobu")}: ${esc(last.hinweis_smoobu)}` : "");
+      showPrice();
     };
     const check = async () => {
       read();
       try {
         last = await card.store.ws("smoobu/booking/create", payload(true), { cache: false });
-        // Preisvorschlag übernehmen, solange der Preis nicht von Hand geändert wurde
-        if (v.art === "buchung" && last.preis_vorschlag !== undefined && last.preis_vorschlag !== null && (v.preis === null || v.preis === undefined || v.preis === v.preisVon)) {
-          v.preis = last.preis_vorschlag; v.preisVon = last.preis_vorschlag;
-          const pf = wrap.querySelector('[data-f="preis"]'); if (pf) pf.value = v.preis;
-        }
+        // Preis = Summe der (ggf. geänderten) Positionen, solange der Gesamtpreis nicht von Hand überschrieben wurde
+        if (v.art === "buchung") syncPrice();
+        // Zusatzoptionen erst nach der ersten Prüfung bekannt → Maske einmal neu zeichnen
+        const xo = JSON.stringify(last.zusatzoptionen || []);
+        if (v.art === "buchung" && xo !== v.xoSeen) { v.xoSeen = xo; draw(); return; }
         if (v.art === "buchung" && !v.kanal_id && last.kanaele?.length) v.kanal_id = last.kanaele[0].id;
         if (v.art === "buchung" && last.kanaele?.length > 1 && !wrap.querySelector('[data-f="kanal_id"]')) { draw(); return; }
       } catch (e) { last = { gruende: [e?.message || String(e)] }; }
       showCheck();
     };
     const later = () => { clearTimeout(timer); timer = setTimeout(check, 350); };
+    const refreshPriceNote = () => {
+      const box = wrap.querySelector('[data-x="preis"]');
+      if (!box) return;
+      const focus = document.activeElement?.dataset?.pp;
+      showPrice();
+      if (focus) { const el = box.querySelector(`[data-pp="${focus}"]`); if (el) { el.focus(); const n = el.value.length; try { el.setSelectionRange(n, n); } catch (err) { /* number-Feld */ } } }
+    };
     wrap.addEventListener("change", (e) => {
       const k = e.target?.dataset?.f;
       read();
       if (k === "anreise" && v.abreise <= v.anreise) { v.abreise = iso(addDays(D(v.anreise), 1)); wrap.querySelector('[data-f="abreise"]').value = v.abreise; }
-      if (["anreise", "abreise", "apt", "erwachsene", "kinder"].includes(k)) { if (k === "apt") draw(); later(); }
+      if (["anreise", "abreise", "apt", "erwachsene", "kinder", "hunde"].includes(k)) { if (k === "apt") draw(); later(); }
+      const xo = e.target?.dataset?.xo;
+      if (xo !== undefined) { const i = Number(xo); v.extras = e.target.checked ? [...new Set([...v.extras, i])] : v.extras.filter((x) => x !== i); later(); }
     });
     wrap.addEventListener("input", (e) => {
-      const k = e.target?.dataset?.f;
+      const k = e.target?.dataset?.f, pp = e.target?.dataset?.pp;
+      if (pp !== undefined) { // Position geändert → Summe neu, Gesamtpreis folgt (außer von Hand überschrieben)
+        const x = (last?.preis_positionen || []).find((y) => y.key === pp);
+        if (x) v.pover[pp] = { basis: x.betrag, wert: e.target.value === "" ? 0 : Number(e.target.value) };
+        syncPrice(); refreshPriceNote(); return;
+      }
+      if (k === "preis") { v.preis = e.target.value === "" ? null : Number(e.target.value); v.preisManuell = v.preis !== lineSum(); refreshPriceNote(); return; }
       if (v.art !== "buchung" || (k !== "vorname" && k !== "nachname")) return;
       v[k] = e.target.value;
       findGuests();
@@ -2632,6 +2689,9 @@ function newEntryDialog(card, pre = {}) {
       const a = e.target?.dataset?.a, art = e.target?.dataset?.art;
       const g = e.target?.closest?.("[data-g]")?.dataset?.g;
       if (g !== undefined && hits[Number(g)]) { pickGuest(hits[Number(g)]); return; }
+      const em = e.target?.dataset?.em;
+      if (em !== undefined) { read(); v.email = v.emailOptions[Number(em)] || v.email; draw(); return; }
+      if (a === "neupreis") { read(); v.pover = {}; v.preisManuell = false; syncPrice(); showPrice(); return; }
       if (e.target === wrap || a === "abbrechen") { wrap.remove(); resolve(null); return; }
       if (art && art !== v.art) { read(); v.art = art; last = null; draw(); check(); return; }
       if (a !== "ok") return;
@@ -7104,8 +7164,26 @@ class SmoobuSettingsCard extends SmoobuCard {
         <div class="gb">${this.pick("direct_channels", meta.kanaele, chn, true)}${this.err("direct_channels")}</div></div>
       <div class="grp"><div class="gh"><div class="grow"><b>${t("Zahlung über das Portal")}</b><span class="sub">${t("Buchungen dieser Kanäle zählen nicht als offene Zahlung.")}</span></div></div>
         <div class="gb">${this.pick("payment_excluded_channels", meta.kanaele, chn, true)}${this.err("payment_excluded_channels")}</div></div>
+      ${this.extrasBlock()}
       ${d.lexware_enabled ? "" : this.paidMeaningBlock()}
       ${d.module_preise !== false ? this.priceBlocks(meta) : ""}`;
+  }
+  // v1.21.0b4 (Wunsch Betreiber 02.12.2026): Zusatzoptionen für Direktbuchungen über „＋“ im Kalender.
+  // Personen und Endreinigung kommen weiter aus Smoobu (Buchungstool); hier nur, was Smoobu nicht kennt (z. B. Hund).
+  // Hund: pauschal je Hund oder je Hund und Nacht, mit Höchstzahl (0 = unbegrenzt) – Wunsch Betreiber.
+  extrasBlock() {
+    const list = this._draft.direct_extras || [];
+    const modes = [["pauschal", "pauschal"], ["nacht", "je Nacht"], ["hund", "je Hund"], ["hund_nacht", "je Hund und Nacht"]];
+    const rows = list.map((e, i) => `<tr>
+      <td><input type="text" data-ex="${i}:name" maxlength="60" value="${esc(e.name || "")}" placeholder="${esc(t("z. B. Sonderreinigung Hund"))}" style="width:100%;min-width:200px;box-sizing:border-box"></td>
+      <td class="n"><span class="inline" style="justify-content:flex-end"><input type="number" data-ex="${i}:betrag" min="0" max="10000" step="0.01" value="${esc(e.betrag ?? "")}" style="width:90px"><span class="unit">€</span></span></td>
+      <td><select data-ex="${i}:abrechnung">${modes.map(([k, l]) => `<option value="${k}" ${e.abrechnung === k ? "selected" : ""}>${t(l)}</option>`).join("")}</select></td>
+      <td class="n">${String(e.abrechnung || "").startsWith("hund") ? `<input type="number" data-ex="${i}:max" min="0" max="20" step="1" value="${esc(e.max ?? 0)}" style="width:64px" title="${esc(t("0 = unbegrenzt"))}">` : ""}</td>
+      <td><button class="lnk" data-exdel="${i}">${t("Entfernen")}</button></td></tr>`).join("");
+    return `<div class="grp"><div class="gh"><div class="grow"><b>${t("Zusatzoptionen Direktbuchung")}</b>
+        <span class="sub">${t("Kommen beim Anlegen einer Direktbuchung über „＋“ zum Smoobu-Preis dazu (Nächte, Personen und Endreinigung rechnet Smoobu). Hunde-Optionen gelten nach der Hundeanzahl, alle anderen werden in der Maske angehakt.")}</span></div></div>
+      <div class="gb">${rows ? `<div class="scroll"><table class="prov"><thead><tr><th>${t("Name")}</th><th class="n">${t("Betrag")}</th><th>${t("Abrechnung")}</th><th class="n">${t("Höchstens")}</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>` : `<div class="sub">${t("Keine Zusatzoptionen.")}</div>`}
+        <div class="inline"><button class="btn flat sm" data-exadd="hund">＋ ${t("Hund")}</button><button class="btn flat sm" data-exadd="pauschal">＋ ${t("Zusatzoption")}</button></div>${this.err("direct_extras")}</div></div>`;
   }
   // v1.20.0b3: „Bedeutung bezahlt“ ohne Modul Lexware (der Reiter Lexware ist dann ausgeblendet) – nur die Varianten
   // von Hand; mit Lexware steht die Einstellung je Kanalgruppe im Reiter Lexware (dort auch „automatisch“).
@@ -8039,6 +8117,23 @@ class SmoobuSettingsCard extends SmoobuCard {
     }));
     root.querySelectorAll("[data-mk]").forEach((inp) => inp.addEventListener("input", () => {
       d.channel_markups = { ...d.channel_markups, [inp.dataset.mk]: inp.value === "" ? "" : Number(inp.value) }; this.refreshFoot();
+    }));
+    // v1.21.0b4: Zusatzoptionen Direktbuchung
+    root.querySelectorAll("[data-ex]").forEach((el) => el.addEventListener(el.tagName === "SELECT" ? "change" : "input", () => {
+      const [i, k] = el.dataset.ex.split(":");
+      const list = (d.direct_extras || []).map((x) => ({ ...x }));
+      list[Number(i)][k] = ["betrag", "max"].includes(k) ? (el.value === "" ? "" : Number(el.value)) : el.value;
+      d.direct_extras = list;
+      if (k === "abrechnung") redraw(); else this.refreshFoot();
+    }));
+    root.querySelectorAll("[data-exadd]").forEach((b) => b.addEventListener("click", () => {
+      const dog = b.dataset.exadd === "hund";
+      d.direct_extras = [...(d.direct_extras || []), dog ? { name: t("Sonderreinigung Hund"), betrag: 10, abrechnung: "hund", max: 2 }
+        : { name: "", betrag: 0, abrechnung: "pauschal", max: 0 }];
+      redraw();
+    }));
+    root.querySelectorAll("[data-exdel]").forEach((b) => b.addEventListener("click", () => {
+      d.direct_extras = (d.direct_extras || []).filter((_, j) => j !== Number(b.dataset.exdel)); redraw();
     }));
     root.querySelectorAll("[data-mdel]").forEach((b) => b.addEventListener("click", () => {
       const c = { ...d.channel_markups }; delete c[b.dataset.mdel]; d.channel_markups = c; redraw();

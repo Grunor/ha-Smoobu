@@ -164,7 +164,7 @@ Alle Bilder zeigen eine **erfundene Demo-Ferienwohnung**. Die Bilder stammen aus
 **Kalender & Preise:** Anreise und Abreise antippen → sperren oder Preis setzen; Kanalfarben, Tagespreis, Mindestaufenthalt, nicht buchbare Lücken
 ![Kalender](https://raw.githubusercontent.com/Grunor/ha-Smoobu/main/docs/screenshots/kalender_auswahl.png)
 
-**Sperre oder Direktbuchung anlegen (ab 1.20.0, BETA):** „＋“ im Kalender öffnet eine Maske mit Umschalter – Sperre mit Titel und Notiz oder Direktbuchung mit Gastdaten, Preisvorschlag aus Smoobu, Anzahlung und Bezahlt-Status. Ab 1.21.0 schlägt die Maske beim Tippen des Namens **bekannte Gäste** aus allen bisherigen Buchungen vor; ein Tipp übernimmt Name, E-Mail, Telefon, Sprache, Personen, Ankunftszeit und Hund aus dem letzten Aufenthalt
+**Sperre oder Direktbuchung anlegen (ab 1.20.0, BETA):** „＋“ im Kalender öffnet eine Maske mit Umschalter – Sperre mit Titel und Notiz oder Direktbuchung mit Gastdaten, Preisvorschlag aus Smoobu, Anzahlung und Bezahlt-Status. Ab 1.21.0 schlägt die Maske beim Tippen des Namens **bekannte Gäste** aus allen bisherigen Buchungen vor; ein Tipp übernimmt Name, E-Mail, Telefon, Sprache, Personen, Ankunftszeit und Hund aus dem letzten Aufenthalt (mehrere E-Mail-Adressen sind wählbar). Ab 1.21.0 rechnet die Maske den Preis aus Smoobu (Nächte, Personen, Endreinigung) plus **Zusatzoptionen** aus den Einstellungen (z. B. Hund pauschal oder je Nacht); jede Position und der Gesamtpreis sind änderbar
 ![Neue Sperre](https://raw.githubusercontent.com/Grunor/ha-Smoobu/main/docs/screenshots/kalender_neu_sperre.png)
 ![Neue Direktbuchung](https://raw.githubusercontent.com/Grunor/ha-Smoobu/main/docs/screenshots/kalender_neu_buchung.png)
 
@@ -962,7 +962,7 @@ All images show a **fictional demo apartment**. They come from the real integrat
 **Calendar & prices:** tap arrival and departure → block or set price; channel colours, daily price, minimum stay, unbookable gaps
 ![Calendar](https://raw.githubusercontent.com/Grunor/ha-Smoobu/main/docs/screenshots/kalender_auswahl.png)
 
-**Add block or direct booking (since 1.20.0, BETA):** "＋" in the calendar opens a form with a switch – block with title and note, or direct booking with guest data, price suggestion from Smoobu, deposit and paid status. Since 1.21.0 the form suggests **known guests** from all previous bookings while you type the name; picking one fills name, e-mail, phone, language, guests, arrival time and dog from their last stay
+**Add block or direct booking (since 1.20.0, BETA):** "＋" in the calendar opens a form with a switch – block with title and note, or direct booking with guest data, price suggestion from Smoobu, deposit and paid status. Since 1.21.0 the form suggests **known guests** from all previous bookings while you type the name; picking one fills name, e-mail, phone, language, guests, arrival time and dog from their last stay (several e-mail addresses can be picked). Since 1.21.0 the form calculates the price from Smoobu (nights, guests, final cleaning) plus **extras** from the settings (e.g. dog flat or per night); every item and the total can be edited
 ![New block](https://raw.githubusercontent.com/Grunor/ha-Smoobu/main/docs/screenshots/kalender_neu_sperre.png)
 ![New direct booking](https://raw.githubusercontent.com/Grunor/ha-Smoobu/main/docs/screenshots/kalender_neu_buchung.png)
 

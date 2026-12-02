@@ -13,6 +13,18 @@ in `firstName`. Verlangt das Konto weitere Pflichtfelder, ergänzt `SmoobuClient
 Nachname „Home Assistant“ wird beim Anzeigen wieder entfernt, siehe models.block_title).
 
 Hund: Smoobu hat kein Feld dafür; ein Hinweis „🐕 Mit Hund“ in der Notiz wird wie bisher erkannt (models.pet_hint).
+Ab v1.21.0b4 mit Anzahl („🐕 Mit 2 Hunden“), damit die Lexware-Vorschau die Anzahl nicht erneut abfragt.
+
+Preisberechnung (v1.21.0b4, Entscheidungen Betreiber 02.12.2026):
+- Grundlage bleibt Smoobu (wie auf der eigenen Website): Nächte = Summe der Tagespreise (Saisonpreise),
+  „Personen & Endreinigung“ = Buchungstool-Preis − Tagespreise (enthält auch Smoobu-Rabatte; kann negativ sein).
+  Verworfen: eigene Preisregeln in HA für Personen/Reinigung (Werte müssten doppelt gepflegt werden).
+- **Zusatzoptionen** in HA (Einstellungen → Preise & Kanäle): Name, Betrag, Abrechnung
+  pauschal · je Nacht · je Hund · je Hund und Nacht (Hund: pauschal oder je Nacht einstellbar), bei Hunden Höchstzahl.
+  Hunde-Optionen gelten automatisch nach der Hundeanzahl der Maske, die anderen nur, wenn angehakt.
+- In der Maske ist jede Position änderbar, die Summe rechnet mit; der Gesamtpreis bleibt frei überschreibbar.
+- Smoobu lehnt die Personenzahl ab (z. B. „zu viele Gäste“) → Buchungstool ohne Personenzahl (Endreinigung ist
+  dann drin) und Hinweis, dass der Personen-Aufpreis fehlt – statt still nur die Tagespreise zu nehmen.
 """
 
 from __future__ import annotations
@@ -23,6 +35,8 @@ from typing import Any
 from .channel_catalog import SMOOBU_CHANNEL_CATALOG
 
 DOG_NOTE = "🐕 Mit Hund"
+EXTRA_MODES = ("pauschal", "nacht", "hund", "hund_nacht")
+MAX_EXTRAS = 12
 DIRECT_BOOKING_ID = 13  # Smoobu-Kanal „Direct booking“ (Katalog), Rückfall ohne Treffer in den Buchungen
 
 
@@ -67,6 +81,71 @@ def rates_price(rates: dict[str, Any], arrival: str, departure: str) -> dict[str
     return {"preis": total, "mindestaufenthalt": int(min_stay) if min_stay else None}
 
 
+def dog_note(dogs: int) -> str:
+    return DOG_NOTE if dogs <= 1 else f"🐕 Mit {dogs} Hunden"
+
+
+def validate_extras(value: Any) -> list[dict[str, Any]]:
+    """Zusatzoptionen aus den Einstellungen prüfen; Fehler als ValueError (Schlüssel für die Karte)."""
+    if not isinstance(value, list) or len(value) > MAX_EXTRAS:
+        raise ValueError("invalid_list")
+    out = []
+    for e in value:
+        if not isinstance(e, dict):
+            raise ValueError("invalid_list")
+        name = " ".join(str(e.get("name") or "").split())[:60]
+        if not name:
+            raise ValueError("name_missing")
+        try:
+            amount = round(float(e.get("betrag")), 2)
+            cap = int(e.get("max") or 0)
+        except (TypeError, ValueError) as err:
+            raise ValueError("invalid_number") from err
+        mode = e.get("abrechnung") or "pauschal"
+        if mode not in EXTRA_MODES or not 0 <= amount <= 10000 or not 0 <= cap <= 20:
+            raise ValueError("invalid_number")
+        out.append({"name": name, "betrag": amount, "abrechnung": mode, "max": cap if mode.startswith("hund") else 0})
+    return out
+
+
+def extras_from_options(options: dict[str, Any]) -> list[dict[str, Any]]:
+    try:
+        return validate_extras(options.get("direct_extras") or [])
+    except ValueError:
+        return []
+
+
+def price_lines(nights_count: int, rates_total: float | None, tool_total: float | None, extras: list[dict[str, Any]],
+                dogs: int, chosen: list[int]) -> dict[str, Any]:
+    """Aufschlüsselung des Preisvorschlags. Ergebnis {positionen: [...], summe: float | None}.
+
+    Position: key, text, betrag (änderbar in der Maske); Zusatzoptionen zusätzlich menge, einzel, einheit."""
+    lines: list[dict[str, Any]] = []
+    if rates_total is not None:
+        lines.append({"key": "naechte", "text": "Nächte (Tagespreise)", "menge": nights_count, "betrag": round(rates_total, 2)})
+        if tool_total is not None and abs(tool_total - rates_total) >= 0.005:
+            lines.append({"key": "smoobu", "text": "Personen & Endreinigung (Smoobu)", "betrag": round(tool_total - rates_total, 2)})
+    elif tool_total is not None:
+        lines.append({"key": "smoobu", "text": "Aufenthalt (Smoobu)", "betrag": round(tool_total, 2)})
+    if not lines:
+        return {"positionen": [], "summe": None}
+    for i, e in enumerate(extras):
+        mode = e["abrechnung"]
+        if mode.startswith("hund"):
+            qty = min(dogs, e["max"]) if e["max"] else dogs
+            if qty <= 0:
+                continue
+            unit = "Hund" if mode == "hund" else "Hund × Nacht"
+            qty = qty if mode == "hund" else qty * nights_count
+        else:
+            if i not in chosen:
+                continue
+            qty, unit = (1, "pauschal") if mode == "pauschal" else (nights_count, "Nacht")
+        lines.append({"key": f"extra{i}", "text": e["name"], "menge": qty, "einzel": e["betrag"], "einheit": unit,
+                      "betrag": round(qty * e["betrag"], 2)})
+    return {"positionen": lines, "summe": round(sum(x["betrag"] for x in lines), 2)}
+
+
 def direct_channels(records: list[dict[str, Any]], configured: list[str]) -> list[dict[str, Any]]:
     """Auswahl der Direktkanäle mit Smoobu-ID: ID aus den Buchungen, sonst aus dem Katalog; ohne Treffer
     „Direct booking“ (13). Reihenfolge wie in den Einstellungen."""
@@ -105,8 +184,9 @@ def booking_body(apartment_id: int, channel_id: int, arrival: str, departure: st
         if g.get(key) is not None:
             body[api] = int(g[key])
     notice = str(g.get("notiz") or "").strip()
-    if g.get("hund") and "hund" not in notice.casefold():
-        notice = f"{DOG_NOTE}\n{notice}".strip()
+    dogs = int(g.get("hunde") or 0) or (1 if g.get("hund") else 0)
+    if dogs and "hund" not in notice.casefold():
+        notice = f"{dog_note(dogs)}\n{notice}".strip()
     if notice:
         body["notice"] = notice
     if g.get("preis") is not None:

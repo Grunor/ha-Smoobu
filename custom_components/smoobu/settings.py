@@ -61,6 +61,7 @@ from .energie import (
     POWER_SOURCES,
 )
 from . import lexware as lex
+from . import neuanlage
 from . import ust as ust_mod
 from . import lexware_regeln as lex_regeln
 from .lexware_zahlung import DEFAULT_PAID_MEANING, PAID_MEANINGS
@@ -345,6 +346,8 @@ def current(entry: ConfigEntry) -> dict[str, Any]:
         CONF_LASTMINUTE_MAX_DISCOUNT: float(o.get(CONF_LASTMINUTE_MAX_DISCOUNT, DEFAULT_LASTMINUTE_MAX_DISCOUNT)),
         # v1.18.0: Saisons (Statistik/Finanzen: Zeitraum „Saison“, Gruppierung „Saison“)
         "saisons": season_cfg.from_options(o),
+        # v1.21.0b4: Zusatzoptionen für Direktbuchungen (Maske „＋ → Buchung“, siehe neuanlage.price_lines)
+        "direct_extras": neuanlage.extras_from_options(o),
         # v1.20.0 (BETA): Lexware Office (lexware.py). Der API-Key geht nie an die Karte (siehe public()).
         lex.CONF_LEX_ENABLED: bool(lex.opt(o, lex.CONF_LEX_ENABLED)),
         lex.CONF_LEX_KEY: str(o.get(lex.CONF_LEX_KEY) or ""),
@@ -670,6 +673,13 @@ def _markups(value: Any) -> dict[str, float]:
         return parse_markups(value)
     except (TypeError, ValueError) as err:
         raise vol.Invalid("invalid_number") from err
+
+
+def _extras(value: Any) -> list[dict[str, Any]]:
+    try:
+        return neuanlage.validate_extras(value)
+    except ValueError as err:
+        raise vol.Invalid(str(err)) from err
 
 
 def _role_id(value: Any) -> str:
@@ -1087,6 +1097,7 @@ FIELDS: dict[str, Any] = {
     CONF_LASTMINUTE_DAYS: _int(1, 14),
     CONF_LASTMINUTE_MAX_DISCOUNT: _num(0, 30),
     "saisons": season_cfg.validate,
+    "direct_extras": _extras,
     lex.CONF_LEX_ENABLED: bool,
     lex.CONF_LEX_KEY: vol.All(str, vol.Length(max=200)),
     "lexware_api_key_loeschen": bool,

@@ -1063,6 +1063,9 @@ _TEXT = vol.Any(None, vol.All(str, vol.Length(max=200)))
         vol.Optional("erwachsene"): vol.Any(None, vol.All(vol.Coerce(int), vol.Range(min=0, max=50))),
         vol.Optional("kinder"): vol.Any(None, vol.All(vol.Coerce(int), vol.Range(min=0, max=50))),
         vol.Optional("hund", default=False): bool,
+        # v1.21.0b4: Hundeanzahl (ersetzt „hund“, das für ältere Karten bleibt) und angehakte Zusatzoptionen (Index)
+        vol.Optional("hunde"): vol.Any(None, vol.All(vol.Coerce(int), vol.Range(min=0, max=20))),
+        vol.Optional("extras", default=[]): vol.All([vol.All(vol.Coerce(int), vol.Range(min=0, max=50))], vol.Length(max=50)),
         vol.Optional("kanal_id"): vol.Any(None, vol.Coerce(int)),
         vol.Optional("preis"): vol.Any(None, vol.All(vol.Coerce(float), vol.Range(min=0, max=100000))),
         vol.Optional("bezahlt", default=False): bool,
@@ -1101,31 +1104,51 @@ async def ws_booking_create(hass: HomeAssistant, connection: websocket_api.Activ
                               "naechte": max((date.fromisoformat(departure) - date.fromisoformat(arrival)).days, 0)}
     channels = neuanlage.direct_channels(c.records_all(), c.direct_channels)
     suggestion: dict[str, Any] = {"preis": None, "basis": None, "mindestaufenthalt": None}
+    dogs = msg["hunde"] if msg.get("hunde") is not None else (1 if msg.get("hund") else 0)
     if booking and not errors:
         result["kanaele"] = channels
+        extras = neuanlage.extras_from_options(c.config_entry.options)
+        # Zusatzoptionen für die Maske (Beträge nur mit Recht „finanzen“)
+        result["zusatzoptionen"] = [{"name": e["name"], "abrechnung": e["abrechnung"], "max": e["max"],
+                                     **({"betrag": e["betrag"]} if finance else {})} for e in extras]
         guests = (msg.get("erwachsene") or 0) + (msg.get("kinder") or 0) or None
-        # Preisvorschlag: Buchungstool (inkl. Regeln wie Endreinigung/Personen), sonst Summe der Tagespreise
-        try:
-            avail = await c.client.check_availability(int(c.config_entry.data.get(CONF_USER_ID) or 0), arrival, departure, apt, guests)
-            price = ((avail.get("prices") or {}).get(str(apt)) or (avail.get("prices") or {}).get(apt) or {}).get("price")
-            if price is not None:
-                suggestion.update(preis=round(float(price), 2), basis="buchungstool")
-            err = (avail.get("errorMessages") or {}).get(str(apt)) or (avail.get("errorMessages") or {}).get(apt)
-            if err:
-                result["hinweis_smoobu"] = err.get("message")
-        except (SmoobuError, TypeError, ValueError, AttributeError):
-            pass
+        user_id = int(c.config_entry.data.get(CONF_USER_ID) or 0)
+
+        async def tool_price(count: int | None) -> tuple[float | None, str | None]:
+            """Buchungstool-Preis (inkl. Smoobu-Regeln wie Endreinigung/Personen) und ggf. Smoobu-Hinweis."""
+            try:
+                avail = await c.client.check_availability(user_id, arrival, departure, apt, count)
+            except (SmoobuError, TypeError, ValueError, AttributeError):
+                return None, None
+            prices, errs = avail.get("prices") or {}, avail.get("errorMessages") or {}
+            price = (prices.get(str(apt)) or prices.get(apt) or {}).get("price")
+            err = errs.get(str(apt)) or errs.get(apt)
+            try:
+                return (round(float(price), 2) if price is not None else None), (err or {}).get("message")
+            except (TypeError, ValueError):
+                return None, (err or {}).get("message")
+
+        tool, hint = await tool_price(guests)
+        if hint:
+            result["hinweis_smoobu"] = hint
+        if tool is None and guests:
+            # v1.21.0b4: Smoobu lehnt die Personenzahl ab → ohne Personenzahl (Endreinigung bleibt drin), Hinweis
+            tool, _ = await tool_price(None)
+            if tool is not None:
+                result["hinweis_preis"] = "personen_fehlen"
+        rates_total = None
         try:
             rp = neuanlage.rates_price(await c.client.get_rates(apt, arrival, (date.fromisoformat(departure) - timedelta(days=1)).isoformat()),
                                        arrival, departure)
             suggestion["mindestaufenthalt"] = rp["mindestaufenthalt"] if rp["mindestaufenthalt"] and rp["mindestaufenthalt"] > result["naechte"] else None
-            if suggestion["preis"] is None and rp["preis"] is not None:
-                suggestion.update(preis=rp["preis"], basis="tagespreise")
+            rates_total = rp["preis"]
         except SmoobuError:
             pass
+        calc = neuanlage.price_lines(result["naechte"], rates_total, tool, extras, dogs, msg.get("extras") or [])
+        suggestion.update(preis=calc["summe"], basis="buchungstool" if tool is not None else ("tagespreise" if calc["summe"] is not None else None))
         result["mindestaufenthalt"] = suggestion["mindestaufenthalt"]
         if finance:
-            result.update(preis_vorschlag=suggestion["preis"], preis_basis=suggestion["basis"])
+            result.update(preis_vorschlag=suggestion["preis"], preis_basis=suggestion["basis"], preis_positionen=calc["positionen"])
     if msg["dry_run"] or errors:
         connection.send_result(msg["id"], {**result, "gespeichert": False})
         return
@@ -1137,6 +1160,7 @@ async def ws_booking_create(hass: HomeAssistant, connection: websocket_api.Activ
                 return
             data = {k: msg.get(k) for k in ("vorname", "nachname", "email", "telefon", "sprache", "check_in", "erwachsene",
                                             "kinder", "hund", "notiz", "bezahlt", "anzahlung", "anzahlung_bezahlt")}
+            data["hunde"] = dogs
             data["preis"] = msg.get("preis") if finance and msg.get("preis") is not None else suggestion["preis"]
             if not finance:
                 data.update(anzahlung=None, bezahlt=False)
