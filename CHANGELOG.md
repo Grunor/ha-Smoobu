@@ -10,6 +10,12 @@ Changes are collected on the `develop` branch under "Unreleased". A release is c
 
 - Doku: deutlicher Hinweis oben in der README, im Screenshot-Abschnitt und in `docs/screenshots/README.md`, dass alle Namen, Buchungen, Beträge und Nachrichten in Bildern, Beispielen und Tests frei erfunden sind / docs: clear notice that all names, bookings, amounts and messages in images, examples and tests are made up
 
+## 1.21.0b5
+
+- Preisberechnung im Buchungsfenster: **Endreinigung und Personen getrennt**. Endreinigung = Smoobu-Buchungstool für 1 Person − Tagespreise; **Aufpreis ab 2. Person** = Buchungstool für alle Gäste − Buchungstool für 1 Person, angezeigt als Personen × Nächte × Betrag (z. B. 3 × 10 €)
+- Lehnt Smoobu die Personenzahl ab, wird der Aufpreis aus dem Preis für 2 Personen hochgerechnet und als „geschätzt“ markiert
+- / Price calculation: **final cleaning and extra guests are separate items**; extra-guest charge shown as guests × nights × amount. If Smoobu rejects the number of guests, the charge is extrapolated from the price for 2 guests and marked as estimated
+
 ## 1.21.0b4
 
 - **Preisberechnung beim Anlegen einer Direktbuchung** (BETA „＋“ im Kalender): Aufschlüsselung im Buchungsfenster – Nächte (Summe der Smoobu-Tagespreise), Personen & Endreinigung laut Smoobu-Buchungstool und **Zusatzoptionen**. Jede Position ist änderbar, die Summe rechnet mit; der Gesamtpreis bleibt frei überschreibbar, „↻“ holt den Vorschlag zurück. Ohne Recht „Finanzen“ wird der berechnete Vorschlag gespeichert

@@ -1128,14 +1128,18 @@ async def ws_booking_create(hass: HomeAssistant, connection: websocket_api.Activ
             except (TypeError, ValueError):
                 return None, (err or {}).get("message")
 
-        tool, hint = await tool_price(guests)
+        # v1.21.0b5: Buchungstool für 1 Person (Basis inkl. Endreinigung) und für alle Gäste → Personen-Aufpreis getrennt
+        tool_one, hint_one = await tool_price(1)
+        tool_all, hint = (tool_one, hint_one) if not guests or guests <= 1 else await tool_price(guests)
         if hint:
             result["hinweis_smoobu"] = hint
-        if tool is None and guests:
-            # v1.21.0b4: Smoobu lehnt die Personenzahl ab → ohne Personenzahl (Endreinigung bleibt drin), Hinweis
-            tool, _ = await tool_price(None)
-            if tool is not None:
-                result["hinweis_preis"] = "personen_fehlen"
+        estimated = False
+        if tool_all is None and guests and guests > 1:
+            two = (await tool_price(2))[0] if guests > 2 else None
+            tool_all = neuanlage.estimate_guests(tool_one, two, guests)
+            estimated = tool_all is not None
+            result["hinweis_preis"] = "personen_geschaetzt" if estimated else "personen_fehlen"
+        tool = tool_all if tool_all is not None else tool_one
         rates_total = None
         try:
             rp = neuanlage.rates_price(await c.client.get_rates(apt, arrival, (date.fromisoformat(departure) - timedelta(days=1)).isoformat()),
@@ -1144,7 +1148,8 @@ async def ws_booking_create(hass: HomeAssistant, connection: websocket_api.Activ
             rates_total = rp["preis"]
         except SmoobuError:
             pass
-        calc = neuanlage.price_lines(result["naechte"], rates_total, tool, extras, dogs, msg.get("extras") or [])
+        calc = neuanlage.price_lines(result["naechte"], rates_total, tool_one, tool_all, max((guests or 1) - 1, 0), extras, dogs,
+                                     msg.get("extras") or [], estimated)
         suggestion.update(preis=calc["summe"], basis="buchungstool" if tool is not None else ("tagespreise" if calc["summe"] is not None else None))
         result["mindestaufenthalt"] = suggestion["mindestaufenthalt"]
         if finance:

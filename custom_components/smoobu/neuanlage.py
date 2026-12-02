@@ -16,15 +16,16 @@ Hund: Smoobu hat kein Feld dafür; ein Hinweis „🐕 Mit Hund“ in der Notiz 
 Ab v1.21.0b4 mit Anzahl („🐕 Mit 2 Hunden“), damit die Lexware-Vorschau die Anzahl nicht erneut abfragt.
 
 Preisberechnung (v1.21.0b4, Entscheidungen Betreiber 02.12.2026):
-- Grundlage bleibt Smoobu (wie auf der eigenen Website): Nächte = Summe der Tagespreise (Saisonpreise),
-  „Personen & Endreinigung“ = Buchungstool-Preis − Tagespreise (enthält auch Smoobu-Rabatte; kann negativ sein).
+- Grundlage bleibt Smoobu (wie auf der eigenen Website): Nächte = Summe der Tagespreise (Saisonpreise).
+  Ab v1.21.0b5 getrennt (Wunsch Betreiber): Endreinigung = Buchungstool für 1 Person − Tagespreise,
+  Aufpreis ab 2. Person = Buchungstool für alle Gäste − Buchungstool für 1 Person, als Personen × Nächte × Betrag.
   Verworfen: eigene Preisregeln in HA für Personen/Reinigung (Werte müssten doppelt gepflegt werden).
 - **Zusatzoptionen** in HA (Einstellungen → Preise & Kanäle): Name, Betrag, Abrechnung
   pauschal · je Nacht · je Hund · je Hund und Nacht (Hund: pauschal oder je Nacht einstellbar), bei Hunden Höchstzahl.
   Hunde-Optionen gelten automatisch nach der Hundeanzahl der Maske, die anderen nur, wenn angehakt.
 - In der Maske ist jede Position änderbar, die Summe rechnet mit; der Gesamtpreis bleibt frei überschreibbar.
-- Smoobu lehnt die Personenzahl ab (z. B. „zu viele Gäste“) → Buchungstool ohne Personenzahl (Endreinigung ist
-  dann drin) und Hinweis, dass der Personen-Aufpreis fehlt – statt still nur die Tagespreise zu nehmen.
+- Smoobu lehnt die Personenzahl ab (z. B. „zu viele Gäste“) → Aufpreis aus dem Preis für 2 Personen hochgerechnet
+  und als „geschätzt“ markiert; geht auch das nicht, fehlt der Aufpreis mit Hinweis (statt still nur Tagespreise).
 """
 
 from __future__ import annotations
@@ -115,18 +116,30 @@ def extras_from_options(options: dict[str, Any]) -> list[dict[str, Any]]:
         return []
 
 
-def price_lines(nights_count: int, rates_total: float | None, tool_total: float | None, extras: list[dict[str, Any]],
-                dogs: int, chosen: list[int]) -> dict[str, Any]:
+def price_lines(nights_count: int, rates_total: float | None, tool_base: float | None, tool_guests: float | None,
+                extra_guests: int, extras: list[dict[str, Any]], dogs: int, chosen: list[int],
+                estimated: bool = False) -> dict[str, Any]:
     """Aufschlüsselung des Preisvorschlags. Ergebnis {positionen: [...], summe: float | None}.
 
-    Position: key, text, betrag (änderbar in der Maske); Zusatzoptionen zusätzlich menge, einzel, einheit."""
+    v1.21.0b5 (Wunsch Betreiber 02.12.2026): Endreinigung und Personen getrennt, Personen als Nachtpreis.
+    - tool_base   = Smoobu-Buchungstool für 1 Person (Nächte + Endreinigung + sonstige Smoobu-Regeln)
+    - tool_guests = Buchungstool für alle Gäste (bzw. geschätzt, siehe websocket_api) – Differenz = Aufpreis Personen
+    Position: key, text, betrag (änderbar in der Maske); mit Menge zusätzlich menge, einzel, einheit."""
     lines: list[dict[str, Any]] = []
+    base = tool_base if tool_base is not None else (tool_guests if not extra_guests else None)
     if rates_total is not None:
         lines.append({"key": "naechte", "text": "Nächte (Tagespreise)", "menge": nights_count, "betrag": round(rates_total, 2)})
-        if tool_total is not None and abs(tool_total - rates_total) >= 0.005:
-            lines.append({"key": "smoobu", "text": "Personen & Endreinigung (Smoobu)", "betrag": round(tool_total - rates_total, 2)})
-    elif tool_total is not None:
-        lines.append({"key": "smoobu", "text": "Aufenthalt (Smoobu)", "betrag": round(tool_total, 2)})
+        if base is not None and abs(base - rates_total) >= 0.005:
+            lines.append({"key": "reinigung", "text": "Endreinigung (Smoobu)", "betrag": round(base - rates_total, 2)})
+    elif base is not None:
+        lines.append({"key": "reinigung", "text": "Aufenthalt (Smoobu)", "betrag": round(base, 2)})
+    elif tool_guests is not None:
+        lines.append({"key": "personen", "text": "Aufenthalt (Smoobu)", "betrag": round(tool_guests, 2)})
+    if base is not None and tool_guests is not None and extra_guests > 0 and abs(tool_guests - base) >= 0.005:
+        qty = extra_guests * max(nights_count, 1)
+        diff = round(tool_guests - base, 2)
+        lines.append({"key": "personen", "text": "Aufpreis ab 2. Person", "menge": qty, "einzel": round(diff / qty, 2),
+                      "einheit": "Person × Nacht", "betrag": diff, **({"geschaetzt": True} if estimated else {})})
     if not lines:
         return {"positionen": [], "summe": None}
     for i, e in enumerate(extras):
@@ -144,6 +157,13 @@ def price_lines(nights_count: int, rates_total: float | None, tool_total: float 
         lines.append({"key": f"extra{i}", "text": e["name"], "menge": qty, "einzel": e["betrag"], "einheit": unit,
                       "betrag": round(qty * e["betrag"], 2)})
     return {"positionen": lines, "summe": round(sum(x["betrag"] for x in lines), 2)}
+
+
+def estimate_guests(tool_one: float | None, tool_two: float | None, guests: int) -> float | None:
+    """Smoobu lehnt die Personenzahl ab: Aufpreis je weitere Person aus dem Preis für 2 Personen hochrechnen."""
+    if tool_one is None or tool_two is None or guests < 2:
+        return None
+    return round(tool_one + (tool_two - tool_one) * (guests - 1), 2)
 
 
 def direct_channels(records: list[dict[str, Any]], configured: list[str]) -> list[dict[str, Any]]:

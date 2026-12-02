@@ -17,22 +17,26 @@ BETT = {"name": "Babybett", "betrag": 15, "abrechnung": "pauschal", "max": 0}
 
 def test_positionen():
     extras = neuanlage.validate_extras([HUND, HUND_NACHT, FRUEH, BETT])
-    # Rechnung des Betreibers: 3 × 62 + Aufpreis 2. Person 3 × 10 + Endreinigung 10 = 226; dazu 1 Hund
-    r = neuanlage.price_lines(3, 186.0, 226.0, extras, dogs=1, chosen=[3])
-    assert [x["key"] for x in r["positionen"]] == ["naechte", "smoobu", "extra0", "extra1", "extra3"]
-    assert r["positionen"][1]["betrag"] == 40.0
-    assert r["positionen"][3]["menge"] == 3 and r["positionen"][3]["betrag"] == 15.0  # 1 Hund × 3 Nächte × 5 €
-    assert r["summe"] == 226 + 10 + 15 + 15
-    # Höchstzahl 2 Hunde (pauschal), je Nacht ohne Grenze
-    r = neuanlage.price_lines(2, 100.0, 110.0, extras, dogs=3, chosen=[2])
+    # Rechnung des Betreibers: 3 × 62 + Endreinigung 10 = 196 (1 Person); 2 Personen 226 → Aufpreis 3 × 10
+    r = neuanlage.price_lines(3, 186.0, 196.0, 226.0, 1, extras, dogs=1, chosen=[3])
     by = {x["key"]: x for x in r["positionen"]}
+    assert list(by) == ["naechte", "reinigung", "personen", "extra0", "extra1", "extra3"]
+    assert by["reinigung"]["betrag"] == 10.0
+    assert by["personen"]["menge"] == 3 and by["personen"]["einzel"] == 10.0 and by["personen"]["betrag"] == 30.0
+    assert by["extra1"]["menge"] == 3 and by["extra1"]["betrag"] == 15.0  # 1 Hund × 3 Nächte × 5 €
+    assert r["summe"] == 236 + 15 + 15
+    # 3 Personen: 2 Zusatzpersonen × 2 Nächte; Höchstzahl 2 Hunde (pauschal), je Nacht ohne Grenze
+    r = neuanlage.price_lines(2, 100.0, 110.0, 150.0, 2, extras, dogs=3, chosen=[2], estimated=True)
+    by = {x["key"]: x for x in r["positionen"]}
+    assert by["personen"]["menge"] == 4 and by["personen"]["einzel"] == 10.0 and by["personen"]["geschaetzt"]
     assert by["extra0"]["menge"] == 2 and by["extra1"]["menge"] == 6 and by["extra2"]["betrag"] == 16.0
-    # ohne Hund, nichts angehakt: nur Smoobu; Smoobu = Tagespreise → keine Differenzzeile
-    r = neuanlage.price_lines(2, 100.0, 100.0, extras, dogs=0, chosen=[])
+    # 1 Person, Smoobu = Tagespreise → nur Nächte
+    r = neuanlage.price_lines(2, 100.0, 100.0, 100.0, 0, extras, dogs=0, chosen=[])
     assert [x["key"] for x in r["positionen"]] == ["naechte"] and r["summe"] == 100.0
     # nur Buchungstool bekannt / gar nichts bekannt
-    assert neuanlage.price_lines(2, None, 120.0, [], 0, [])["positionen"][0]["text"] == "Aufenthalt (Smoobu)"
-    assert neuanlage.price_lines(2, None, None, extras, 1, [0])["summe"] is None
+    assert neuanlage.price_lines(2, None, 120.0, 140.0, 1, [], 0, [])["positionen"][0]["text"] == "Aufenthalt (Smoobu)"
+    assert neuanlage.price_lines(2, None, None, None, 1, extras, 1, [0])["summe"] is None
+    assert neuanlage.estimate_guests(196.0, 226.0, 3) == 256.0 and neuanlage.estimate_guests(None, 226.0, 3) is None
 
 
 def test_validierung_und_hundenotiz():
@@ -75,14 +79,16 @@ async def test_websocket(hass, setup, aioclient_mock, hass_ws_client):  # noqa: 
 
     async def fake(user, arr, dep, apt, guests=None):
         calls.append(guests)
-        if guests:
+        if guests > 2:
             return {"availableApartments": [], "errorMessages": {str(apt): {"message": "The number of guests exceeds the limit of the apartment."}}}
-        return {"availableApartments": [apt], "prices": {str(apt): {"price": 300.0}}}
+        return {"availableApartments": [apt], "prices": {str(apt): {"price": 300.0 + 30 * (guests - 1)}}}
 
     with patch.object(client, "check_availability", side_effect=fake):
         r = (await _call(ws, 4, **{**q, "kinder": 3}))["result"]
-    assert calls == [5, None] and r["hinweis_preis"] == "personen_fehlen" and r["preis_basis"] == "buchungstool"
-    assert r["preis_vorschlag"] == 300.0 and r["hinweis_smoobu"].startswith("The number")
+    # 1 Person, 5 Personen (abgelehnt), 2 Personen → 4 Zusatzpersonen × 30 € geschätzt
+    assert calls == [1, 5, 2] and r["hinweis_preis"] == "personen_geschaetzt" and r["preis_basis"] == "buchungstool"
+    pers = [x for x in r["preis_positionen"] if x["key"] == "personen"][0]
+    assert pers["betrag"] == 120.0 and pers["geschaetzt"] and r["hinweis_smoobu"].startswith("The number")
     # Speichern ohne Preisangabe übernimmt den Vorschlag inkl. Zusatzoptionen; Notiz mit Hundeanzahl
     r = (await _call(ws, 5, **q, vorname="Max", hunde=2, extras=[1], dry_run=False))["result"]
     body = _body([c for c in aioclient_mock.mock_calls if c[0] == "POST" and str(c[1]).endswith("/api/reservations")][-1])

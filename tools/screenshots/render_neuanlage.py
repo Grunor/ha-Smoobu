@@ -17,6 +17,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
+from datetime import date, timedelta
 
 sys.path.insert(0, str(Path(__file__).parent))
 from demo_data import DemoClient  # noqa: E402
@@ -31,7 +32,12 @@ SCALE = float(os.environ.get("SMOOBU_SHOT_SCALE", "1.5"))
 
 class Demo(DemoClient):
     async def check_availability(self, customer_id, arrival, departure, apartment_id, guests=None):
-        return {"availableApartments": [apartment_id], "prices": {str(apartment_id): {"price": 389.0, "currency": "EUR"}}}
+        # wie ein Smoobu-Konto mit Aufpreis ab der 2. Person (10 € je Nacht) und Endreinigung 10 €
+        nights = (date.fromisoformat(departure) - date.fromisoformat(arrival)).days
+        rates = await self.get_rates(apartment_id, arrival, (date.fromisoformat(departure) - timedelta(days=1)).isoformat())
+        base = sum((rates.get((date.fromisoformat(arrival) + timedelta(days=i)).isoformat()) or {}).get("price") or 0 for i in range(nights))
+        price = base + 10 + 10 * nights * max((guests or 1) - 1, 0)
+        return {"availableApartments": [apartment_id], "prices": {str(apartment_id): {"price": float(price), "currency": "EUR"}}}
 
 
 def _shots(base: str, token: str, free: tuple[str, str]) -> list[str]:
