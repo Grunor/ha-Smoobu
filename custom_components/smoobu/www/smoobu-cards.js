@@ -22,7 +22,7 @@
  * der Ausgabe maskiert (esc), damit kein fremdes HTML ausgeführt wird.
  */
 
-const SMOOBU_CARDS_VERSION = "1.21.0b2";
+const SMOOBU_CARDS_VERSION = "1.21.0b7";
 
 // ---------------------------------------------------------------------------
 // Texte (Deutsch; Englisch für HA-Oberflächen in anderer Sprache)
@@ -498,7 +498,7 @@ const EN = {
   "Sperre oder Buchung eintragen": "Add block or booking", "🔒 Sperre": "🔒 Block", "🛏 Buchung": "🛏 Booking", "Neue Direktbuchung": "New direct booking",
   "Zeitraum sperren": "Block dates", "Titel (optional)": "Title (optional)", "z. B. Eigennutzung, Renovierung": "e.g. own use, renovation",
   "Notiz (optional)": "Note (optional)", "Vorname": "First name", "Nachname": "Last name", "Telefon": "Phone", "Erwachsene": "Adults", "Kinder": "Children",
-  "Ankunftszeit (optional)": "Arrival time (optional)", "Sprache": "Language", "Mit Hund": "With dog", "Kanal": "Channel", "Gesamtpreis": "Total price",
+  "Ankunftszeit (optional)": "Arrival time (optional)", "Beginn (Uhrzeit, optional)": "Start (time, optional)", "Ende (Uhrzeit, optional)": "End (time, optional)", "Sprache": "Language", "Mit Hund": "With dog", "Kanal": "Channel", "Gesamtpreis": "Total price",
   "Anzahlung (optional)": "Deposit (optional)", "Komplett bezahlt": "Fully paid", "Anzahlung bezahlt": "Deposit paid",
   "Ob Smoobu dem Gast eine Buchungsbestätigung schickt, hängt von deiner Smoobu-Einstellung für Direktbuchungen ab.": "Whether Smoobu sends the guest a booking confirmation depends on your Smoobu settings for direct bookings.",
   "Buchung anlegen": "Create booking", "Abreise muss nach der Anreise liegen": "Departure must be after arrival", "Anreise liegt in der Vergangenheit": "Arrival is in the past",
@@ -2546,6 +2546,7 @@ function newEntryDialog(card, pre = {}) {
       const aptSel = apts.length > 1 ? lab("Wohnung", `<select data-f="apt" style="${inp}">${apts.map((w) => `<option value="${w.apartment_id}" ${w.apartment_id === v.apt ? "selected" : ""}>${esc(w.name)}</option>`).join("")}</select>`) : "";
       const chans = (last?.kanaele || []);
       const bookFields = !book ? `${lab("Titel (optional)", field("titel", "text", `maxlength="60" placeholder="${esc(t("z. B. Eigennutzung, Renovierung"))}"`), betaInline("sperre_titel"))}
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">${lab("Beginn (Uhrzeit, optional)", field("check_in", "time"))}${lab("Ende (Uhrzeit, optional)", field("check_out", "time"))}</div>
           ${lab("Notiz (optional)", field("notiz"))}`
         : `<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">${lab("Vorname", field("vorname", "text", 'autocomplete="off"'))}${lab("Nachname", field("nachname", "text", 'autocomplete="off"'))}</div>
           <div data-x="gaeste"></div>
@@ -2627,7 +2628,7 @@ function newEntryDialog(card, pre = {}) {
     };
     const payload = (dry) => {
       const o = { ...tg(), art: v.art, anreise: v.anreise, abreise: v.abreise, dry_run: dry };
-      const keys = v.art === "sperre" ? ["titel", "notiz"] : ["vorname", "nachname", "email", "telefon", "erwachsene", "kinder", "check_in", "sprache",
+      const keys = v.art === "sperre" ? ["titel", "notiz", "check_in", "check_out"] : ["vorname", "nachname", "email", "telefon", "erwachsene", "kinder", "check_in", "sprache",
         "hunde", "extras", "notiz", "kanal_id", ...(fin() ? ["preis", "anzahlung", "bezahlt", "anzahlung_bezahlt"] : [])];
       for (const k of keys) if (v[k] !== undefined && v[k] !== null && v[k] !== "") o[k] = v[k];
       return o;

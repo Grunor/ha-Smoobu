@@ -10,6 +10,11 @@ Changes are collected on the `develop` branch under "Unreleased". A release is c
 
 - Doku: deutlicher Hinweis oben in der README, im Screenshot-Abschnitt und in `docs/screenshots/README.md`, dass alle Namen, Buchungen, Beträge und Nachrichten in Bildern, Beispielen und Tests frei erfunden sind / docs: clear notice that all names, bookings, amounts and messages in images, examples and tests are made up
 
+## 1.21.0b7
+
+- **Sperrzeiten ohne Uhrzeit:** Smoobu liefert für Sperren die Standard-Check-in/-out-Zeiten der Wohnung mit – die werden nicht mehr angezeigt. In der Maske „＋ → Sperre“ lassen sich Beginn und Ende optional als Uhrzeit angeben; nur dann stehen sie an der Sperre / **blocked periods without times:** the apartment's default check-in/out times Smoobu returns for blocks are no longer shown; start and end time can optionally be entered in the "＋ → block" form
+- **Sperre für spätere Reinigung mit Titel** „Reinigung geplant“ (in Smoobu und in den Karten), gilt für neu angelegte Sperren / **block for a later cleaning gets the title** "Reinigung geplant" (for newly created blocks)
+
 ## 1.21.0b6
 
 - **Lexware: Rechnungsentwurf scheiterte mit „Referenced contact needs to have exactly one billing address“** (#25), wenn die Buchung keine Anschrift hat (z. B. Website-Buchungen). Neue Kontakte bekommen jetzt immer eine Rechnungsadresse (mindestens das Land), vorhandene Kontakte ohne Rechnungsadresse werden ergänzt; lässt Lexware das nicht zu (mehrere Adressen), steht die Anschrift direkt auf der Rechnung und die Vorschau weist darauf hin / **Lexware: invoice draft failed with "Referenced contact needs to have exactly one billing address"** (#25) for bookings without an address. New contacts always get a billing address (at least the country), existing contacts without one are completed; if Lexware does not allow that, the address is put directly on the invoice

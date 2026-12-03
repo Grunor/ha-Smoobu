@@ -1060,6 +1060,7 @@ _TEXT = vol.Any(None, vol.All(str, vol.Length(max=200)))
         vol.Optional("vorname"): _TEXT, vol.Optional("nachname"): _TEXT, vol.Optional("email"): _TEXT,
         vol.Optional("telefon"): _TEXT, vol.Optional("sprache"): vol.Any(None, vol.All(str, vol.Length(max=5))),
         vol.Optional("check_in"): vol.Any(None, vol.Match(r"^\d{2}:\d{2}$")),
+        vol.Optional("check_out"): vol.Any(None, vol.Match(r"^\d{2}:\d{2}$")),  # v1.21.0b7: nur Sperre (optional)
         vol.Optional("erwachsene"): vol.Any(None, vol.All(vol.Coerce(int), vol.Range(min=0, max=50))),
         vol.Optional("kinder"): vol.Any(None, vol.All(vol.Coerce(int), vol.Range(min=0, max=50))),
         vol.Optional("hund", default=False): bool,
@@ -1176,7 +1177,9 @@ async def ws_booking_create(hass: HomeAssistant, connection: websocket_api.Activ
                 connection.send_error(msg["id"], "no_block_channel", "Keine Sperrzeit in Smoobu gefunden, aus der die ID des Sperr-Kanals "
                                       "gelesen werden kann. Bitte einmal in Smoobu einen Zeitraum sperren.")
                 return
-            res = await c.client.create_block(neuanlage.block_body(apt, chan, arrival, departure, msg.get("titel"), msg.get("notiz")))
+            res = await c.client.create_block(neuanlage.block_body(apt, chan, arrival, departure, msg.get("titel"), msg.get("notiz"),
+                                                                   msg.get("check_in"), msg.get("check_out")))
+            await c.async_set_block_times((res or {}).get("id"), msg.get("check_in"), msg.get("check_out"))
     except SmoobuError as err:
         missing = block_missing_fields(err)
         if missing:

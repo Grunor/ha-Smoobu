@@ -117,6 +117,7 @@ CONF_CLEANING_MINUTES_BY_USER = "cleaning_minutes_by_user"  # v1.19.1b4: {HA-Ben
 _PERSON_KEYS = ("erledigt_von", "erledigt_von_id")
 ACTIONS = ("uebernehmen", "abgeben", "zuweisen", "erledigt", "offen", "dauer", "nachtragen", "planen")
 BLOCK_NOTICE = "Reinigung geplant (HA)"   # v1.20.0: Hinweis an der automatischen Sperre in Smoobu
+BLOCK_TITLE = "Reinigung geplant"  # v1.21.0b7: Titel der Sperre (Smoobu: Vorname), Wunsch Betreiber 03.12.2026
 BLOCK_GRACE = timedelta(minutes=15)       # frisch angelegte Sperre fehlt evtl. noch in den Daten → nicht als gelöscht werten
 _BLOCK_KEYS = ("sperre_id", "sperre_von", "sperre_bis", "sperre_seit")
 # v1.19.1: Diese Aktionen gehen (nur mit „Reinigung zuweisen“) auch für Abreisen außerhalb des Board-Fensters
@@ -757,7 +758,8 @@ class CleaningBoard:
             raise CleaningError("no_block_channel")
         async def create(rng: tuple[str, str]) -> Any:
             res = await client.create_block({"arrivalDate": rng[0], "departureDate": rng[1], "apartmentId": item["wohnung_id"],
-                                             "channelId": channel_id, "notice": f"{BLOCK_NOTICE} · {item['key']}"})
+                                             "channelId": channel_id, "firstName": BLOCK_TITLE,
+                                             "notice": f"{BLOCK_NOTICE} · {item['key']}"})
             return (res or {}).get("id")
         try:
             rid = await create(want)

@@ -373,6 +373,7 @@ async def test_reinigung_planen_sperren(hass, setup, hass_ws_client, hass_read_o
     body = body_of(calls("POST")[-1])
     assert (body["arrivalDate"], body["departureDate"], body["channelId"], body["apartmentId"]) == ("2026-11-21", "2026-11-25", 3, 123)
     assert body["notice"].startswith("Reinigung geplant (HA)")
+    assert body["firstName"] == "Reinigung geplant"  # v1.21.0b7: Titel der Sperre
     item = next(x for x in (await _call(admin, 6, type="smoobu/cleaning/get"))["result"]["reinigungen"] if x["key"] == key)
     assert item["tag"] == "2026-11-25" and item["gesperrt_bis"] == "2026-11-25" and item["planbar_bis"] == "2026-11-25"
     # Verschieben → alte löschen, neue anlegen

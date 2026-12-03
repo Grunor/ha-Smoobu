@@ -183,10 +183,15 @@ def direct_channels(records: list[dict[str, Any]], configured: list[str]) -> lis
 
 
 def block_body(apartment_id: int, channel_id: Any, arrival: str, departure: str, title: str | None,
-               notice: str | None) -> dict[str, Any]:
+               notice: str | None, check_in: str | None = None, check_out: str | None = None) -> dict[str, Any]:
+    """Sperre: Uhrzeiten nur, wenn angegeben (v1.21.0b7 – Standard: keine)."""
     body: dict[str, Any] = {"arrivalDate": arrival, "departureDate": departure, "apartmentId": apartment_id, "channelId": channel_id}
     if title:
         body["firstName"] = title.strip()[:60]
+    if check_in:
+        body["arrivalTime"] = check_in
+    if check_out:
+        body["departureTime"] = check_out
     if notice:
         body["notice"] = notice.strip()
     return body

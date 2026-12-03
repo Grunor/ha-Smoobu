@@ -66,3 +66,14 @@ async def test_sperre_und_buchung(hass, setup, aioclient_mock, hass_ws_client, h
     # Kein Portal-Kanal
     res = await _call(ws, 7, type="smoobu/booking/create", art="buchung", anreise="2026-11-28", abreise="2026-12-01", kanal_id=1, dry_run=False)
     assert res["error"]["code"] == "invalid_channel"
+    # v1.21.0b7: Sperren ohne Uhrzeit (Smoobu-Standardzeiten ignoriert) – optional angegebene werden gesendet und gemerkt
+    coord = hass.config_entries.async_entries(DOMAIN)[0].runtime_data
+    blk = next(x for x in coord.records(123) if x["blockiert"])
+    assert blk["check_in"] is None and blk["check_out"] is None
+    r = (await _call(ws, 900, type="smoobu/booking/create", art="sperre", anreise="2026-11-21", abreise="2026-11-24",
+                     check_in="14:00", check_out="10:00", dry_run=False))["result"]
+    body = _body([c for c in aioclient_mock.mock_calls if c[0] == "POST" and str(c[1]).endswith("/api/reservations")][-1])
+    assert (body["arrivalTime"], body["departureTime"]) == ("14:00", "10:00") and "firstName" not in body
+    coord._apply_block_times(recs := [{"id": 77, "blockiert": True, "check_in": "16:00", "check_out": "11:00"},
+                                      {"id": 78, "blockiert": True, "check_in": "16:00", "check_out": "11:00"}])
+    assert [(x["check_in"], x["check_out"]) for x in recs] == [("14:00", "10:00"), (None, None)]

@@ -172,6 +172,11 @@ class SmoobuCoordinator(DataUpdateCoordinator[SmoobuData]):
         # v1.18.0: Aufgaben-Board – erledigte/verschobene Aufgaben (gemeinsam für alle Benutzer)
         self._tasks_store: Store = Store(hass, 1, f"{DOMAIN}_aufgaben_{entry.entry_id}")
         self._tasks: dict[str, dict[str, Any]] | None = None
+        # v1.21.0b7: Uhrzeiten von Sperren {reservation_id: {"check_in", "check_out"}} – nur wenn beim Anlegen
+        # bewusst angegeben. Smoobu liefert für Sperren sonst die Standardzeiten der Wohnung, die bei einer
+        # Sperre keine Bedeutung haben (Wunsch Betreiber 03.12.2026: Standard keine Uhrzeit, optional möglich).
+        self._block_times_store: Store = Store(hass, 1, f"{DOMAIN}_sperre_zeiten_{entry.entry_id}")
+        self._block_times: dict[str, dict[str, Any]] | None = None
         self._resp: dict[str, dict[str, Any]] | None = None
         self._resp_task: Any = None
         self._resp_last: Any = None
@@ -313,6 +318,8 @@ class SmoobuCoordinator(DataUpdateCoordinator[SmoobuData]):
             self._price_hist = dict(await self._price_store.async_load() or {})
         if self._resp is None:
             self._resp = dict(await self._resp_store.async_load() or {})
+        if self._block_times is None:
+            self._block_times = dict(await self._block_times_store.async_load() or {})
         try:
             apartments = await self._async_load_apartments(previous)
             bookings = await self._async_load_bookings()
@@ -369,6 +376,7 @@ class SmoobuCoordinator(DataUpdateCoordinator[SmoobuData]):
             records[apt_id] = build_records(
                 apt_all, self.costs, self.payment_excluded_channels, today
             )
+            self._apply_block_times(records[apt_id])
             # v1.18.0: variable Kosten + Deckungsbeitrag je Buchung (Heizung skaliert auf die
             # Gästenächte des Bezugsjahres dieser Wohnung)
             cost_tables[apt_id] = db_build_table(records[apt_id], cost_cfg)
@@ -535,6 +543,23 @@ class SmoobuCoordinator(DataUpdateCoordinator[SmoobuData]):
         await self._changes_store.async_save(changes)
         self._after_price_write(apt, entry, "preise_zurueckgesetzt", user)
         return {"tage": len(tage), "abweichend": preisaktion.verify(tage, after, restore=True)}
+
+    def _apply_block_times(self, records: list[dict[str, Any]]) -> None:
+        """v1.21.0b7: Sperren ohne Uhrzeit, außer sie wurde beim Anlegen angegeben."""
+        times = self._block_times or {}
+        for r in records:
+            if r.get("blockiert"):
+                t = times.get(str(r.get("id"))) or {}
+                r["check_in"], r["check_out"] = t.get("check_in"), t.get("check_out")
+
+    async def async_set_block_times(self, reservation_id: Any, check_in: str | None, check_out: str | None) -> None:
+        """v1.21.0b7: bewusst angegebene Uhrzeiten einer Sperre merken (dauerhaft in .storage)."""
+        if self._block_times is None:
+            self._block_times = dict(await self._block_times_store.async_load() or {})
+        if not reservation_id or not (check_in or check_out):
+            return
+        self._block_times[str(reservation_id)] = {"check_in": check_in, "check_out": check_out}
+        self._block_times_store.async_delay_save(lambda: self._block_times or {}, 2)
 
     async def async_task_state(self) -> dict[str, dict[str, Any]]:
         """Erledigte/verschobene Aufgaben; abgelaufene „Später“ und Einträge > 90 Tage fallen weg."""
