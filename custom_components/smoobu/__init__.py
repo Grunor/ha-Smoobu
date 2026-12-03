@@ -95,7 +95,7 @@ from .assistant import SmoobuAssistant
 from .notifications import SmoobuNotifier
 from .reinigung import CleaningBoard
 from .nebenkosten import UtilityBills
-from .gaestemappe import GuestGuide, GuestGuideView, fill as fill_guide
+from .gaestemappe import GuestGuide, GuestGuideImageView, GuestGuideView, GuestPhotoView, fill as fill_guide
 from .stammgast import GuestPrefs
 from .tuercode import DoorCodes, fill as fill_door_code
 from .lexware import LexwareModule
@@ -125,6 +125,8 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     async_register_websocket(hass)
     hass.http.register_view(NebenkostenUploadView())  # v1.19.0: Upload Nebenkostenabrechnung
     hass.http.register_view(GuestGuideView(hass))  # v1.21.0b12 (BETA): öffentliche Gästemappe (nur mit Token)
+    hass.http.register_view(GuestGuideImageView())  # v1.21.0b15: Bilder der Gästemappe hochladen
+    hass.http.register_view(GuestPhotoView())  # v1.21.0b15: Fotos vom Gast (nur angemeldet)
     await async_register_frontend(hass)
     # v1.19.0b8: neue HA-Benutzer erkennen und melden (Rechte dringend prüfen)
     from .benutzer import async_setup_user_watch

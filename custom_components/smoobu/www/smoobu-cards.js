@@ -22,7 +22,7 @@
  * der Ausgabe maskiert (esc), damit kein fremdes HTML ausgeführt wird.
  */
 
-const SMOOBU_CARDS_VERSION = "1.21.0b14";
+const SMOOBU_CARDS_VERSION = "1.21.0b15";
 
 // ---------------------------------------------------------------------------
 // Texte (Deutsch; Englisch für HA-Oberflächen in anderer Sprache)
@@ -3704,6 +3704,11 @@ class SmoobuBookingDialog extends HTMLElement {
       this.gpOn = !!this.gp?.einwilligung;
       // v1.21.0b12 (BETA): Link der Gästemappe (Recht „Gästedaten“)
       this.guide = await this.store.ws("smoobu/guide/get", { ...this.target, reservation_id: this.rid }, { cache: false }).catch(() => null);
+      // v1.21.0b15: Fotos vom Gast – nur angemeldet; für <img> signierte Pfade
+      if (this.guide?.fotos?.length) {
+        this.guide.fotosSigned = await Promise.all(this.guide.fotos.map((p) => this._hass.callWS({ type: "auth/sign_path", path: p, expires: 3600 })
+          .then((r) => r.path).catch(() => null)));
+      }
       // v1.19.0: Reinigung dieser Buchung (Dauer buchbar) – nur mit Recht „Reinigung“, sonst einfach ohne
       // v1.19.1: nur diese Buchung und ohne Zeitfenster – auch vergangene Aufenthalte (Reinigung nachtragen)
       this.clean = await this.store.ws("smoobu/cleaning/get", { ...this.target, reservation_id: this.rid }, { cache: false })
@@ -3744,7 +3749,13 @@ class SmoobuBookingDialog extends HTMLElement {
           <button class="lnk" data-copy="${esc(g.link)}">📋 ${t("Link kopieren")}</button></div>
         <div class="sub">${g.gesendet ? `✓ ${t("an den Gast gesendet")} ${fdate(g.gesendet)}` : g.senden_ab ? `${t("Wird automatisch gesendet ab")} ${fdate(g.senden_ab)}` : t("Nicht automatisch gesendet – Platzhalter {{ gaestemappe }} in Antworten nutzen.")}
           · ${t("gültig")} ${fdate(g.gueltig_ab)} – ${fdate(g.gueltig_bis)}</div>`;
-    return `<div><h3>📖 ${t("Gästemappe")}${beta("gaestemappe")}</h3>${body}</div>`;
+    const fb = (g.rueckmeldungen || []).slice().reverse().map((x) => `<li>${x.art === "negativ" ? "⚠️" : x.art === "positiv" ? "💚" : "💬"} ${esc(t(x.text))} <span class="muted">${fdate(x.zeit)} ${String(x.zeit).slice(11, 16)}</span></li>`).join("");
+    const req = Object.entries(g.anfragen || {}).map(([k, v]) => `<li>🛎️ ${t(k === "spaet" ? "Späterer Check-out angefragt" : "Verlängerung angefragt")}${v.naechte ? ` (${v.naechte} ${t(v.naechte === 1 ? "Nacht" : "Nächte")})` : ""} <span class="muted">${fdate(v.zeit)}</span></li>`).join("");
+    const pics = (g.fotosSigned || []).filter(Boolean).map((p) => `<a href="${esc(p)}" target="_blank" rel="noopener"><img src="${esc(p)}" alt="" style="width:96px;height:96px;object-fit:cover;border-radius:10px"></a>`).join("");
+    const extra = `${g.abgereist ? `<div class="sub">👋 ${t("Gast hat sich abgemeldet")}: ${fdate(g.abgereist)} ${String(g.abgereist).slice(11, 16)}</div>` : ""}
+      ${fb || req ? `<ul class="sub" style="margin:6px 0;padding-left:18px">${req}${fb}</ul>` : ""}
+      ${pics ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${pics}</div>` : ""}`;
+    return `<div><h3>📖 ${t("Gästemappe")}${beta("gaestemappe")}</h3>${body}${extra}</div>`;
   }
   doorHtml() {
     // v1.19.0b12 (Review): eigener Abschnitt „Zugang“ statt Zeile unter „Aufenthalt“
@@ -7701,30 +7712,118 @@ class SmoobuSettingsCard extends SmoobuCard {
   tabGuests(meta) {
     return `${this.guideBlock(meta)}${this.guestBlock(meta)}`;
   }
-  // v1.21.0b12 (BETA): digitale Gästemappe – Schalter, Versand, Texte je Wohnung
+  // v1.21.0b12/b15 (BETA): Gästemappe 2.0 – Schalter, Versand, Gestaltung je Wohnung, Testansicht
   guideBlock(meta) {
     const d = this._draft;
     const on = d.guide_enabled;
-    const c = d.guide_content || {};
-    const ta = (apt, k, ph, rows = 3) => `<textarea data-gc="${esc(apt)}|${k}" rows="${rows}" style="width:100%" placeholder="${esc(t(ph))}">${esc((c[apt] || {})[k] || "")}</textarea>`;
-    const inp = (apt, k, ph) => `<input data-gc="${esc(apt)}|${k}" value="${esc((c[apt] || {})[k] || "")}" placeholder="${esc(t(ph))}" style="width:220px">`;
-    const rows = (meta.wohnungen || []).map((w) => `<div class="sprop"><div class="gh"><b>${esc(w.name)}</b></div>
-        ${this.fld("WLAN", `${inp(w.id, "wlan_name", "Netzname")} ${inp(w.id, "wlan_passwort", "Passwort")}`, "", "guide_content")}
-        ${this.fld("Anreise", ta(w.id, "anreise", "Adresse, Parken, Schlüssel/Türcode, Check-in"), "", "guide_content")}
-        ${this.fld("Hausregeln", ta(w.id, "hausregeln", "z. B. Ruhezeiten, Müll, Rauchen"), "", "guide_content")}
-        ${this.fld("Tipps", ta(w.id, "tipps", "Bäcker, Restaurants, Ausflüge"), "", "guide_content")}
-        <details><summary class="sub">${t("Englische Texte (für Gäste mit anderer Sprache; leer = deutscher Text)")}</summary>
-          ${this.fld("Anreise (EN)", ta(w.id, "anreise_en", "Getting here"), "", "guide_content")}
-          ${this.fld("Hausregeln (EN)", ta(w.id, "hausregeln_en", "House rules"), "", "guide_content")}
-          ${this.fld("Tipps (EN)", ta(w.id, "tipps_en", "Tips"), "", "guide_content")}</details></div>`).join("");
+    const all = d.guide_content || {};
+    const SEC = [["aufenthalt", "🗓️ Aufenthalt"], ["zugang", "🔑 Zugang"], ["anreise", "🧭 Anreise"], ["wetter", "⛅ Wetter"], ["wlan", "📶 WLAN"],
+      ["steuerung", "🎛️ Haus steuern"], ["live", "🏠 Live aus dem Haus"], ["anleitungen", "📘 Unterkunft & Anleitungen"], ["hausregeln", "📋 Hausregeln"],
+      ["umgebung", "📍 Umgebung"], ["eigene", "✨ Eigene Bereiche"], ["rueckmeldung", "💬 Kurz an uns (Rückmeldungen)"], ["abreise", "🧳 Abreise"], ["kontakt", "☎️ Kontakt"]];
+    const CATS = [["essen", "Essen & Trinken"], ["einkaufen", "Einkaufen"], ["ausflug", "Ausflüge"], ["kinder", "Mit Kindern"], ["hund", "Mit Hund"], ["sonstiges", "Tipps"]];
+    const dl = (id, list) => `<datalist id="${id}">${(list || []).map((e) => `<option value="${esc(e.entity_id)}">${esc(e.name)}</option>`).join("")}</datalist>`;
+    const apts = meta.wohnungen || [];
+    const editor = (w) => {
+      const c = all[w.id] || {};
+      const k = (path) => `${esc(w.id)}|${path}`;
+      const val = (path) => path.split(".").reduce((o, p) => (o == null ? o : o[p]), c);
+      const inp = (path, ph = "", type = "text", w2 = "100%") => `<input type="${type}" data-gx="${k(path)}" value="${esc(val(path) ?? "")}" placeholder="${esc(t(ph))}" style="width:${w2}">`;
+      const ta = (path, ph = "", rows = 3) => `<textarea data-gx="${k(path)}" rows="${rows}" style="width:100%" placeholder="${esc(t(ph))}">${esc(val(path) || "")}</textarea>`;
+      const chk = (path, label) => `<label style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" data-gx="${k(path)}" ${val(path) ? "checked" : ""}> ${t(label)}</label>`;
+      const img = (path) => {
+        const v = val(path);
+        return `${v ? `<span class="badge good">🖼 ${t("Bild")} ✓</span> <button class="lnk" data-gimgdel="${k(path)}">${t("Entfernen")}</button>` : ""}
+          <button class="btn flat" data-gimg="${k(path)}" data-entry="${esc(w.entry_id || this._data?.entry_id || "")}">⬆ ${t(v ? "Ersetzen" : "Bild hochladen")}</button>`;
+      };
+      const pair = (path, ph) => `${ta(path, ph)}<details><summary class="sub">${t("Englisch (leer = Deutsch)")}</summary>${ta(path + "_en", ph)}</details>`;
+      const list = (name, fields, empty) => {
+        const rows = (c[name] || []).map((row, i) => `<div class="srow" style="align-items:flex-start;border-top:1px dashed var(--sm-line);padding-top:8px">
+            ${fields(i)}<span class="grow"></span>
+            <button class="lnk" data-glist="${k(name)}|up|${i}" title="${t("Nach oben")}">↑</button>
+            <button class="lnk" data-glist="${k(name)}|del|${i}" title="${t("Entfernen")}">✕</button></div>`).join("");
+        return `${rows || `<div class="sub">${t(empty)}</div>`}<div style="margin-top:6px"><button class="btn flat" data-glist="${k(name)}|add|0">＋ ${t("Hinzufügen")}</button></div>`;
+      };
+      const order = [...(c.bereiche || []).filter((x) => SEC.some(([s]) => s === x)), ...SEC.map(([s]) => s).filter((s) => !(c.bereiche || []).includes(s))];
+      const off = new Set(c.aus || []);
+      const secRows = order.map((s, i) => `<div class="srow" style="padding:2px 0"><label style="display:inline-flex;gap:6px;align-items:center;min-width:240px">
+          <input type="checkbox" data-gsec="${k(s)}|on" ${off.has(s) ? "" : "checked"}> ${t(SEC.find(([x]) => x === s)[1])}</label>
+          <button class="lnk" data-gsec="${k(s)}|up" ${i ? "" : "disabled"}>↑</button><button class="lnk" data-gsec="${k(s)}|down" ${i < order.length - 1 ? "" : "disabled"}>↓</button></div>`).join("");
+      const sub = (title, body) => `<details class="sprop" style="margin-top:8px"><summary><b>${t(title)}</b></summary><div style="margin-top:8px">${body}</div></details>`;
+      return `<div class="sprop"><div class="gh"><b>${esc(w.name)}</b><span class="grow"></span>
+          <select data-gphase="${esc(w.id)}"><option value="">${t("Phase: aktuell")}</option><option value="vor">${t("vor Anreise")}</option><option value="waehrend">${t("während des Aufenthalts")}</option><option value="abreise">${t("Abreisetag")}</option></select>
+          <button class="btn" data-gpreview="${esc(w.id)}" data-entry="${esc(w.entry_id || this._data?.entry_id || "")}">👁 ${t("Testansicht öffnen")}</button></div>
+        <div class="sub">${t("Testansicht mit Beispielgast und den gespeicherten Einstellungen – vorher speichern. Buttons haben dort keine Wirkung.")}</div>
+        ${sub("Gestaltung", `${this.fld("Akzentfarbe", `<input type="color" data-gx="${k("farbe")}" value="${esc(c.farbe || "#2f6b55")}" style="width:56px;height:36px;padding:2px;border-radius:10px;cursor:pointer">`, "", "guide_content")}
+          ${this.fld("Titelbild", img("titelbild"), "Großes Foto oben (JPG/PNG/WebP, max. 6 MB) – auch App-Symbol.", "guide_content")}
+          ${this.fld("Begrüßung", pair("willkommen", "z. B. Schön, dass ihr da seid!"), "", "guide_content")}`)}
+        ${sub("Bereiche & Reihenfolge", `${secRows}<div class="sub">${t("Je nach Phase rücken passende Bereiche automatisch nach oben (z. B. am Abreisetag die Abreise).")}</div>`)}
+        ${sub("Aufenthalt & Anreise", `${this.fld("Adresse", inp("adresse", "Straße, PLZ Ort"), "Für „Route planen“ und Kartenlinks.", "guide_content")}
+          ${this.fld("Anreise", pair("anreise", "Parken, Eingang, Schlüssel/Tresor, Check-in"), "", "guide_content")}
+          ${this.fld("Fotos zur Anreise", `${(c.anreise_bilder || []).map((b, i) => `<span class="badge">🖼 ${i + 1}</span> <button class="lnk" data-gimgdel="${k("anreise_bilder." + i)}">✕</button>`).join(" ")}
+            <button class="btn flat" data-gimg="${k("anreise_bilder.+")}" data-entry="${esc(w.entry_id || this._data?.entry_id || "")}">⬆ ${t("Foto hinzufügen")}</button>`, "Bis zu 8 Fotos (z. B. Parkplatz, Eingang, Schlüsseltresor).", "guide_content")}`)}
+        ${sub("WLAN & Wetter", `${this.fld("WLAN", `${inp("wlan_name", "Netzname", "text", "220px")} ${inp("wlan_passwort", "Passwort", "text", "220px")}`, "Der Gast bekommt einen QR-Code zum Scannen.", "guide_content")}
+          ${this.fld("Wetter", `<input list="sm-wetter" data-gx="${k("wetter")}" value="${esc(c.wetter || "")}" placeholder="weather.…" style="width:260px">`, "Vorhersage für die Aufenthaltstage.", "guide_content")}`)}
+        ${sub("Haus steuern", `<div class="sub">${t("Nur diese Geräte kann der Gast bedienen – nur während des Aufenthalts, Heizung nur im angegebenen Bereich.")}</div>
+          ${list("steuerung", (i) => `<input list="sm-steuer" data-gx="${k(`steuerung.${i}.entity`)}" value="${esc(c.steuerung[i].entity || "")}" placeholder="climate.… / light.…" style="width:220px">
+            ${inp(`steuerung.${i}.label`, "Beschriftung", "text", "160px")}${inp(`steuerung.${i}.symbol`, "Symbol", "text", "70px")}
+            ${String(c.steuerung[i].entity || "").startsWith("climate.") ? `${inp(`steuerung.${i}.min`, "min °C", "number", "80px")}${inp(`steuerung.${i}.max`, "max °C", "number", "80px")}` : ""}`, "Noch keine Geräte freigegeben.")}`)}
+        ${sub("Live aus dem Haus", `<div class="sub">${t("Nur lesend. Nur was hier steht, sieht der Gast.")}</div>
+          ${list("live", (i) => `<input list="sm-live" data-gx="${k(`live.${i}.entity`)}" value="${esc(c.live[i].entity || "")}" placeholder="sensor.…" style="width:240px">
+            ${inp(`live.${i}.label`, "Beschriftung", "text", "180px")}${inp(`live.${i}.symbol`, "Symbol", "text", "70px")}`, "Keine Live-Werte.")}`)}
+        ${sub("Unterkunft & Anleitungen", list("anleitungen", (i) => `<div style="display:grid;gap:6px;flex:1">${inp(`anleitungen.${i}.titel`, "Titel (z. B. Sauna)")}${ta(`anleitungen.${i}.text`, "Anleitung")}
+            <details><summary class="sub">${t("Englisch")}</summary>${inp(`anleitungen.${i}.titel_en`, "Title")}${ta(`anleitungen.${i}.text_en`, "How-to")}</details>${img(`anleitungen.${i}.bild`)}</div>`, "Noch keine Anleitungen."))}
+        ${sub("Hausregeln & Abreise", `${this.fld("Hausregeln", pair("hausregeln", "Ruhezeiten, Müll, Rauchen …"), "", "guide_content")}
+          ${this.fld("Checkliste Abreise", pair("checkliste", "Eine Zeile je Punkt"), "Erscheint am Abreisetag mit dem Button „Wir sind abgereist“ (setzt die Abreisezeit in Smoobu, Push an die Reinigung).", "guide_content")}
+          ${this.fld("Verlängern / später auschecken", `${chk("verlaengerung", "Verlängerung anbieten")} ${chk("spaet_checkout", "Späteren Check-out anbieten")}
+            ${inp("spaet_bis", "14:00", "time", "110px")} ${inp("spaet_preis", "Aufpreis €", "number", "110px")}`, "Nur wenn die Wohnung danach frei ist. Der Gast stellt eine Anfrage – du bestätigst selbst.", "guide_content")}`)}
+        ${sub("Umgebung", `${this.fld("Allgemeine Tipps", pair("tipps", "z. B. Anfahrt Supermarkt, Bus"), "", "guide_content")}
+          ${list("orte", (i) => `${inp(`orte.${i}.name`, "Name", "text", "180px")}
+            <select data-gx="${k(`orte.${i}.kategorie`)}">${CATS.map(([v, l]) => `<option value="${v}" ${(c.orte[i].kategorie || "sonstiges") === v ? "selected" : ""}>${t(l)}</option>`).join("")}</select>
+            ${inp(`orte.${i}.text`, "Kurzbeschreibung", "text", "220px")}${inp(`orte.${i}.link`, "Link (optional)", "url", "200px")}`, "Noch keine Orte.")}`)}
+        ${sub("Eigene Bereiche", list("eigene", (i) => `<div style="display:grid;gap:6px;flex:1"><div class="srow">${inp(`eigene.${i}.symbol`, "✨", "text", "60px")}${inp(`eigene.${i}.titel`, "Titel", "text", "260px")}</div>
+            ${ta(`eigene.${i}.text`, "Text")}<details><summary class="sub">${t("Englisch")}</summary>${inp(`eigene.${i}.titel_en`, "Title")}${ta(`eigene.${i}.text_en`, "Text")}</details></div>`, "Keine eigenen Bereiche."))}
+        ${sub("Rückmeldungen (Kurz an uns)", `<div class="sub">${t("Buttons, mit denen der Gast euch mit einem Tipp etwas mitteilt – kommt als Push und als Zeile in der Smoobu-Notiz. Leer = Voreinstellung (u. a. „Mir gefällt es hier! 😍“, „Danke für die Gastfreundschaft! 🙏“, „Etwas funktioniert nicht 🔧“).")}</div>
+          ${list("rueckmeldungen", (i) => `${inp(`rueckmeldungen.${i}.symbol`, "😍", "text", "60px")}${inp(`rueckmeldungen.${i}.text`, "Text", "text", "260px")}${inp(`rueckmeldungen.${i}.text_en`, "English", "text", "220px")}
+            <select data-gx="${k(`rueckmeldungen.${i}.art`)}">${[["positiv", "positiv"], ["neutral", "neutral"], ["negativ", "kritisch (dringender Push)"]].map(([v, l]) => `<option value="${v}" ${(c.rueckmeldungen[i].art || "neutral") === v ? "selected" : ""}>${t(l)}</option>`).join("")}</select>`, "Voreinstellung aktiv.")}`)}
+        ${sub("Kontakt & Notfall", `${this.fld("Ansprechpartner", `${inp("kontakt_name", "Name", "text", "200px")} ${inp("kontakt_telefon", "+49 …", "tel", "200px")}`, "Mit Anruf- und WhatsApp-Button.", "guide_content")}
+          ${this.fld("Notfall", pair("notfall", "Notruf 112, Arzt, Apotheke …"), "", "guide_content")}`)}</div>`;
+    };
     return `<div class="grp ${on ? "" : "off"}"><div class="gh"><div class="grow"><b>📖 ${t("Gästemappe")}${betaInline("gaestemappe")}</b>
-        <span class="sub">${t("Je Buchung ein eigener Link auf eine Seite mit Aufenthalt, Türcode (erst ab Gültigkeit), WLAN, Hausregeln und Tipps. Die Seite liefert Home Assistant ohne Anmeldung aus – dafür muss HA von außen erreichbar sein (Nabu Casa oder eigene Domain). Wer den Link hat, sieht den Türcode, solange er gilt.")}</span>
+        <span class="sub">${t("Je Buchung ein eigener Link auf eine moderne Seite: Aufenthalt, Türcode (erst ab Gültigkeit), Anreise, WLAN mit QR-Code, Wetter, Live-Werte, Haus steuern, Anleitungen, Umgebung, Abreise. Home Assistant liefert sie ohne Anmeldung aus – dafür muss HA von außen erreichbar sein (Nabu Casa oder eigene Domain). Wer den Link hat, sieht den Türcode, solange er gilt.")}</span>
         ${meta.externe_url === false ? `<span class="sub" style="color:var(--sm-bad)">⚠ ${t("Keine externe URL in Home Assistant eingestellt (Einstellungen → System → Netzwerk) – ohne sie kann der Gast die Mappe nicht öffnen.")}</span>` : ""}</div>
         ${this.sw("guide_enabled", "Gästemappe")}</div>
       <div class="gb">${this.fld("Automatisch senden", this.numIn("guide_send_days", 0, 30, 1, "Tage vor Anreise"), "Per Smoobu-Nachricht an den Gast (0 = nicht automatisch; dann Platzhalter {{ gaestemappe }} in eigenen Antworten).", "guide_send_days")}
         ${this.fld("Nachricht", `<textarea data-txt="guide_message" rows="4" style="width:100%">${esc(d.guide_message || "")}</textarea>`, "{vorname} und {link} werden ersetzt.", "guide_message")}
         ${this.fld("Nachricht (EN)", `<textarea data-txt="guide_message_en" rows="4" style="width:100%">${esc(d.guide_message_en || "")}</textarea>`, "Für Gäste, deren Sprache nicht Deutsch ist.", "guide_message_en")}
-        ${rows}</div></div>`;
+        ${apts.map(editor).join("")}${dl("sm-wetter", meta.wetter_entitaeten)}${dl("sm-live", meta.live_entitaeten)}${dl("sm-steuer", meta.steuer_entitaeten)}</div></div>`;
+  }
+  guidePatch(apt, fn) {
+    const d = this._draft;
+    const all = JSON.parse(JSON.stringify(d.guide_content || {}));
+    all[apt] = all[apt] || {};
+    fn(all[apt]);
+    d.guide_content = all;
+  }
+  async guideUpload(entryId, apt, path) {
+    const inp = document.createElement("input");
+    inp.type = "file"; inp.accept = "image/jpeg,image/png,image/webp";
+    inp.addEventListener("change", async () => {
+      const f = inp.files?.[0];
+      if (!f) return;
+      if (f.size > 6 * 1024 * 1024) { toast(t("Bild größer als 6 MB")); return; }
+      try {
+        const fd = new FormData(); fd.append("datei", f, f.name);
+        const resp = await this._hass.fetchWithAuth(`/api/smoobu/mappe_bild/${entryId}`, { method: "POST", body: fd });
+        const r = await resp.json();
+        if (!resp.ok) throw new Error(r.message || resp.statusText);
+        this.guidePatch(apt, (c) => {
+          if (path === "anreise_bilder.+") c.anreise_bilder = [...(c.anreise_bilder || []), r.bild].slice(0, 8);
+          else { const ps = path.split("."); let o = c; ps.slice(0, -1).forEach((p) => { o = o[p] = o[p] ?? {}; }); o[ps[ps.length - 1]] = r.bild; }
+        });
+        toast(t("Bild hochgeladen – bitte speichern")); this.render();
+      } catch (e) { toast(`${t("Fehler")}: ${e?.message || e}`); }
+    });
+    inp.click();
   }
   // v1.21.0b11 (BETA): Stammgast-Wunschtemperatur – Thermostat je Wohnung und Vorlauf
   guestBlock(meta) {
@@ -8149,12 +8248,59 @@ class SmoobuSettingsCard extends SmoobuCard {
     root.querySelectorAll("[data-fstart]").forEach((sel) => sel.addEventListener("change", () => {
       d.focus_roles = { ...(d.focus_roles || {}), [sel.dataset.fstart]: sel.value }; this.refreshFoot();
     }));
-    // v1.21.0b12: Texte der Gästemappe je Wohnung
-    root.querySelectorAll("[data-gc]").forEach((el) => el.addEventListener("input", () => {
-      const [apt, k] = el.dataset.gc.split("|");
-      const all = { ...(d.guide_content || {}) };
-      all[apt] = { ...(all[apt] || {}), [k]: el.value };
-      d.guide_content = all; this.refreshFoot();
+    // v1.21.0b15: Gästemappe-Editor (Pfad „apt|a.b.c“), Listen, Bereiche, Bilder, Testansicht
+    root.querySelectorAll("[data-gx]").forEach((el) => el.addEventListener(el.tagName === "SELECT" || el.type === "checkbox" || el.type === "color" ? "change" : "input", () => {
+      const [apt, path] = el.dataset.gx.split("|");
+      const v = el.type === "checkbox" ? el.checked : el.value;
+      this.guidePatch(apt, (c) => { const ps = path.split("."); let o = c; ps.slice(0, -1).forEach((p) => { o = o[p] = o[p] ?? {}; }); o[ps[ps.length - 1]] = v; });
+      path.endsWith(".entity") || el.type === "checkbox" ? redraw() : this.refreshFoot();
+    }));
+    root.querySelectorAll("[data-glist]").forEach((b) => b.addEventListener("click", () => {
+      const [apt, name, op, i] = b.dataset.glist.split("|");
+      this.guidePatch(apt, (c) => {
+        const l = [...(c[name] || [])]; const n = Number(i);
+        if (op === "add") l.push(name === "orte" ? { kategorie: "essen" } : {});
+        if (op === "del") l.splice(n, 1);
+        if (op === "up" && n > 0) [l[n - 1], l[n]] = [l[n], l[n - 1]];
+        c[name] = l;
+      });
+      redraw();
+    }));
+    root.querySelectorAll("[data-gsec]").forEach((el) => el.addEventListener(el.type === "checkbox" ? "change" : "click", () => {
+      const [apt, sec, op] = el.dataset.gsec.split("|");
+      const KEYS = ["aufenthalt", "zugang", "anreise", "wetter", "wlan", "steuerung", "live", "anleitungen", "hausregeln", "umgebung", "eigene", "rueckmeldung", "abreise", "kontakt"];
+      this.guidePatch(apt, (c) => {
+        const order = [...(c.bereiche || []).filter((x) => KEYS.includes(x)), ...KEYS.filter((x) => !(c.bereiche || []).includes(x))];
+        const i = order.indexOf(sec);
+        if (op === "up" && i > 0) [order[i - 1], order[i]] = [order[i], order[i - 1]];
+        if (op === "down" && i < order.length - 1) [order[i + 1], order[i]] = [order[i], order[i + 1]];
+        c.bereiche = order;
+        if (op === "on") { const off = new Set(c.aus || []); el.checked ? off.delete(sec) : off.add(sec); c.aus = [...off]; }
+      });
+      redraw();
+    }));
+    root.querySelectorAll("[data-gimg]").forEach((b) => b.addEventListener("click", () => {
+      const [apt, path] = b.dataset.gimg.split("|");
+      this.guideUpload(b.dataset.entry, apt, path);
+    }));
+    root.querySelectorAll("[data-gimgdel]").forEach((b) => b.addEventListener("click", () => {
+      const [apt, path] = b.dataset.gimgdel.split("|");
+      this.guidePatch(apt, (c) => {
+        const ps = path.split("."); const last = ps.pop(); let o = c; ps.forEach((p) => { o = o?.[p]; });
+        if (Array.isArray(o)) o.splice(Number(last), 1); else if (o) delete o[last];
+      });
+      redraw();
+    }));
+    root.querySelectorAll("[data-gpreview]").forEach((b) => b.addEventListener("click", async () => {
+      const apt = b.dataset.gpreview;
+      const ph = root.querySelector(`[data-gphase="${apt}"]`)?.value || "";
+      const win = window.open("", "_blank");
+      try {
+        const r = await this._hass.callWS({ type: "smoobu/guide/preview", entry_id: b.dataset.entry, apartment_id: Number(apt) });
+        if (!r.link) { win?.close(); toast(t(r.grund === "aus" ? "Gästemappe ist aus – einschalten und speichern." : "Keine URL für Home Assistant gefunden.")); return; }
+        const url = r.link + (ph ? `?phase=${ph}` : "");
+        if (win) win.location = url; else window.open(url, "_blank");
+      } catch (e) { win?.close(); toast(`${t("Fehler")}: ${e?.message || e}`); }
     }));
     // v1.21.0b11: Thermostat je Wohnung (Stammgäste)
     root.querySelectorAll("[data-gclim]").forEach((el) => el.addEventListener("input", () => {

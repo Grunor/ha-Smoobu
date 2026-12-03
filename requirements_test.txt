@@ -10,3 +10,4 @@ mutagen
 ha-ffmpeg
 pymicro_vad
 pyspeex_noise
+segno==1.6.6

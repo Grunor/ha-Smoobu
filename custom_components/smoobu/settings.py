@@ -16,6 +16,8 @@ Integration lädt den Eintrag danach neu, genau wie beim Options-Dialog.
 
 from __future__ import annotations
 
+import json
+
 import re
 from datetime import date
 from typing import Any
@@ -74,7 +76,7 @@ from .gaestemappe import (
     DEFAULT_MESSAGE as GUIDE_DEFAULT_MESSAGE,
     DEFAULT_MESSAGE_EN as GUIDE_DEFAULT_MESSAGE_EN,
     DEFAULT_SEND_DAYS as GUIDE_DEFAULT_SEND_DAYS,
-    FIELDS as GUIDE_FIELDS,
+    validate_config as guide_validate_config,
 )
 from .stammgast import CONF_GUEST_CLIMATE, CONF_GUEST_PREHEAT_H, DEFAULT_PREHEAT_H
 from .tuercode import (
@@ -345,7 +347,7 @@ def current(entry: ConfigEntry) -> dict[str, Any]:
         CONF_GUEST_PREHEAT_H: float(o.get(CONF_GUEST_PREHEAT_H, DEFAULT_PREHEAT_H)),
         # v1.21.0b12: Gästemappe
         CONF_GUIDE_ENABLED: bool(o.get(CONF_GUIDE_ENABLED, False)),
-        CONF_GUIDE_CONTENT: {str(k): dict(v) for k, v in (o.get(CONF_GUIDE_CONTENT) or {}).items()},
+        CONF_GUIDE_CONTENT: {str(k): json.loads(json.dumps(v)) for k, v in (o.get(CONF_GUIDE_CONTENT) or {}).items()},
         CONF_GUIDE_SEND_DAYS: int(o.get(CONF_GUIDE_SEND_DAYS, GUIDE_DEFAULT_SEND_DAYS)),
         CONF_GUIDE_MESSAGE: o.get(CONF_GUIDE_MESSAGE) or GUIDE_DEFAULT_MESSAGE,
         CONF_GUIDE_MESSAGE_EN: o.get(CONF_GUIDE_MESSAGE_EN) or GUIDE_DEFAULT_MESSAGE_EN,
@@ -609,6 +611,10 @@ def energy_meta(hass: HomeAssistant, coordinator: Any) -> dict[str, Any]:
     except ImportError:
         ext = None
     return {"schloesser": sorted(locks, key=key), "skripte": sorted(scripts, key=key), "thermostate": sorted(climates, key=key), "externe_url": ext,
+            # v1.21.0b15: Gästemappe – Wetter, Live-Werte, Steuerung
+            "wetter_entitaeten": sorted([item(s) for s in hass.states.async_all("weather")], key=key),
+            "live_entitaeten": sorted([item(s) for s in hass.states.async_all(("sensor", "binary_sensor", "climate"))], key=key)[:600],
+            "steuer_entitaeten": sorted([item(s) for s in hass.states.async_all(("climate", "light", "switch", "input_boolean"))], key=key),
             "energie_zaehler": sorted(meters, key=key), "energie_preise": sorted(prices, key=key),
             "energie_zeitstempel": sorted(stamps, key=key), "energie_messung": measured["strom"],
             "messung_wasser": measured["wasser"], "messung_heizung": measured["heizung"],
@@ -796,15 +802,16 @@ def _custom_roles(value: Any) -> dict[str, dict[str, Any]]:
     return out
 
 
-def _guide_content(value: Any) -> dict[str, dict[str, str]]:
-    """v1.21.0b12: {Wohnungs-ID: {feld: text}} – nur bekannte Felder, Texte gekürzt."""
+def _guide_content(value: Any) -> dict[str, dict[str, Any]]:
+    """v1.21.0b12/b15: {Wohnungs-ID: Konfiguration der Gästemappe} – Prüfung in gaestemappe.validate_config."""
     if not isinstance(value, dict):
         raise vol.Invalid("invalid_list")
-    out: dict[str, dict[str, str]] = {}
+    out: dict[str, dict[str, Any]] = {}
     for apt, cfg in value.items():
-        if not isinstance(cfg, dict):
-            raise vol.Invalid("invalid_list")
-        clean = {k: str(cfg[k]).strip()[:4000] for k in GUIDE_FIELDS if str(cfg.get(k) or "").strip()}
+        try:
+            clean = guide_validate_config(cfg)
+        except ValueError as err:
+            raise vol.Invalid(str(err)) from err
         if clean:
             out[str(apt)] = clean
     return out

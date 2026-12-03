@@ -22,6 +22,8 @@
   "integration_type": "service",
   "iot_class": "cloud_push",
   "issue_tracker": "https://github.com/Grunor/ha-Smoobu/issues",
-  "requirements": [],
-  "version": "1.21.0b14"
+  "requirements": [
+    "segno==1.6.6"
+  ],
+  "version": "1.21.0b15"
 }

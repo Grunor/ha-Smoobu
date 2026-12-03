@@ -1,55 +1,173 @@
-"""v1.21.0b12 (BETA, #1): digitale Gästemappe per Link. Alle Namen und Texte frei erfunden."""
-from datetime import datetime
+"""v1.21.0b12/b15 (BETA, #1): digitale Gästemappe 2.0. Alle Namen und Texte frei erfunden."""
+from datetime import datetime, timedelta
 
 from homeassistant.core_config import async_process_ha_core_config
+from pytest_homeassistant_custom_component.common import async_capture_events, async_mock_service
 
 from custom_components.smoobu import gaestemappe as gm
 from custom_components.smoobu.const import DOMAIN
 
 from .test_smoobu import BASE, setup  # noqa: F401  (Fixture)
 
+CFG = {"farbe": "#335577", "willkommen": "Schön, dass ihr kommt!", "adresse": "Musterweg 1, 12345 Beispielstadt",
+       "anreise": "Parkplatz direkt vor dem Haus.", "wlan_name": "Demo-WLAN", "wlan_passwort": "geheim123",
+       "anleitungen": [{"titel": "Sauna", "text": "Schalter links <b>"}], "hausregeln": "Ruhe ab 22 Uhr",
+       "orte": [{"name": "Bäckerei Demo", "kategorie": "einkaufen", "text": "Ab 6 Uhr"}],
+       "checkliste": "Geschirr spülen\nFenster schließen", "kontakt_name": "Petra", "kontakt_telefon": "+49 170 0000000",
+       "eigene": [{"titel": "Fahrräder", "text": "Im Schuppen"}], "aus": ["wetter"], "verlaengerung": True,
+       "spaet_checkout": True, "spaet_bis": "13:00",
+       "live": [{"entity": "sensor.innen", "label": "Innen"}],
+       "steuerung": [{"entity": "climate.wohnzimmer", "label": "Heizung", "min": 18, "max": 22},
+                     {"entity": "light.terrasse", "label": "Terrasse"}]}
 
-def test_seite_und_platzhalter():
-    rec = {"anreise": "2026-11-18", "abreise": "2026-11-21", "vorname": "Max", "sprache": "de"}
-    door = {"code": "482913", "status": "gesetzt", "von": "2026-11-18T18:00:00+01:00", "bis": "2026-11-21T11:00:00+01:00"}
-    content = {"wlan_name": "Demo-WLAN", "wlan_passwort": "geheim123", "hausregeln": "Ruhe ab 22 Uhr <b>", "tipps_en": "Bakery"}
-    before = gm.render(rec, "Ferienwohnung Demo", content, door, datetime.fromisoformat("2026-11-17T12:00:00+01:00"), "20:00", "10:00")
-    assert "482913" not in before and "Erscheint hier ab" in before and "Demo-WLAN" in before
-    assert "&lt;b&gt;" in before and "Bakery" not in before  # HTML-sicher; deutsch ohne EN-Text
-    during = gm.render(rec, "Ferienwohnung Demo", content, door, datetime.fromisoformat("2026-11-19T12:00:00+01:00"), "20:00", "10:00")
-    assert "482913" in during
-    en = gm.render({**rec, "sprache": "en-GB"}, "Demo", content, door, datetime.fromisoformat("2026-11-19T12:00:00+01:00"), "20:00", "10:00")
-    assert "Door code" in en and "Bakery" in en
+
+def test_konfiguration_und_seite():
+    clean = gm.validate_config({**CFG, "unbekannt": 1, "anleitungen": [{"titel": ""}, *CFG["anleitungen"]]})
+    assert "unbekannt" not in clean and len(clean["anleitungen"]) == 1 and clean["steuerung"][0]["max"] == 22
+    for bad in ({"farbe": "rot"}, {"live": [{"entity": "kein entity"}]}, {"steuerung": [{"entity": "lock.tuer"}]},
+                {"orte": [{"name": "X", "link": "javascript:alert(1)"}]}, {"steuerung": [{"entity": "climate.a", "min": 25, "max": 20}]}):
+        try:
+            gm.validate_config(bad)
+            raise AssertionError(bad)
+        except ValueError:
+            pass
+    # Phase: Reihenfolge der Bereiche
+    assert gm.section_order(clean, "abreise")[0] == "abreise" and "wetter" not in gm.section_order(clean, "vor")
+    start = datetime.fromisoformat("2026-11-18T16:00:00+01:00")
+    end = datetime.fromisoformat("2026-11-21T11:00:00+01:00")
+    assert gm.phase_of(start, end, start - timedelta(hours=1)) == "vor"
+    assert gm.phase_of(start, end, start + timedelta(days=1)) == "waehrend"
+    assert gm.phase_of(start, end, end - timedelta(hours=2)) == "abreise"
+    rec = {"id": 2, "anreise": "2026-11-18", "abreise": "2026-11-21", "vorname": "Max", "sprache": "de", "personen": 2, "naechte": 3}
+    door = {"code": "482913", "status": "gesetzt", "von": "2026-11-18T14:00:00+01:00", "bis": "2026-11-21T12:00:00+01:00"}
+    ctx = {"rec": rec, "apt": "Ferienwohnung Demo", "cfg": clean, "door": door, "start": start, "end": end, "base": "/x",
+           "can_depart": True, "extend": {"spaet": "13:00", "naechte": 2}, "controls": [{"art": "klima", "label": "Heizung", "symbol": "", "soll": 21.0, "ist": "20.5 °C"}]}
+    before = gm.render({**ctx, "now": start - timedelta(days=2)})
+    assert "482913" not in before and "Noch" in before and "Demo-WLAN" in before and "&lt;b&gt;" in before
+    assert "Während eures Aufenthalts" in before and "Route planen" in before and "kalender.ics" in before
+    during = gm.render({**ctx, "now": start + timedelta(days=1)})
+    assert "482913" in during and "steuern" in during and "Aufenthalt verlängern" in during and "<svg" in during
+    leave = gm.render({**ctx, "now": end - timedelta(hours=2)})
+    assert leave.index("id='abreise'") < leave.index("id='wlan'") and "Wir sind abgereist" in leave
+    en = gm.render({**ctx, "rec": {**rec, "sprache": "en-GB"}, "now": start + timedelta(days=1)})
+    assert "Your door code" in en and "Add to home screen" in en
     assert gm.fill("Infos: {{ gaestemappe }}", "https://x/y") == "Infos: https://x/y"
-    assert gm.fill("Infos: {{ Gästemappe }}", None) == "Infos: (Link folgt)"
     for _ in range(gm.FAIL_LIMIT):
         gm.note_fail("1.2.3.4", 100.0)
     assert gm.blocked_ip("1.2.3.4", 101.0) and not gm.blocked_ip("1.2.3.4", 100.0 + gm.FAIL_WINDOW + 1)
 
 
-async def test_link_seite_versand(hass, setup, aioclient_mock, hass_client_no_auth, hass_ws_client):  # noqa: F811
+async def test_link_seite_aktionen(hass, setup, aioclient_mock, hass_client_no_auth, hass_ws_client, freezer):  # noqa: F811
     await async_process_ha_core_config(hass, {"external_url": "https://ha.example.org"})
     entry = hass.config_entries.async_entries(DOMAIN)[0]
     ws = await hass_ws_client(hass)
     hass.config_entries.async_update_entry(entry, options={**entry.options, "guide_enabled": True, "guide_send_days": 3,
-                                                          "guide_content": {"123": {"wlan_name": "Demo-WLAN"}}})
+                                                          "guide_content": {"123": gm.validate_config(CFG)}})
     await hass.async_block_till_done()
     guide = hass.config_entries.async_entries(DOMAIN)[0].runtime_data.guide
-    await ws.send_json({"id": 1, "type": "smoobu/guide/get", "reservation_id": 2})
+    hass.states.async_set("sensor.innen", "21.34", {"unit_of_measurement": "°C"})
+    hass.states.async_set("climate.wohnzimmer", "heat", {"temperature": 21.5, "current_temperature": 20.8})
+    hass.states.async_set("light.terrasse", "off")
+    aioclient_mock.get(f"{BASE}/api/rates", json={"data": {"123": {}}})
+    set_temp = async_mock_service(hass, "climate", "set_temperature")
+    turn_on = async_mock_service(hass, "homeassistant", "turn_on")
+    departed = async_capture_events(hass, gm.EVENT_DEPARTED)
+    controls = async_capture_events(hass, gm.EVENT_CONTROL)
+
+    await ws.send_json({"id": 1, "type": "smoobu/guide/get", "reservation_id": 1})
     r = (await ws.receive_json())["result"]
-    assert r["aktiv"] and r["link"].startswith("https://ha.example.org/api/smoobu/mappe/") and r["gesendet"] is None
     path = r["link"].removeprefix("https://ha.example.org")
     client = await hass_client_no_auth()
-    resp = await client.get(path)
-    body = await resp.text()
-    assert resp.status == 200 and "Demo-WLAN" in body and "Max" in body
-    assert resp.headers["X-Robots-Tag"].startswith("noindex") and resp.headers["Cache-Control"] == "no-store"
+    # Buchung 1 läuft (Abreise 16.11. 11:00) → Seite mit Steuerung und Live-Wert
+    body = await (await client.get(path)).text()
+    assert "Demo-WLAN" in body and "21.3 °C" in body and "Heizung" in body and "Anna" in body
+    assert (await client.get(path + "/kalender.ics")).status == 200
+    assert "standalone" in await (await client.get(path + "/manifest.webmanifest")).text()
+    assert (await client.get(path + "/icon.png")).headers["Content-Type"] == "image/png"
+    assert "beforeinstallprompt" in await (await client.get(path + "/app.js")).text()
+    # Heizung +: nur bis max 22 °C
+    await client.post(path + "/steuern", data={"i": "0", "a": "plus"}, allow_redirects=False)
+    assert set_temp[-1].data == {"entity_id": "climate.wohnzimmer", "temperature": 22.0}
+    hass.states.async_set("climate.wohnzimmer", "heat", {"temperature": 22.0})
+    await client.post(path + "/steuern", data={"i": "0", "a": "plus"}, allow_redirects=False)
+    assert len(set_temp) == 1  # Grenze erreicht
+    await client.post(path + "/steuern", data={"i": "1", "a": "an"}, allow_redirects=False)
+    assert turn_on[-1].data == {"entity_id": "light.terrasse"} and len(controls) == 2
+    await client.post(path + "/steuern", data={"i": "9", "a": "an"}, allow_redirects=False)
+    assert len(turn_on) == 1  # nicht freigegeben
+    # Schnell-Rückmeldung (Phase „während“: Index in der gefilterten Liste = Index der Voreinstellung)
+    fb = async_capture_events(hass, gm.EVENT_FEEDBACK)
+    aioclient_mock.put(f"{BASE}/api/reservations/1", json={})
+    idx = next(i for i, f in enumerate(gm.feedback_list({})) if f["text"] == "Mir gefällt es hier!")
+    await client.post(path + "/rueckmeldung", data={"i": str(idx), "kommentar": "Super Aussicht"}, allow_redirects=False)
+    assert len(fb) == 1 and fb[0].data["art"] == "positiv" and fb[0].data["kommentar"] == "Super Aussicht"
+    puts = [c for c in aioclient_mock.mock_calls if c[0] == "PUT" and "reservations/1" in str(c[1])]
+    assert "Mir gefällt es hier!" in puts[-1][2].decode() and "Super Aussicht" in puts[-1][2].decode()
+    assert "Eure Nachricht ist bei uns angekommen" in await (await client.get(path)).text()
+    # Anfrage späterer Check-out (keine Anreise am 16.11.) → Smoobu-Notiz an den Host
+    aioclient_mock.post(f"{BASE}/api/reservations/1/messages/send-message-to-host", json={})
+    await client.post(path + "/anfrage", data={"art": "spaet"}, allow_redirects=False)
+    assert guide.links["1"]["anfragen"]["spaet"]
+    # Abreise melden am Abreisetag → Ereignis + Abreisezeit in Smoobu
+    freezer.move_to("2026-11-16T08:40:00+00:00")  # 9:40 lokal
+    resp = await client.post(path + "/abreise", allow_redirects=False)
+    assert resp.status == 303 and len(departed) == 1 and guide.links["1"]["abgereist"]
+    puts = [c for c in aioclient_mock.mock_calls if c[0] == "PUT" and "reservations/1" in str(c[1])]
+    assert b'"departureTime": "09:40"' in puts[-1][2] or b'"departureTime":"09:40"' in puts[-1][2]
+    # nach der Abreise keine Steuerung mehr
+    await client.post(path + "/steuern", data={"i": "1", "a": "an"}, allow_redirects=False)
+    assert len(turn_on) == 1
+    # Testansicht: fester Link, Phase wählbar, Buttons ohne Wirkung
+    await ws.send_json({"id": 2, "type": "smoobu/guide/preview", "entry_id": entry.entry_id, "apartment_id": 123})
+    pv = (await ws.receive_json())["result"]["link"].removeprefix("https://ha.example.org")
+    page = await (await client.get(pv + "?phase=abreise")).text()
+    assert "Testansicht" in page and "123456" in page and "Max" in page
+    await client.post(pv + "/abreise", allow_redirects=False)
+    assert len(departed) == 1
     assert (await client.get("/api/smoobu/mappe/falsch-falsch-falsch-falsch")).status == 404
-    # automatisch senden: Anreise in 3 Tagen (18.11.) → am 15.11. fällig, nur einmal
-    aioclient_mock.post(f"{BASE}/api/reservations/2/messages/send-message-to-guest", json={})
-    aioclient_mock.post(f"{BASE}/api/reservations/1/messages/send-message-to-guest", json={})
-    sent = await guide.async_send_due(datetime.fromisoformat("2026-11-15T12:00:00+01:00"))
-    assert sent >= 1 and guide.links["2"]["gesendet"]
-    posts = [c for c in aioclient_mock.mock_calls if c[0] == "POST" and "reservations/2/messages" in str(c[1])]
-    assert r["link"] in str(posts[-1][2])
-    assert await guide.async_send_due(datetime.fromisoformat("2026-11-15T13:00:00+01:00")) == 0
+
+
+async def test_bild_upload(hass, setup, hass_client):  # noqa: F811
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    hass.config_entries.async_update_entry(entry, options={**entry.options, "guide_enabled": True})
+    await hass.async_block_till_done()
+    client = await hass_client()
+    png = b"\\x89PNG\\r\\n\\x1a\\n".decode("unicode_escape").encode("latin-1") + b"0" * 50
+    import aiohttp
+    form = aiohttp.FormData()
+    form.add_field("file", png, filename="a.png", content_type="image/png")
+    res = await client.post(f"/api/smoobu/mappe_bild/{entry.entry_id}", data=form)
+    name = (await res.json())["bild"]
+    assert gm.IMG_RE.fullmatch(name)
+    form = aiohttp.FormData()
+    form.add_field("file", b"<script>", filename="a.png", content_type="image/png")
+    assert (await client.post(f"/api/smoobu/mappe_bild/{entry.entry_id}", data=form)).status == 400
+
+
+async def test_foto_vom_gast(hass, setup, aioclient_mock, hass_client_no_auth, hass_client, hass_ws_client):  # noqa: F811
+    """v1.21.0b15: Foto mit „Senden“ – nicht öffentlich, nur angemeldet abrufbar, Push mit Bild."""
+    await async_process_ha_core_config(hass, {"external_url": "https://ha.example.org"})
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    ws = await hass_ws_client(hass)
+    hass.config_entries.async_update_entry(entry, options={**entry.options, "guide_enabled": True})
+    await hass.async_block_till_done()
+    guide = hass.config_entries.async_entries(DOMAIN)[0].runtime_data.guide
+    aioclient_mock.put(f"{BASE}/api/reservations/1", json={})
+    fb = async_capture_events(hass, gm.EVENT_FEEDBACK)
+    await ws.send_json({"id": 1, "type": "smoobu/guide/get", "reservation_id": 1})
+    path = (await ws.receive_json())["result"]["link"].removeprefix("https://ha.example.org")
+    import aiohttp
+    form = aiohttp.FormData()
+    form.add_field("i", "frei")
+    form.add_field("kommentar", "Wasserhahn tropft")
+    form.add_field("foto", b"\xff\xd8\xff\xe0" + b"0" * 100, filename="x.jpg", content_type="image/jpeg")
+    anon = await hass_client_no_auth()
+    resp = await anon.post(path + "/rueckmeldung", data=form, allow_redirects=False)
+    assert resp.status == 303 and len(fb) == 1 and fb[0].data["kommentar"] == "Wasserhahn tropft"
+    info = guide.info(1)
+    assert len(info["fotos"]) == 1
+    assert (await anon.get(info["fotos"][0])).status == 401  # nicht öffentlich
+    assert (await (await hass_client()).get(info["fotos"][0])).status == 200
+    # ohne Kommentar und Foto: nichts
+    await anon.post(path + "/rueckmeldung", data={"i": "frei"}, allow_redirects=False)
+    assert len(fb) == 1

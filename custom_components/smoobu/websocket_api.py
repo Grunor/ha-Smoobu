@@ -212,6 +212,7 @@ def async_register(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_guestprefs_set)
     websocket_api.async_register_command(hass, ws_guestprefs_upcoming)
     websocket_api.async_register_command(hass, ws_guide_get)
+    websocket_api.async_register_command(hass, ws_guide_preview)
     websocket_api.async_register_command(hass, ws_doorcode_renew)
     websocket_api.async_register_command(hass, ws_bills_list)
     websocket_api.async_register_command(hass, ws_bills_analyse)
@@ -1818,6 +1819,27 @@ async def ws_guide_get(hass: HomeAssistant, connection: websocket_api.ActiveConn
     if guide and res.get("link"):
         await guide.ensure_saved()
     connection.send_result(msg["id"], res)
+
+
+@websocket_api.websocket_command({vol.Required("type"): "smoobu/guide/preview", vol.Required("entry_id"): str,
+                                  vol.Required("apartment_id"): vol.Coerce(int)})
+@websocket_api.async_response
+async def ws_guide_preview(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """v1.21.0b15: Testansicht der Gästemappe je Wohnung (Recht „einstellungen“) – fester Vorschau-Link mit Beispielgast."""
+    entry = hass.config_entries.async_get_entry(msg["entry_id"])
+    c = getattr(entry, "runtime_data", None) if entry and entry.domain == DOMAIN else None
+    if c is None:
+        connection.send_error(msg["id"], "not_found", "Konto nicht gefunden")
+        return
+    if not _guard(connection, msg, [c], "einstellungen"):
+        return
+    guide = getattr(c, "guide", None)
+    if guide is None or not guide.enabled:
+        connection.send_result(msg["id"], {"link": None, "grund": "aus"})
+        return
+    link = guide.preview_link(msg["apartment_id"])
+    await guide.ensure_saved()
+    connection.send_result(msg["id"], {"link": link, "grund": None if link else "keine_url"})
 
 
 @websocket_api.websocket_command({vol.Required("type"): "smoobu/doorcode/mine", vol.Optional("neu", default=False): bool})

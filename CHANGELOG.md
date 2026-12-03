@@ -12,6 +12,20 @@ Changes are collected on the `develop` branch under "Unreleased". A release is c
 - Doku: Button „Im Marketplace öffnen“ (My Home Assistant) oben in der README und bei der Installation – öffnet Smoobu direkt im Marketplace der eigenen Instanz / docs: "Open in Marketplace" button (My Home Assistant) at the top of the README and in the installation section
 - Doku: deutlicher Hinweis oben in der README, im Screenshot-Abschnitt und in `docs/screenshots/README.md`, dass alle Namen, Buchungen, Beträge und Nachrichten in Bildern, Beispielen und Tests frei erfunden sind / docs: clear notice that all names, bookings, amounts and messages in images, examples and tests are made up
 
+## 1.21.0b15
+
+- **Gästemappe 2.0** (BETA, #1) – komplett neu gestaltet, wie eine kleine App: Vollbild-Titelbild mit Aufenthaltskarte, Countdown bzw. Fortschritt („Nacht 2 von 3“), Schnellzugriff (Türcode, Route, WLAN, Haus, Anrufen), Tab-Leiste unten, Hell/Dunkel, Akzentfarbe, sanfte Animationen. Die Seite **passt sich der Phase an** (vor Anreise / Aufenthalt / Abreisetag)
+  - **Haus steuern**: Heizung (Ring-Anzeige, ±0,5 °C, nur im eingestellten Bereich) und Licht/Schalter – nur freigegebene Geräte, nur während des Aufenthalts, begrenzt, Ereignis `smoobu_gast_steuerung`
+  - **Live aus dem Haus** (nur lesend, frei wählbar), **Wetter** für die Aufenthaltstage, **WLAN mit QR-Code** und „Kopieren“, Türcode als Zifferntasten (erst ab Gültigkeit), Anreise mit Fotos, Anleitungen zum Aufklappen, **Umgebung** nach Kategorien mit Karte, eigene Bereiche, Kontakt mit Anruf/WhatsApp, „In Kalender“ (.ics), „Route planen“
+  - **Kurz an uns**: Schnell-Rückmeldungen („Mir gefällt es hier! 😍“, „Danke für die Gastfreundschaft! 🙏“, „Etwas funktioniert nicht 🔧“ …, je Wohnung anpassbar) mit Kommentar und **Foto** → Push an euch (kritische dringend, mit Bild) und Zeile in der Smoobu-Notiz; Fotos nicht öffentlich, nach 90 Tagen gelöscht
+  - **„Wir sind abgereist“** am Abreisetag → setzt die tatsächliche Abreisezeit in Smoobu (Belegung, Reinigung, Türcode), Push an die zugewiesene Reinigungskraft, Ereignis `smoobu_gast_abgereist`
+  - **Verlängern / später auschecken** als Anfrage – nur wenn die Wohnung danach frei ist (mit Preis ab/Nacht aus Smoobu); kommt als Smoobu-Notiz und Push, ihr bestätigt selbst
+  - **Zum Startbildschirm hinzufügen** (Web-App; Android Installationsabfrage, iPhone Anleitung)
+  - Editor in Einstellungen → Gäste: Gestaltung (Farbe, Titelbild), Bereiche ein/aus und Reihenfolge, Fotos hochladen, Listen für Anleitungen, Orte, Live-Werte, Geräte, Rückmeldungen; **Testansicht** je Wohnung mit Beispielgast und wählbarer Phase
+  - Buchungsdetails zeigen Rückmeldungen, Anfragen, Abmeldung und Fotos des Gastes
+  - Neue Abhängigkeit `segno` (QR-Code)
+- / **Guest guide 2.0** (BETA): redesigned app-like page adapting to the stay phase; guest controls for heating/lights (approved devices only, during the stay), live values, weather, Wi-Fi QR, quick feedback with photos (push + Smoobu note), "we have left" (sets departure time in Smoobu, notifies cleaner), extension/late check-out requests, add to home screen, editor with preview link
+
 ## 1.21.0b14
 
 - „Wartet auf dich“ → Neue Buchungen: Hinweis lässt sich jetzt auch mit „✓ Erledigt“ ausblenden (verschwindet sonst weiterhin nach 3 Tagen von selbst) / new-booking hints can now also be dismissed with "✓ Done"
