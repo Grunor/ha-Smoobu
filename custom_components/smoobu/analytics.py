@@ -76,6 +76,12 @@ def is_cleaning_block(r: dict[str, Any]) -> bool:
                                          or str(r.get("notiz") or "").startswith(CLEANING_BLOCK_MARK))
 
 
+def _address(booking: dict[str, Any]) -> dict[str, str]:
+    from .neuanlage import address_of  # noqa: PLC0415 – vermeidet Importzyklus
+    a = address_of(booking)
+    return a if any(a.values()) else {}
+
+
 def is_cancelled(booking: dict[str, Any]) -> bool:
     """Smoobu kennzeichnet Stornos über type = "cancellation"."""
     return str(booking.get("type") or "").casefold() == "cancellation"
@@ -204,6 +210,8 @@ def booking_record(
         "abreise": departure.isoformat(),
         "check_in": booking.get("check-in"),
         "check_out": booking.get("check-out"),
+        # v1.21.0b9: Anschrift (für Stammgast-Vorschlag und Bearbeiten), nur wenn Smoobu eine liefert
+        "adresse": (_address(booking) or None) if not blocked else None,
         "naechte": nights,
         "erwachsene": int(booking.get("adults") or 0),
         "kinder": int(booking.get("children") or 0),

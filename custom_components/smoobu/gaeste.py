@@ -122,6 +122,8 @@ def search(records: list[dict[str, Any]], query: str, limit: int = MAX_HITS) -> 
             "erwachsene": top.get("erwachsene"),
             "kinder": top.get("kinder"),
             "check_in": str(check_in)[:5] if check_in else None,
+            # v1.21.0b9: jüngste bekannte Anschrift
+            "adresse": next((r["adresse"] for r in items if r.get("adresse")), None),
             "hund": bool(top.get("hund")),
             "aufenthalte": len(stays),
             "zuletzt_anreise": top.get("anreise"),

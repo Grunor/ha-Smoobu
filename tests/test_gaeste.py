@@ -68,3 +68,13 @@ async def test_websocket(hass, setup, hass_ws_client, hass_read_only_user, hass_
     cleaner = await hass_ws_client(hass, hass_read_only_access_token)
     await cleaner.send_json({"id": 2, "type": "smoobu/guests/search", "suche": "anna"})
     assert (await cleaner.receive_json())["error"]["code"] == "unauthorized"
+
+
+def test_vorschlag_mit_anschrift():
+    """v1.21.0b9: jüngste bekannte Anschrift wird mit vorgeschlagen."""
+    adr_alt = {"strasse": "Alter Weg 1", "plz": "11111", "ort": "Altstadt", "land": "DE"}
+    adr_neu = {"strasse": "Neuer Weg 2", "plz": "22222", "ort": "Neustadt", "land": "AT"}
+    recs = [_r(1, "Erika Probe", "2025-05-01", email="erika@example.org", adresse=adr_alt),
+            _r(2, "Erika Probe", "2026-08-10", email="erika@example.org", adresse=adr_neu),
+            _r(3, "Erika Probe", "2026-09-10", email="erika@example.org")]  # ohne Anschrift
+    assert gaeste.search(recs, "erika")[0]["adresse"] == adr_neu

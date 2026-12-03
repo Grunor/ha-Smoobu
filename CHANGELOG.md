@@ -12,6 +12,10 @@ Changes are collected on the `develop` branch under "Unreleased". A release is c
 - Doku: Button „Im Marketplace öffnen“ (My Home Assistant) oben in der README und bei der Installation – öffnet Smoobu direkt im Marketplace der eigenen Instanz / docs: "Open in Marketplace" button (My Home Assistant) at the top of the README and in the installation section
 - Doku: deutlicher Hinweis oben in der README, im Screenshot-Abschnitt und in `docs/screenshots/README.md`, dass alle Namen, Buchungen, Beträge und Nachrichten in Bildern, Beispielen und Tests frei erfunden sind / docs: clear notice that all names, bookings, amounts and messages in images, examples and tests are made up
 
+## 1.21.0b9
+
+- **Anschrift bei Direktbuchungen** (BETA): In der Maske „＋ → Buchung“ optional Straße, PLZ, Ort und Land (vorbelegt DE); der Stammgast-Vorschlag übernimmt die jüngste bekannte Anschrift. In den Buchungsdetails lässt sich die Anschrift einer Direktbuchung mit „✎“ ändern – Smoobu dokumentiert das Ändern der Adresse nicht ausdrücklich, deshalb wird nach dem Speichern nachgelesen und gemeldet, falls Smoobu sie nicht übernimmt. Portalbuchungen bleiben unverändert (das Portal würde überschreiben). Neuer Befehl `smoobu/booking/address`, Recht „Gästedaten sehen“. Hilft auch bei Lexware-Rechnungen (vollständige Anschrift statt nur Land) / **guest address for direct bookings** (BETA): optional street, postcode, city and country in the "＋ → booking" form, filled from the known-guest suggestion; editable in the booking details for direct bookings, verified after saving
+
 ## 1.21.0b8
 
 - **„Wartet auf dich“: neue Buchungen** als eigene Kategorie „Neue Buchungen“ – jede neu eingegangene Buchung aller Kanäle (ohne Sperren und ohne in HA über „＋“ angelegte) erscheint 3 Tage lang als Hinweis mit Gast, Zeitraum, Kanal und Preis und verschwindet dann von selbst (kein Abhaken). Bereits gespeicherte Kategorie-Auswahlen zeigen die neue Kategorie, bis die Auswahl erneut gespeichert wird / **"Waiting for you": new bookings** as a new category – every new booking of all channels (without blocks and bookings created in HA) shows for 3 days as a hint and then disappears by itself

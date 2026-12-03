@@ -197,6 +197,33 @@ def block_body(apartment_id: int, channel_id: Any, arrival: str, departure: str,
     return body
 
 
+ADDRESS_KEYS = (("strasse", "street"), ("plz", "postalCode"), ("ort", "location"))
+
+
+def address_body(g: dict[str, Any]) -> dict[str, Any]:
+    """v1.21.0b9: Anschrift im Smoobu-Format ({address: {street, postalCode, location}, country}) – nur gesetzte Felder."""
+    addr = {api: str(g[k]).strip() for k, api in ADDRESS_KEYS if str(g.get(k) or "").strip()}
+    body: dict[str, Any] = {"address": addr} if addr else {}
+    if str(g.get("land") or "").strip():
+        body["country"] = str(g["land"]).strip()
+    return body
+
+
+def address_of(raw: dict[str, Any]) -> dict[str, str]:
+    """Anschrift aus einer Smoobu-Buchung (Rohdaten) in Feldern der Integration."""
+    a = raw.get("address") if isinstance(raw.get("address"), dict) else {}
+    pick = lambda *keys: next((str(src.get(k)).strip() for src in (a, raw) for k in keys if src.get(k)), "")  # noqa: E731
+    return {"strasse": pick("street"), "plz": pick("postalCode", "zip"), "ort": pick("location", "city"),
+            "land": pick("country", "countryCode")}
+
+
+def address_matches(raw: dict[str, Any], wanted: dict[str, Any]) -> bool:
+    """Hat Smoobu die Anschrift übernommen? Nur die gesendeten Felder vergleichen (ohne Groß/Klein, Leerraum)."""
+    have = address_of(raw)
+    norm = lambda v: " ".join(str(v or "").split()).casefold()  # noqa: E731
+    return all(norm(have[k]) == norm(wanted.get(k)) for k in ("strasse", "plz", "ort", "land") if str(wanted.get(k) or "").strip())
+
+
 def booking_body(apartment_id: int, channel_id: int, arrival: str, departure: str, g: dict[str, Any]) -> dict[str, Any]:
     """Direktbuchung (Smoobu POST /api/reservations). Nur gesetzte Felder senden – Pflichtfelder bestimmt das Konto."""
     body: dict[str, Any] = {"arrivalDate": arrival, "departureDate": departure, "apartmentId": apartment_id, "channelId": channel_id}
@@ -208,6 +235,7 @@ def booking_body(apartment_id: int, channel_id: int, arrival: str, departure: st
     for key, api in (("erwachsene", "adults"), ("kinder", "children")):
         if g.get(key) is not None:
             body[api] = int(g[key])
+    body.update(address_body(g))  # v1.21.0b9 (BETA „adresse“)
     notice = str(g.get("notiz") or "").strip()
     dogs = int(g.get("hunde") or 0) or (1 if g.get("hund") else 0)
     if dogs and "hund" not in notice.casefold():

@@ -22,7 +22,7 @@
  * der Ausgabe maskiert (esc), damit kein fremdes HTML ausgeführt wird.
  */
 
-const SMOOBU_CARDS_VERSION = "1.21.0b8";
+const SMOOBU_CARDS_VERSION = "1.21.0b9";
 
 // ---------------------------------------------------------------------------
 // Texte (Deutsch; Englisch für HA-Oberflächen in anderer Sprache)
@@ -228,7 +228,7 @@ const EN = {
   // v1.18.0: Was ist neu / Einrichtung
   "NEU": "NEW", "Neu": "New", "Was ist neu": "What's new", "Alle als gelesen markieren": "Mark all as read", "Nur ungelesene": "Unread only",
   "Auch gelesene zeigen": "Show read ones too", "Einstellung": "Setting", "Neue Funktion": "New feature", "Einstellen": "Configure",
-  "Ansehen": "View", "Alles gelesen.": "All read.", "Einrichtung": "Setup", "Neue Buchungen": "New bookings", "wegen Reinigung": "for cleaning", "davon": "of which", "Neue Buchung": "New booking", "Neu in": "New in",
+  "Ansehen": "View", "Alles gelesen.": "All read.", "Einrichtung": "Setup", "Neue Buchungen": "New bookings", "Anschrift (optional)": "Address (optional)", "Adresse": "Address", "Straße": "Street", "PLZ": "Postcode", "Ort": "City", "Land": "Country", "Adresse bearbeiten": "Edit address", "Smoobu hat die Adresse nicht übernommen – bitte direkt in Smoobu ändern.": "Smoobu did not accept the address – please change it in Smoobu directly.", "wegen Reinigung": "for cleaning", "davon": "of which", "Neue Buchung": "New booking", "Neu in": "New in",
   // v1.18.0: Umbuchen
   "Umbuchen": "Rebook", "Umgebucht": "Rebooked", "Prüfen": "Check", "Prüfe …": "Checking …", "Unterkunft": "Property",
   "Zeitraum oder Unterkunft nur bei": "Dates or property can only be changed at", "änderbar": "",
@@ -503,7 +503,7 @@ const EN = {
   "Ob Smoobu dem Gast eine Buchungsbestätigung schickt, hängt von deiner Smoobu-Einstellung für Direktbuchungen ab.": "Whether Smoobu sends the guest a booking confirmation depends on your Smoobu settings for direct bookings.",
   "Buchung anlegen": "Create booking", "Abreise muss nach der Anreise liegen": "Departure must be after arrival", "Anreise liegt in der Vergangenheit": "Arrival is in the past",
   "Höchstens 365 Nächte": "At most 365 nights", "Zeitraum ist schon belegt": "Dates are already taken", "Frei": "Available", "Preisvorschlag": "Suggested price",
-  "Buchungstool": "booking tool", "Tagespreise": "daily rates", "Bitte einen Namen eintragen": "Please enter a name", "Bekannte Gäste": "Known guests", "weitere": "more", "Preisberechnung": "Price calculation", "Positionen änderbar": "items can be edited", "Nächte (Tagespreise)": "Nights (daily rates)", "Endreinigung (Smoobu)": "Final cleaning (Smoobu)", "Aufpreis ab 2. Person": "Extra charge from 2nd guest", "Person × Nacht": "guest × night", "geschätzt": "estimated", "Smoobu hat die Personenzahl abgelehnt – Aufpreis aus dem Preis für 2 Personen hochgerechnet, bitte prüfen.": "Smoobu rejected the number of guests – extra charge extrapolated from the price for 2 guests, please check.", "Aufenthalt (Smoobu)": "Stay (Smoobu)", "Hund × Nacht": "dog × night", "Vorschlag neu berechnen": "Recalculate suggestion", "Gesamtpreis von Hand geändert": "Total changed by hand", "übernimmt die Summe": "uses the total", "Smoobu hat die Personenzahl abgelehnt – Personen-Aufpreis fehlt, bitte prüfen.": "Smoobu rejected the number of guests – extra-guest charge missing, please check.", "Zusatzoptionen Direktbuchung": "Extras for direct bookings", "Kommen beim Anlegen einer Direktbuchung über „＋“ zum Smoobu-Preis dazu (Nächte, Personen und Endreinigung rechnet Smoobu). Hunde-Optionen gelten nach der Hundeanzahl, alle anderen werden in der Maske angehakt.": "Added to the Smoobu price when creating a direct booking via \"＋\" (Smoobu calculates nights, guests and final cleaning). Dog extras follow the number of dogs, all others are ticked in the form.", "Abrechnung": "Charged", "Höchstens": "At most", "je Hund": "per dog", "je Hund und Nacht": "per dog and night", "0 = unbegrenzt": "0 = unlimited", "Keine Zusatzoptionen.": "No extras.", "Zusatzoption": "Extra", "Sonderreinigung Hund": "Extra cleaning dog", "z. B. Sonderreinigung Hund": "e.g. extra cleaning dog", "Aufenthalt": "stay", "Aufenthalte": "stays", "zuletzt": "last", "storniert": "cancelled", "Portal-Adresse": "portal relay address", "Übernimmt Name, Kontakt, Sprache, Personen, Ankunftszeit und Hund": "Fills in name, contact, language, guests, arrival time and dog", "Direktbuchung für": "Direct booking for",
+  "Buchungstool": "booking tool", "Tagespreise": "daily rates", "Bitte einen Namen eintragen": "Please enter a name", "Bekannte Gäste": "Known guests", "weitere": "more", "Preisberechnung": "Price calculation", "Positionen änderbar": "items can be edited", "Nächte (Tagespreise)": "Nights (daily rates)", "Endreinigung (Smoobu)": "Final cleaning (Smoobu)", "Aufpreis ab 2. Person": "Extra charge from 2nd guest", "Person × Nacht": "guest × night", "geschätzt": "estimated", "Smoobu hat die Personenzahl abgelehnt – Aufpreis aus dem Preis für 2 Personen hochgerechnet, bitte prüfen.": "Smoobu rejected the number of guests – extra charge extrapolated from the price for 2 guests, please check.", "Aufenthalt (Smoobu)": "Stay (Smoobu)", "Hund × Nacht": "dog × night", "Vorschlag neu berechnen": "Recalculate suggestion", "Gesamtpreis von Hand geändert": "Total changed by hand", "übernimmt die Summe": "uses the total", "Smoobu hat die Personenzahl abgelehnt – Personen-Aufpreis fehlt, bitte prüfen.": "Smoobu rejected the number of guests – extra-guest charge missing, please check.", "Zusatzoptionen Direktbuchung": "Extras for direct bookings", "Kommen beim Anlegen einer Direktbuchung über „＋“ zum Smoobu-Preis dazu (Nächte, Personen und Endreinigung rechnet Smoobu). Hunde-Optionen gelten nach der Hundeanzahl, alle anderen werden in der Maske angehakt.": "Added to the Smoobu price when creating a direct booking via \"＋\" (Smoobu calculates nights, guests and final cleaning). Dog extras follow the number of dogs, all others are ticked in the form.", "Abrechnung": "Charged", "Höchstens": "At most", "je Hund": "per dog", "je Hund und Nacht": "per dog and night", "0 = unbegrenzt": "0 = unlimited", "Keine Zusatzoptionen.": "No extras.", "Zusatzoption": "Extra", "Sonderreinigung Hund": "Extra cleaning dog", "z. B. Sonderreinigung Hund": "e.g. extra cleaning dog", "Aufenthalt": "stay", "Aufenthalte": "stays", "zuletzt": "last", "storniert": "cancelled", "Portal-Adresse": "portal relay address", "Übernimmt Name, Kontakt, Anschrift, Sprache, Personen, Ankunftszeit und Hund": "Fills in name, contact, address, language, guests, arrival time and dog", "Direktbuchung für": "Direct booking for",
   "in Smoobu anlegen?": "create in Smoobu?", "Zeitraum gesperrt": "Dates blocked", "Buchung angelegt": "Booking created",
   "Was der Haken „bezahlt“ je Kanalgruppe bedeutet – beschriftet Buttons und „Wartet auf dich“.": "What the \"paid\" tick means per channel group – labels buttons and \"Waiting for you\".",
   "Lexware Office": "Lexware Office", "API-Key fehlt": "API key missing",
@@ -800,6 +800,7 @@ const CSS_VARS = (p) => `--sm-bg:${p.bg};--sm-surf:${p.surf};--sm-surf2:${p.surf
 // einen stabilen Release einzeln freigibt. Freigeben = Eintrag hier löschen (Liste der offenen Labels: docs/BETA.md).
 // Neue Funktion → hier eintragen und an der Stelle beta("<id>") ausgeben. [Version, Hinweis im Tooltip]
 const BETA = {
+  adresse: ["1.21.0b9", "Anschrift beim Anlegen und Ändern von Direktbuchungen – ob Smoobu Änderungen übernimmt, wird nachgelesen"],
   umsatzsteuer: ["1.20.0b1", "Umsatzsteuer: Beträge ohne USt in Finanzen, Statistik und Sensoren"],
   lexware: ["1.20.0b1", "Lexware-Anbindung ist neu und noch nicht mit einem echten Lexware-Konto bestätigt – jeden Entwurf in Lexware prüfen"],
   bedeutung_bezahlt: ["1.20.0b1", "Bedeutung des Hakens „bezahlt“ je Kanalgruppe"],
@@ -2501,7 +2502,7 @@ function newEntryDialog(card, pre = {}) {
     const v = { art: "sperre", apt: pre.apt || apts[0]?.apartment_id, anreise: pre.anreise || today,
       abreise: pre.abreise || iso(addDays(D(pre.anreise || today), 1)), erwachsene: 2, kinder: 0, sprache: "de", preisVon: null,
       // v1.21.0b4: Hundeanzahl, angehakte Zusatzoptionen, geänderte Positionen {key: {basis, wert}}, Gesamtpreis von Hand
-      hunde: 0, extras: [], pover: {}, preisManuell: false, emailOptions: [] };
+      hunde: 0, extras: [], pover: {}, preisManuell: false, emailOptions: [], land: "DE" };
     const mayBook = () => can("gaeste", v.apt);
     const fin = () => can("finanzen", v.apt);
     const wrap = document.createElement("div");
@@ -2561,6 +2562,9 @@ function newEntryDialog(card, pre = {}) {
             ${lab("Erwachsene", field("erwachsene", "number", 'min="0" max="50"'))}${lab("Kinder", field("kinder", "number", 'min="0" max="50"'))}
             ${lab("Ankunftszeit (optional)", field("check_in", "time"))}
             ${lab("Sprache", `<select data-f="sprache" style="${inp}">${LANGS.map(([k, l]) => `<option value="${k}" ${v.sprache === k ? "selected" : ""}>${l}</option>`).join("")}</select>`)}</div>
+          <div style="font-size:12px;color:${p.mut}">${t("Anschrift (optional)")}${betaInline("adresse")}</div>
+          <div style="display:grid;grid-template-columns:2fr 1fr;gap:10px">${lab("Straße", field("strasse", "text", 'autocomplete="off"'))}${lab("PLZ", field("plz", "text", 'autocomplete="off"'))}
+            ${lab("Ort", field("ort", "text", 'autocomplete="off"'))}${lab("Land", field("land", "text", 'maxlength="40"'))}</div>
           <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center;font-size:14px">
             <label style="display:flex;gap:8px;align-items:center">🐕 ${t("Hunde")} <input type="number" data-f="hunde" min="0" max="20" value="${esc(v.hunde ?? 0)}" style="${inp};width:72px"></label>
             ${(last?.zusatzoptionen || []).map((x, i) => x.abrechnung.startsWith("hund") ? "" : `<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-xo="${i}" ${v.extras.includes(i) ? "checked" : ""}>${esc(x.name)}</label>`).join("")}</div>
@@ -2599,7 +2603,7 @@ function newEntryDialog(card, pre = {}) {
           ${contact ? `<span data-g="${i}" style="color:${p.mut};font-size:12px">${contact}</span>` : ""}</button>`;
       };
       box.innerHTML = `<div style="border:1px solid ${p.line};border-radius:10px;background:${p.surf2};overflow:hidden">
-        <div style="padding:6px 10px 2px;font-size:12px;color:${p.mut}">${t("Bekannte Gäste")} – ${t("Übernimmt Name, Kontakt, Sprache, Personen, Ankunftszeit und Hund")}</div>
+        <div style="padding:6px 10px 2px;font-size:12px;color:${p.mut}">${t("Bekannte Gäste")} – ${t("Übernimmt Name, Kontakt, Anschrift, Sprache, Personen, Ankunftszeit und Hund")}</div>
         ${hits.map(row).join("")}</div>`;
     };
     // Suche erst ab 2 Zeichen (Backend prüft ebenso); Antworten älterer Eingaben werden verworfen
@@ -2620,7 +2624,9 @@ function newEntryDialog(card, pre = {}) {
       read();
       Object.assign(v, { vorname: h.vorname || "", nachname: h.nachname || "", email: h.email || "", telefon: h.telefon || "",
         erwachsene: h.erwachsene ?? v.erwachsene, kinder: h.kinder ?? v.kinder, check_in: h.check_in || "", hunde: h.hund ? Math.max(Number(h.hunde) || 1, 1) : 0,
-        emailOptions: h.emails || [] });
+        emailOptions: h.emails || [],
+        // v1.21.0b9: jüngste bekannte Anschrift
+        strasse: h.adresse?.strasse || "", plz: h.adresse?.plz || "", ort: h.adresse?.ort || "", land: h.adresse?.land || v.land || "DE" });
       if (h.sprache && LANGS.some(([k]) => k === h.sprache)) v.sprache = h.sprache;
       hits = []; hitSeq++; clearTimeout(hitTimer);
       draw();
@@ -2636,6 +2642,7 @@ function newEntryDialog(card, pre = {}) {
     const payload = (dry) => {
       const o = { ...tg(), art: v.art, anreise: v.anreise, abreise: v.abreise, dry_run: dry };
       const keys = v.art === "sperre" ? ["titel", "notiz", "check_in", "check_out"] : ["vorname", "nachname", "email", "telefon", "erwachsene", "kinder", "check_in", "sprache",
+        "strasse", "plz", "ort", "land",
         "hunde", "extras", "notiz", "kanal_id", ...(fin() ? ["preis", "anzahlung", "bezahlt", "anzahlung_bezahlt"] : [])];
       for (const k of keys) if (v[k] !== undefined && v[k] !== null && v[k] !== "") o[k] = v[k];
       return o;
@@ -3646,7 +3653,8 @@ class SmoobuBookingDialog extends HTMLElement {
   }
   // v1.16.0: Antwortstatus (st), KI-Vorschlag (sug), Assistent vorhanden/erlaubt, Entwurf bleibt beim Neuzeichnen erhalten
   constructor() { super(); this.attachShadow({ mode: "open" }); this.data = null; this.err = null;
-    this.st = null; this.sug = null; this.ai = false; this.aiAllowed = false; this.aiReason = ""; this.thinking = false; this.draft = null; }
+    this.st = null; this.sug = null; this.ai = false; this.aiAllowed = false; this.aiReason = ""; this.thinking = false; this.draft = null;
+    this.addrEdit = false; } // v1.21.0b9
   connectedCallback() {
     this._esc = (e) => e.key === "Escape" && this.remove();
     window.addEventListener("keydown", this._esc);
@@ -3781,6 +3789,9 @@ class SmoobuBookingDialog extends HTMLElement {
     const raw = d.smoobu || {};
     const cur = this.apt?.currency || "EUR";
     const color = colorOf(this.apt, b.kanal, b.blockiert);
+    // v1.21.0b9 (BETA): Anschrift nur bei Direktbuchungen änderbar (Portale überschreiben sie)
+    const addrBtn = !b.blockiert && !b.storniert && b.gruppe === "Direkt" && can("gaeste", b.wohnung_id) && !this.addrEdit
+      ? ` <button class="lnk" data-act="addr" title="${t("Adresse bearbeiten")}">✎</button>${beta("adresse")}` : "";
     const kv = (rows) => `<dl class="kv">${rows.filter(Boolean).map(([k, v]) => `<dt>${t(k)}</dt><dd>${v}</dd>`).join("")}</dl>`;
     const positions = (b.positionen || []).filter((p) => Number(p.betrag) !== 0 || p.typ === "basePrice").map((p) => `<div class="row"><span class="grow">${esc(priceName(p))}</span><span>${money(p.betrag, cur, 2)}</span></div>`).join("");
     const msgs = newestFirst(d.nachrichten).map((m) => `<div class="msg ${Number(m.typ) === 2 ? "out" : ""}"><div class="h">${dirLabel(m)}${m.zeit ? " · " + esc(fdate(m.zeit, DT_FMT)) : ""}${m.betreff ? " · " + esc(m.betreff) : ""}</div>${msgHtml(m.text)}</div>`).join("");
@@ -3819,8 +3830,9 @@ class SmoobuBookingDialog extends HTMLElement {
           b.email && ["E-Mail", `<a href="mailto:${esc(b.email)}">${esc(b.email)}</a>`],
           b.telefon && ["Telefon", `<a href="tel:${esc(b.telefon)}">${esc(b.telefon)}</a>`],
           b.sprache && ["Sprache", esc(b.sprache)],
-          raw.address && (raw.address.street || raw.address.city) && ["Adresse", esc([raw.address.street, raw.address.postalCode, raw.address.location || raw.address.city, raw.address.country].filter(Boolean).join(", "))],
-        ])}</div>${this.doorHtml()}${this.cleanHtml()}
+          raw.address && (raw.address.street || raw.address.city) && ["Adresse", `${esc([raw.address.street, raw.address.postalCode, raw.address.location || raw.address.city, raw.address.country || raw.country].filter(Boolean).join(", "))}${addrBtn}`],
+          !(raw.address && (raw.address.street || raw.address.city)) && addrBtn && ["Adresse", `<span class="muted">–</span>${addrBtn}`],
+        ])}${this.addrEdit ? this.addrForm(raw) : ""}</div>${this.doorHtml()}${this.cleanHtml()}
         <div><h3>${t("Preis")}</h3>${positions}${kv([
           ["Umsatz", `<b>${money(b.brutto, cur, 2)}</b>${b.naechte ? ` · ${money(b.brutto_pro_nacht, cur, 2)}/${t("Nacht")}` : ""}`],
           ["Provision", `${money(b.provision, cur, 2)}${b.provision_quelle === "konfiguration" ? " (geschätzt)" : ""}`],
@@ -3893,6 +3905,13 @@ class SmoobuBookingDialog extends HTMLElement {
         <button class="btn" data-act="mvdo" ${ck?.moeglich && !m.busy && (m.an !== b.anreise || m.ab !== b.abreise || m.apt !== b.wohnung_id) ? "" : "disabled"}>${t("Umbuchen")}</button>
         <button class="btn flat" data-act="mvcancel">${t("Abbrechen")}</button></div>
       <div class="sub">${t("Smoobu dokumentiert das Umbuchen per Schnittstelle nicht – nach dem Speichern wird bei Smoobu nachgelesen, ob es angekommen ist.")}</div></div>`;
+  }
+  addrForm(raw) {
+    const a = raw.address || {};
+    const f = (k, l, val, w) => `<label style="display:grid;gap:2px;font-size:12px">${t(l)}<input data-k="${k}" value="${esc(val || "")}" style="width:${w}"></label>`;
+    return `<div class="row" style="margin-top:8px;flex-wrap:wrap;gap:8px;align-items:end">
+      ${f("a_str", "Straße", a.street, "200px")}${f("a_plz", "PLZ", a.postalCode, "80px")}${f("a_ort", "Ort", a.location || a.city, "150px")}${f("a_land", "Land", a.country || raw.country, "80px")}
+      <button class="btn" data-act="addrsave">${t("Speichern")}</button><button class="btn flat" data-act="addrcancel">${t("Abbrechen")}</button></div>`;
   }
   moveTarget(aptId) {
     const w = (this.store.info?.wohnungen || []).find((x) => x.apartment_id === aptId);
@@ -4171,6 +4190,21 @@ class SmoobuBookingDialog extends HTMLElement {
     if (a.startsWith("cl-")) return this.cleanSet(a.slice(3)); // übernehmen, abgeben, erledigt, offen
     const v = (k) => this.shadowRoot.querySelector(`[data-k="${k}"]`)?.value;
     const id = this.rid;
+    // v1.21.0b9 (BETA „adresse“): Anschrift einer Direktbuchung ändern – Backend prüft, ob Smoobu sie übernimmt
+    if (a === "addr") { this.addrEdit = true; return this.render(); }
+    if (a === "addrcancel") { this.addrEdit = false; return this.render(); }
+    if (a === "addrsave") {
+      const b = this.data?.buchung || {};
+      const data = { strasse: v("a_str") || "", plz: v("a_plz") || "", ort: v("a_ort") || "", land: v("a_land") || "" };
+      if (!Object.values(data).some((x) => x.trim())) return;
+      if (!(await confirmDialog(`${t("Adresse")} ${t("in Smoobu speichern")}?`))) return;
+      try {
+        const r = await this.store.ws("smoobu/booking/address", { ...this.moveTarget(b.wohnung_id), reservation_id: id, ...data }, { cache: false });
+        if (r.nicht_uebernommen) { toast(t("Smoobu hat die Adresse nicht übernommen – bitte direkt in Smoobu ändern.")); return; }
+        this.addrEdit = false; this.store.invalidate(); toast(t("Gespeichert"));
+        return this.load();
+      } catch (e) { toast(`${t("Fehler")}: ${e.message || e}`); return; }
+    }
     // v1.17.0: Zahlungsstatus – markPayment fragt nach, schreibt und meldet selbst
     const pay = { paid: ["zahlung", true], unpaid: ["zahlung", false], pre: ["anzahlung", true], unpre: ["anzahlung", false] }[a];
     if (pay) {

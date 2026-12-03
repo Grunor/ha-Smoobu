@@ -65,6 +65,7 @@ from .analytics import (
 from .api import SmoobuError, block_missing_fields
 from .seasons import from_options as seasons_from_options
 from . import gaeste, neuanlage, neuigkeiten, umbuchung, zugang
+from .channels import GROUP_DIRECT
 from .reinigung import ACTIONS as CLEANING_ACTIONS, CleaningError
 from .stats import DIMENSIONS, MEASURES, gaps as stats_gaps, pace as stats_pace, query as stats_query
 from .stats import ranking as stats_ranking, service as stats_service, storno as stats_storno
@@ -192,6 +193,7 @@ def async_register(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_tasks_get)
     websocket_api.async_register_command(hass, ws_tasks_set)
     websocket_api.async_register_command(hass, ws_booking_move)
+    websocket_api.async_register_command(hass, ws_booking_address)
     websocket_api.async_register_command(hass, ws_booking_create)
     websocket_api.async_register_command(hass, ws_guests_search)
     websocket_api.async_register_command(hass, ws_cleaning_get)
@@ -1064,6 +1066,8 @@ _TEXT = vol.Any(None, vol.All(str, vol.Length(max=200)))
         vol.Optional("telefon"): _TEXT, vol.Optional("sprache"): vol.Any(None, vol.All(str, vol.Length(max=5))),
         vol.Optional("check_in"): vol.Any(None, vol.Match(r"^\d{2}:\d{2}$")),
         vol.Optional("check_out"): vol.Any(None, vol.Match(r"^\d{2}:\d{2}$")),  # v1.21.0b7: nur Sperre (optional)
+        # v1.21.0b9: Anschrift (optional)
+        vol.Optional("strasse"): _TEXT, vol.Optional("plz"): _TEXT, vol.Optional("ort"): _TEXT, vol.Optional("land"): _TEXT,
         vol.Optional("erwachsene"): vol.Any(None, vol.All(vol.Coerce(int), vol.Range(min=0, max=50))),
         vol.Optional("kinder"): vol.Any(None, vol.All(vol.Coerce(int), vol.Range(min=0, max=50))),
         vol.Optional("hund", default=False): bool,
@@ -1168,7 +1172,8 @@ async def ws_booking_create(hass: HomeAssistant, connection: websocket_api.Activ
                 connection.send_error(msg["id"], "invalid_channel", "Nur Direktkanäle")
                 return
             data = {k: msg.get(k) for k in ("vorname", "nachname", "email", "telefon", "sprache", "check_in", "erwachsene",
-                                            "kinder", "hund", "notiz", "bezahlt", "anzahlung", "anzahlung_bezahlt")}
+                                            "kinder", "hund", "notiz", "bezahlt", "anzahlung", "anzahlung_bezahlt",
+                                            "strasse", "plz", "ort", "land")}
             data["hunde"] = dogs
             data["preis"] = msg.get("preis") if finance and msg.get("preis") is not None else suggestion["preis"]
             if not finance:
@@ -1304,6 +1309,51 @@ async def ws_booking_move(hass: HomeAssistant, connection: websocket_api.ActiveC
     c.force_revenue_refresh = True
     await c.async_request_refresh()
     connection.send_result(msg["id"], {**result, "gespeichert": True, "preis_gespeichert": price_saved})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "smoobu/booking/address",
+        **_TARGET,
+        vol.Required("reservation_id"): vol.Coerce(int),
+        vol.Optional("strasse"): _TEXT, vol.Optional("plz"): _TEXT, vol.Optional("ort"): _TEXT, vol.Optional("land"): _TEXT,
+    }
+)
+@websocket_api.async_response
+async def ws_booking_address(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """v1.21.0b9 (BETA „adresse“): Anschrift einer Direktbuchung ändern. Smoobu dokumentiert die Adresse beim Ändern
+    nicht ausdrücklich → senden, neu lesen, vergleichen (wie Umbuchen); übernimmt Smoobu sie nicht, klare Meldung."""
+    try:
+        c, _apt = _resolve(hass, msg)
+    except vol.Invalid as err:
+        connection.send_error(msg["id"], "not_found", str(err))
+        return
+    if not _guard(connection, msg, [c], "gaeste"):
+        return
+    rid = msg["reservation_id"]
+    record = next((r for r in c.records_all() if r["id"] == rid), None)
+    if record is None:
+        connection.send_error(msg["id"], "not_found", f"Buchung {rid} nicht gefunden")
+        return
+    if record.get("blockiert") or record.get("storniert") or record.get("gruppe") != GROUP_DIRECT:
+        connection.send_error(msg["id"], "not_supported", "Nur bei Direktbuchungen (Portale überschreiben die Daten)")
+        return
+    wanted = {k: str(msg.get(k) or "").strip() for k in ("strasse", "plz", "ort", "land")}
+    body = neuanlage.address_body(wanted)
+    if not body:
+        connection.send_error(msg["id"], "invalid_format", "Keine Anschrift angegeben")
+        return
+    try:
+        await c.client.update_reservation(rid, body)
+        raw = await c.client.get_reservation(rid)
+    except SmoobuError as err:
+        connection.send_error(msg["id"], "smoobu_error", str(err))
+        return
+    if not neuanlage.address_matches(raw or {}, wanted):
+        connection.send_result(msg["id"], {"gespeichert": False, "nicht_uebernommen": True, "smoobu": neuanlage.address_of(raw or {})})
+        return
+    await c.async_request_refresh()
+    connection.send_result(msg["id"], {"gespeichert": True, "adresse": neuanlage.address_of(raw or {})})
 
 
 # ---------------------------------------------------------------------------

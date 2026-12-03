@@ -78,3 +78,37 @@ async def test_sperre_und_buchung(hass, setup, aioclient_mock, hass_ws_client, h
                                       {"id": 78, "blockiert": True, "check_in": "16:00", "check_out": "11:00"}])
     assert [(x["check_in"], x["check_out"]) for x in recs] == [("14:00", "10:00"), (None, None)]
     assert 77 in coord._own  # v1.21.0b8: in HA angelegte Buchung → nicht als „Neue Buchung“ in „Wartet auf dich“
+
+
+def test_anschrift_helfer():
+    """v1.21.0b9: Anschrift im Smoobu-Format, Rückweg und Vergleich."""
+    g = {"strasse": " Musterweg 3 ", "plz": "12345", "ort": "Beispielstadt", "land": "DE"}
+    assert neuanlage.address_body(g) == {"address": {"street": "Musterweg 3", "postalCode": "12345", "location": "Beispielstadt"},
+                                         "country": "DE"}
+    assert neuanlage.address_body({"land": ""}) == {}
+    raw = {"address": {"street": "Musterweg  3", "postalCode": "12345", "location": "beispielstadt"}, "country": "DE"}
+    assert neuanlage.address_of(raw) == {"strasse": "Musterweg  3", "plz": "12345", "ort": "beispielstadt", "land": "DE"}
+    assert neuanlage.address_matches(raw, g)
+    assert not neuanlage.address_matches({"address": {}}, g)
+    body = neuanlage.booking_body(123, 2, "2026-12-01", "2026-12-03", {"vorname": "Max", **g})
+    assert body["address"]["street"] == "Musterweg 3" and body["country"] == "DE"
+
+
+async def test_anschrift_aendern(hass, setup, aioclient_mock, hass_ws_client):  # noqa: F811
+    """v1.21.0b9: smoobu/booking/address – nur Direktbuchungen, mit Prüfung, ob Smoobu übernimmt."""
+    ws = await hass_ws_client(hass)
+    aioclient_mock.put(f"{BASE}/api/reservations/2", json={})
+    # Portalbuchung (1, Airbnb) → abgelehnt
+    r = await _call(ws, 1, type="smoobu/booking/address", reservation_id=1, strasse="Weg 1")
+    assert not r["success"] and r["error"]["code"] == "not_supported"
+    # Smoobu übernimmt nicht (Fixture-Buchung 2 ohne Adresse) → klare Rückmeldung
+    r = (await _call(ws, 2, type="smoobu/booking/address", reservation_id=2, strasse="Weg 1", plz="12345", ort="Ort"))["result"]
+    assert r["gespeichert"] is False and r["nicht_uebernommen"] is True
+    put = [c for c in aioclient_mock.mock_calls if c[0] == "PUT"][-1]
+    assert _body(put) == {"address": {"street": "Weg 1", "postalCode": "12345", "location": "Ort"}}
+    # Smoobu übernimmt → gespeichert
+    aioclient_mock.clear_requests()
+    aioclient_mock.put(f"{BASE}/api/reservations/2", json={})
+    aioclient_mock.get(f"{BASE}/api/reservations/2", json={"id": 2, "address": {"street": "Weg 1", "postalCode": "12345", "location": "Ort"}})
+    r = (await _call(ws, 3, type="smoobu/booking/address", reservation_id=2, strasse="Weg 1", plz="12345", ort="Ort"))["result"]
+    assert r["gespeichert"] is True and r["adresse"]["ort"] == "Ort"
