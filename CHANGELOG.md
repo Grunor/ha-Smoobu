@@ -13,6 +13,10 @@ Changes are collected on the `develop` branch under "Unreleased". A release is c
 - Doku: Button „Im Marketplace öffnen“ (My Home Assistant) oben in der README und bei der Installation – öffnet Smoobu direkt im Marketplace der eigenen Instanz / docs: "Open in Marketplace" button (My Home Assistant) at the top of the README and in the installation section
 - Doku: deutlicher Hinweis oben in der README, im Screenshot-Abschnitt und in `docs/screenshots/README.md`, dass alle Namen, Buchungen, Beträge und Nachrichten in Bildern, Beispielen und Tests frei erfunden sind / docs: clear notice that all names, bookings, amounts and messages in images, examples and tests are made up
 
+## 1.21.0b20
+
+- Gästemappe-Übersetzung: kleinere Portionen (die KI brach bei vielen Texten mit „output token limit“ ab), fehlgeschlagene Portionen blockieren die übrigen nicht; die Seite wartet höchstens 20 s und zeigt Fehlendes so lange auf Englisch, die Übersetzung läuft im Hintergrund fertig / guest guide translation: smaller chunks, background completion
+
 ## 1.21.0b19
 
 - Gästemappe: neuer Bereich **„Häufige Fragen“** (Frage/Antwort, Deutsch/Englisch, aufklappbar), im Editor pflegbar und in der Reihenfolge verschiebbar / guest guide: new **FAQ** section

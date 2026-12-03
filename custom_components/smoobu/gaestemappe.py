@@ -845,6 +845,7 @@ class GuestGuide:
         # v1.21.0b19: Übersetzungen {Sprache: {Quelltext: Übersetzung}} (KI, gespeichert)
         self.tr: dict[str, dict[str, str]] = {}
         self._tr_lock = asyncio.Lock()
+        self._tr_tasks: dict[str, asyncio.Task] = {}
 
     @property
     def opts(self) -> dict[str, Any]:
@@ -928,17 +929,42 @@ class GuestGuide:
                 "fotos": [f"/api/smoobu/mappe_gastbild/{self.entry_id}/{x['name']}" for x in (entry.get("fotos") or [])][-20:],
                 "senden_ab": (date.fromisoformat(r["anreise"]) - timedelta(days=self.send_days)).isoformat() if self.send_days else None}
 
-    async def translations(self, lang: str, sources: set[str]) -> dict[str, str]:
-        """Quelltexte per KI (ai_task des Assistenten) in `lang` übersetzen; gespeichert, nur Fehlendes wird angefragt."""
+    async def translations(self, lang: str, sources: set[str], wait: float | None = 20) -> dict[str, str]:
+        """Quelltexte per KI (ai_task des Assistenten) in `lang` übersetzen; gespeichert, nur Fehlendes wird angefragt.
+
+        Portionen nach Textlänge (die KI hat ein Antwortlimit); wartet höchstens `wait` Sekunden – der Rest läuft im
+        Hintergrund weiter und ist beim nächsten Aufruf da (bis dahin Englisch)."""
         cache = self.tr.setdefault(lang, {})
         missing = [x for x in sources if x and x not in cache]
-        ai = self.opts.get("ai_entity")
-        if not missing or not ai or not self.opts.get("ai_enabled", True):
+        if not missing or not self.opts.get("ai_entity") or not self.opts.get("ai_enabled", True):
             return cache
+        task = self._tr_tasks.get(lang)
+        if task is None or task.done():
+            task = self._tr_tasks[lang] = self.hass.async_create_background_task(
+                self._translate_missing(lang, missing), f"smoobu_gaestemappe_uebersetzen_{lang}")
+        if wait:
+            try:
+                await asyncio.wait_for(asyncio.shield(task), timeout=wait)
+            except (asyncio.TimeoutError, Exception):  # noqa: BLE001 – Seite trotzdem ausliefern
+                pass
+        return cache
+
+    async def _translate_missing(self, lang: str, missing: list[str]) -> None:
+        cache = self.tr.setdefault(lang, {})
+        ai = self.opts.get("ai_entity")
+        chunks: list[list[str]] = [[]]
+        size = 0
+        for txt in sorted(set(missing), key=len):
+            if chunks[-1] and (size + len(txt) > 1800 or len(chunks[-1]) >= 40):
+                chunks.append([])
+                size = 0
+            chunks[-1].append(txt)
+            size += len(txt)
         async with self._tr_lock:
-            missing = [x for x in missing if x not in cache]
-            for i in range(0, len(missing), 50):
-                chunk = missing[i:i + 50]
+            for chunk in chunks:
+                chunk = [x for x in chunk if x not in cache]
+                if not chunk:
+                    continue
                 payload = json.dumps({str(n): txt for n, txt in enumerate(chunk)}, ensure_ascii=False)
                 instructions = (
                     f"Übersetze die folgenden Texte aus einer digitalen Gästemappe einer Ferienwohnung in die Sprache "
@@ -958,15 +984,12 @@ class GuestGuide:
                         val = (raw or {}).get(str(n))
                         if isinstance(val, str) and val.strip():
                             cache[txt] = val.strip()[:TEXT_MAX]
-                except Exception as err:  # noqa: BLE001
-                    _LOGGER.warning("Smoobu Gästemappe: Übersetzung nach %s fehlgeschlagen: %s", lang, err)
-                    break
-            # Cache je Sprache begrenzen (älteste zuerst raus)
+                except Exception as err:  # noqa: BLE001 – nächste Portion trotzdem versuchen
+                    _LOGGER.warning("Smoobu Gästemappe: Übersetzung nach %s (Teil) fehlgeschlagen: %s", lang, err)
             if len(cache) > 2000:
                 for k in list(cache)[: len(cache) - 2000]:
                     cache.pop(k, None)
             await self._save()
-        return cache
 
     def _window(self, r: dict[str, Any]) -> tuple[datetime, datetime]:
         tz = dt_util.get_default_time_zone()
@@ -1493,7 +1516,7 @@ class GuestGuide:
             gl = guest_lang(r)
             tpl = (self.opts.get(CONF_GUIDE_MESSAGE) or DEFAULT_MESSAGE) if gl == "de" else (self.opts.get(CONF_GUIDE_MESSAGE_EN) or DEFAULT_MESSAGE_EN)
             if gl not in ("de", "en"):  # v1.21.0b19: Begleittext in der Sprache des Gastes
-                tpl = (await self.translations(gl, {tpl})).get(tpl, tpl)
+                tpl = (await self.translations(gl, {tpl}, wait=120)).get(tpl, tpl)
             text = tpl.replace("{vorname}", r.get("vorname") or "").replace("{link}", link or "")
             try:
                 await self.c.client.send_message(r["id"], text)
