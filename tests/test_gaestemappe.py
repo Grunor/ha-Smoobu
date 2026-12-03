@@ -1,4 +1,5 @@
 """v1.21.0b12/b15 (BETA, #1): digitale Gästemappe 2.0. Alle Namen und Texte frei erfunden."""
+import json
 from datetime import datetime, timedelta
 
 from homeassistant.core_config import async_process_ha_core_config
@@ -98,11 +99,14 @@ async def test_link_seite_aktionen(hass, setup, aioclient_mock, hass_client_no_a
     # Schnell-Rückmeldung (Phase „während“: Index in der gefilterten Liste = Index der Voreinstellung)
     fb = async_capture_events(hass, gm.EVENT_FEEDBACK)
     aioclient_mock.put(f"{BASE}/api/reservations/1", json={})
+    aioclient_mock.post(f"{BASE}/api/reservations/1/messages/send-message-to-host", json={})
     idx = next(i for i, f in enumerate(gm.feedback_list({})) if f["text"] == "Mir gefällt es hier!")
     await client.post(path + "/rueckmeldung", data={"i": str(idx), "kommentar": "Super Aussicht"}, allow_redirects=False)
     assert len(fb) == 1 and fb[0].data["art"] == "positiv" and fb[0].data["kommentar"] == "Super Aussicht"
-    puts = [c for c in aioclient_mock.mock_calls if c[0] == "PUT" and "reservations/1" in str(c[1])]
-    assert "Mir gefällt es hier!" in puts[-1][2].decode() and "Super Aussicht" in puts[-1][2].decode()
+    host = [c for c in aioclient_mock.mock_calls if c[0] == "POST" and "send-message-to-host" in str(c[1])]
+    body = json.loads(host[-1][2])
+    assert body["internal"] is True and "Mir gefällt es hier!" in body["messageBody"] and "Super Aussicht" in body["messageBody"]
+    assert not [c for c in aioclient_mock.mock_calls if c[0] == "PUT" and "notice" in str(c[2])]  # keine Notiz mehr
     assert "Eure Nachricht ist bei uns angekommen" in await (await client.get(path)).text()
     # Anfrage späterer Check-out (keine Anreise am 16.11.) → Smoobu-Notiz an den Host
     aioclient_mock.post(f"{BASE}/api/reservations/1/messages/send-message-to-host", json={})
@@ -152,7 +156,7 @@ async def test_foto_vom_gast(hass, setup, aioclient_mock, hass_client_no_auth, h
     hass.config_entries.async_update_entry(entry, options={**entry.options, "guide_enabled": True})
     await hass.async_block_till_done()
     guide = hass.config_entries.async_entries(DOMAIN)[0].runtime_data.guide
-    aioclient_mock.put(f"{BASE}/api/reservations/1", json={})
+    aioclient_mock.post(f"{BASE}/api/reservations/1/messages/send-message-to-host", json={})
     fb = async_capture_events(hass, gm.EVENT_FEEDBACK)
     await ws.send_json({"id": 1, "type": "smoobu/guide/get", "reservation_id": 1})
     path = (await ws.receive_json())["result"]["link"].removeprefix("https://ha.example.org")

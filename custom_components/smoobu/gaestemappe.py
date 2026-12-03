@@ -28,7 +28,8 @@ Entscheidungen Betreiber (03.12.2026):
   höchstens CONTROL_LIMIT Schaltungen je Stunde und Buchung; jede Aktion als Ereignis `smoobu_gast_steuerung`.
 - **Schnell-Rückmeldungen** (Wunsch Betreiber 03.12.2026): Buttons wie „Mir gefällt es hier! 😍“, „Wir sind gut
   angekommen“, „Etwas funktioniert nicht 🔧“ (positiv/neutral/kritisch, je Wohnung anpassbar, optional mit Kommentar)
-  → sofort Push an den Betreiber (kritische dringend) und als Zeile in der Smoobu-Notiz der Buchung; höchstens
+  → sofort Push an den Betreiber (kritische dringend) und als interne Nachricht im Smoobu-Verlauf der Buchung
+  (ab v1.21.0b17, vorher Notiz; der Gast sieht sie nicht); höchstens
   FEEDBACK_LIMIT je Tag und Buchung, Ereignis `smoobu_gast_rueckmeldung`.
 - **Fotos vom Gast** (Wunsch Betreiber 03.12.2026): bei „Kurz an uns“ ein Foto anhängen (auch nur mit Kommentar über
   „Senden“). Gespeichert in .storage/smoobu_gaestemappe/<Eintrag>/gast – **nicht öffentlich**, nur für angemeldete
@@ -1144,11 +1145,10 @@ class GuestGuide:
         line = (f"💬 Gast {local:%d.%m. %H:%M}: {f.get('symbol') or ''} {f['text']}".replace("  ", " ") + (f" – „{comment}“" if comment else "")
                 + (" (📷 Foto in Home Assistant)" if photo_name else ""))
         self.hass.bus.async_fire(EVENT_FEEDBACK, {"buchung_id": r["id"], "wohnung_id": r["wohnung_id"], "art": f["art"], "text": f["text"], "kommentar": comment})
-        try:  # an die Notiz anhängen (Türcode-Zeile u. a. bleiben)
-            notice = (r.get("notiz") or "").rstrip()
-            await self.c.client.update_reservation(r["id"], {"notice": f"{notice}\n{line}".strip()})
+        try:  # v1.21.0b17 (Wunsch Betreiber): interne Nachricht im Smoobu-Verlauf statt Notiz – Gast sieht sie nicht
+            await self.c.client.send_message(r["id"], f"Rückmeldung über die Gästemappe:\n{line}", to_host=True, internal=True)
         except Exception as err:  # noqa: BLE001
-            _LOGGER.warning("Smoobu Gästemappe: Rückmeldung nicht in die Notiz geschrieben: %s", err)
+            _LOGGER.warning("Smoobu Gästemappe: Rückmeldung nicht im Nachrichtenverlauf abgelegt: %s", err)
         notifier = getattr(self.c, "notifier", None)
         if notifier is not None:
             apt = ((self.c.data.apartments.get(r["wohnung_id"]) if self.c.data else None) or {}).get("name") or ""

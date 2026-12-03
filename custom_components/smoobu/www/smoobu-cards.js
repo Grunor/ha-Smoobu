@@ -22,7 +22,7 @@
  * der Ausgabe maskiert (esc), damit kein fremdes HTML ausgeführt wird.
  */
 
-const SMOOBU_CARDS_VERSION = "1.21.0b16";
+const SMOOBU_CARDS_VERSION = "1.21.0b17";
 
 // ---------------------------------------------------------------------------
 // Texte (Deutsch; Englisch für HA-Oberflächen in anderer Sprache)
@@ -3704,7 +3704,7 @@ class SmoobuBookingDialog extends HTMLElement {
       this.gpOn = !!this.gp?.einwilligung;
       // v1.21.0b12 (BETA): Link der Gästemappe (Recht „Gästedaten“)
       this.guide = await this.store.ws("smoobu/guide/get", { ...this.target, reservation_id: this.rid }, { cache: false }).catch(() => null);
-      // v1.21.0b16: Fotos vom Gast – nur angemeldet; für <img> signierte Pfade
+      // v1.21.0b17: Fotos vom Gast – nur angemeldet; für <img> signierte Pfade
       if (this.guide?.fotos?.length) {
         this.guide.fotosSigned = await Promise.all(this.guide.fotos.map((p) => this._hass.callWS({ type: "auth/sign_path", path: p, expires: 3600 })
           .then((r) => r.path).catch(() => null)));
@@ -7782,7 +7782,7 @@ class SmoobuSettingsCard extends SmoobuCard {
             ${inp(`orte.${i}.text`, "Kurzbeschreibung", "text", "220px")}${inp(`orte.${i}.link`, "Link (optional)", "url", "200px")}`, "Noch keine Orte.")}`)}
         ${sub("Eigene Bereiche", list("eigene", (i) => `<div style="display:grid;gap:6px;flex:1"><div class="srow">${inp(`eigene.${i}.symbol`, "✨", "text", "60px")}${inp(`eigene.${i}.titel`, "Titel", "text", "260px")}</div>
             ${ta(`eigene.${i}.text`, "Text")}<details><summary class="sub">${t("Englisch")}</summary>${inp(`eigene.${i}.titel_en`, "Title")}${ta(`eigene.${i}.text_en`, "Text")}</details></div>`, "Keine eigenen Bereiche."))}
-        ${sub("Rückmeldungen (Kurz an uns)", `<div class="sub">${t("Buttons, mit denen der Gast euch mit einem Tipp etwas mitteilt – kommt als Push und als Zeile in der Smoobu-Notiz. Leer = Voreinstellung (u. a. „Mir gefällt es hier! 😍“, „Danke für die Gastfreundschaft! 🙏“, „Etwas funktioniert nicht 🔧“).")}</div>
+        ${sub("Rückmeldungen (Kurz an uns)", `<div class="sub">${t("Buttons, mit denen der Gast euch mit einem Tipp etwas mitteilt – kommt als Push und als interne Nachricht im Smoobu-Verlauf der Buchung (für den Gast unsichtbar). Leer = Voreinstellung (u. a. „Mir gefällt es hier! 😍“, „Danke für die Gastfreundschaft! 🙏“, „Etwas funktioniert nicht 🔧“).")}</div>
           ${list("rueckmeldungen", (i) => `${inp(`rueckmeldungen.${i}.symbol`, "😍", "text", "60px")}${inp(`rueckmeldungen.${i}.text`, "Text", "text", "260px")}${inp(`rueckmeldungen.${i}.text_en`, "English", "text", "220px")}
             <select data-gx="${k(`rueckmeldungen.${i}.art`)}">${[["positiv", "positiv"], ["neutral", "neutral"], ["negativ", "kritisch (dringender Push)"]].map(([v, l]) => `<option value="${v}" ${(c.rueckmeldungen[i].art || "neutral") === v ? "selected" : ""}>${t(l)}</option>`).join("")}</select>`, "Voreinstellung aktiv.")}`)}
         ${sub("Kontakt & Notfall", `${this.fld("Ansprechpartner", `${inp("kontakt_name", "Name", "text", "200px")} ${inp("kontakt_telefon", "+49 …", "tel", "200px")}`, "Mit Anruf- und WhatsApp-Button.", "guide_content")}
@@ -8248,7 +8248,7 @@ class SmoobuSettingsCard extends SmoobuCard {
     root.querySelectorAll("[data-fstart]").forEach((sel) => sel.addEventListener("change", () => {
       d.focus_roles = { ...(d.focus_roles || {}), [sel.dataset.fstart]: sel.value }; this.refreshFoot();
     }));
-    // v1.21.0b16: Gästemappe-Editor (Pfad „apt|a.b.c“), Listen, Bereiche, Bilder, Testansicht
+    // v1.21.0b17: Gästemappe-Editor (Pfad „apt|a.b.c“), Listen, Bereiche, Bilder, Testansicht
     root.querySelectorAll("[data-gx]").forEach((el) => el.addEventListener(el.tagName === "SELECT" || el.type === "checkbox" || el.type === "color" ? "change" : "input", () => {
       const [apt, path] = el.dataset.gx.split("|");
       const v = el.type === "checkbox" ? el.checked : el.value;
