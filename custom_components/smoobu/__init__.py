@@ -95,6 +95,7 @@ from .assistant import SmoobuAssistant
 from .notifications import SmoobuNotifier
 from .reinigung import CleaningBoard
 from .nebenkosten import UtilityBills
+from .gaestemappe import GuestGuide, GuestGuideView, fill as fill_guide
 from .stammgast import GuestPrefs
 from .tuercode import DoorCodes, fill as fill_door_code
 from .lexware import LexwareModule
@@ -123,6 +124,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     _register_services(hass)
     async_register_websocket(hass)
     hass.http.register_view(NebenkostenUploadView())  # v1.19.0: Upload Nebenkostenabrechnung
+    hass.http.register_view(GuestGuideView(hass))  # v1.21.0b12 (BETA): öffentliche Gästemappe (nur mit Token)
     await async_register_frontend(hass)
     # v1.19.0b8: neue HA-Benutzer erkennen und melden (Rechte dringend prüfen)
     from .benutzer import async_setup_user_watch
@@ -202,6 +204,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: SmoobuConfigEntry) -> bo
     # v1.21.0b11 (BETA): Vorlieben/Wunschtemperatur von Stammgästen (nur mit Einwilligung)
     coordinator.guestprefs = GuestPrefs(hass, coordinator)
     await coordinator.guestprefs.async_setup()
+    # v1.21.0b12 (BETA): digitale Gästemappe per Link (ohne Schalter inaktiv)
+    coordinator.guide = GuestGuide(hass, coordinator)
+    await coordinator.guide.async_setup()
     # v1.20.0 (BETA): Lexware Office (Rechnungsentwürfe, Zahlungsstand) – ohne Schalter/API-Key inaktiv
     coordinator.lexware = LexwareModule(hass, coordinator)
     await coordinator.lexware.async_setup()
@@ -244,6 +249,8 @@ async def async_unload_entry(hass: HomeAssistant, entry: SmoobuConfigEntry) -> b
         await entry.runtime_data.lexware.async_unload()
     if getattr(entry, "runtime_data", None) and getattr(entry.runtime_data, "guestprefs", None):
         await entry.runtime_data.guestprefs.async_unload()
+    if getattr(entry, "runtime_data", None) and getattr(entry.runtime_data, "guide", None):
+        await entry.runtime_data.guide.async_unload()
     if webhook_id := entry.data.get(CONF_WEBHOOK_ID):
         webhook.async_unregister(hass, webhook_id)
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
@@ -544,6 +551,9 @@ def _register_services(hass: HomeAssistant) -> None:
             text = call.data[ATTR_MESSAGE]
             if to_guest and coordinator.doorcodes:  # v1.19.0: Platzhalter {{ turcode }} lokal ersetzen
                 text = fill_door_code(text, coordinator.doorcodes.code_for_send(call.data[ATTR_RESERVATION_ID]))
+            if to_guest and getattr(coordinator, "guide", None) and coordinator.guide.enabled:  # v1.21.0b12
+                text = fill_guide(text, coordinator.guide.link_for(call.data[ATTR_RESERVATION_ID]))
+                await coordinator.guide.ensure_saved()
             await coordinator.client.send_message(
                 call.data[ATTR_RESERVATION_ID],
                 text,

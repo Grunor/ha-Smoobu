@@ -22,5 +22,6 @@ Rule (maintainer, 29 Nov 2026): every new feature carries a **BETA** label in th
 | `adresse` | Anschrift beim Anlegen („＋“) und Ändern von Direktbuchungen / guest address when creating and editing direct bookings | 1.21.0b9 | Kalender-Maske, Buchungsdetails → Gast |
 | `tuercode_person` | Türcode je Reinigungskraft (#21) / door code per cleaner | 1.21.0b10 | Einstellungen → Türcodes, Reinigungsboard |
 | `stammgast_vorlieben` | Das Haus erinnert sich an Stammgäste (#18): Vorlieben + Wunschtemperatur mit Einwilligung / returning guest preferences | 1.21.0b11 | Buchungsdetails, Reinigungsboard, „Wartet auf dich“, Einstellungen → Reinigung & Zugang |
+| `gaestemappe` | Digitale Gästemappe per Link (#1) / digital guest guide | 1.21.0b12 | Einstellungen → Reinigung & Zugang, Buchungsdetails |
 
 Freigegeben (Betreiber, 03.12.2026) / approved: `umbuchen`, `reinigung_nachtragen`, `person_aufbewahren`, `reinigungszeit_person`, `netzanteil` (alle bis einschließlich 1.19 / all up to and including 1.19).

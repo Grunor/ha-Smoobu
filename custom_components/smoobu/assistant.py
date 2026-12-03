@@ -725,7 +725,14 @@ GÄSTENACHRICHT: {guest or '(keine – Nachricht aus Anlass oben schreiben)'}
         # v1.19.0: Türcode erst hier lokal einsetzen; gelernt wird mit Platzhalter (Code geht nie an die KI)
         doors = getattr(self.c, "doorcodes", None)
         code = doors.code_for_send(rid) if doors else None
-        await self.c.client.send_message(rid, fill_door_code(text, code) if doors else text)
+        out = fill_door_code(text, code) if doors else text
+        guide = getattr(self.c, "guide", None)
+        if guide and guide.enabled:  # v1.21.0b12: {{ gaestemappe }} lokal ersetzen
+            from .gaestemappe import fill as fill_guide  # noqa: PLC0415
+
+            out = fill_guide(out, guide.link_for(rid))
+            await guide.ensure_saved()
+        await self.c.client.send_message(rid, out)
         if code:
             text = re.sub(rf"(?<![0-9A-Za-z]){re.escape(code)}(?![0-9A-Za-z])", "{{ turcode }}", text)
         sug = self.data["vorschlaege"].get(str(rid))

@@ -211,6 +211,7 @@ def async_register(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_guestprefs_get)
     websocket_api.async_register_command(hass, ws_guestprefs_set)
     websocket_api.async_register_command(hass, ws_guestprefs_upcoming)
+    websocket_api.async_register_command(hass, ws_guide_get)
     websocket_api.async_register_command(hass, ws_doorcode_renew)
     websocket_api.async_register_command(hass, ws_bills_list)
     websocket_api.async_register_command(hass, ws_bills_analyse)
@@ -1795,6 +1796,28 @@ def ws_guestprefs_upcoming(hass: HomeAssistant, connection: websocket_api.Active
         out += [{**x, "entry_id": c.config_entry.entry_id, "kuerzel": c.apartment_code(x["wohnung_id"])}
                 for x in gp.upcoming(today) if x["wohnung_id"] in apts]
     connection.send_result(msg["id"], {"vorbereiten": sorted(out, key=lambda x: x["anreise"])})
+
+
+@websocket_api.websocket_command({vol.Required("type"): "smoobu/guide/get", **_TARGET, vol.Required("reservation_id"): vol.Coerce(int)})
+@websocket_api.async_response
+async def ws_guide_get(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """v1.21.0b12 (BETA „gaestemappe“, #1): Link der Gästemappe einer Buchung (Recht „gaeste“ – der Link zeigt den Türcode)."""
+    try:
+        c, _apt = _resolve(hass, msg)
+    except vol.Invalid as err:
+        connection.send_error(msg["id"], "not_found", str(err))
+        return
+    if not _guard(connection, msg, [c], "gaeste"):
+        return
+    guide = getattr(c, "guide", None)
+    try:
+        res = guide.info(msg["reservation_id"]) if guide else {"aktiv": False, "link": None}
+    except KeyError:
+        connection.send_error(msg["id"], "not_found", f"Buchung {msg['reservation_id']} nicht gefunden")
+        return
+    if guide and res.get("link"):
+        await guide.ensure_saved()
+    connection.send_result(msg["id"], res)
 
 
 @websocket_api.websocket_command({vol.Required("type"): "smoobu/doorcode/mine", vol.Optional("neu", default=False): bool})
