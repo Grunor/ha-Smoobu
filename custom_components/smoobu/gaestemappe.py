@@ -34,6 +34,16 @@ Entscheidungen Betreiber (03.12.2026):
 - **Fotos vom Gast** (Wunsch Betreiber 03.12.2026): bei „Kurz an uns“ ein Foto anhängen (auch nur mit Kommentar über
   „Senden“). Gespeichert in .storage/smoobu_gaestemappe/<Eintrag>/gast – **nicht öffentlich**, nur für angemeldete
   Benutzer mit „Gästedaten“ (Push-Bild, Buchungsdetails), nach GUEST_PHOTO_DAYS Tagen automatisch gelöscht.
+- **Sprache des Gastes** (v1.21.0b19, Wunsch Betreiber): Deutsch und Englisch aus den eigenen Texten; jede andere
+  Sprache der Buchung (nl, fr, pl …) übersetzt die KI des Assistenten (ai_task) einmal je Sprache – Oberfläche und Inhalte,
+  gespeichert und nur für geänderte Texte erneuert. Nie an die KI: WLAN-Passwort, Türcode, Gastnamen. Ohne KI: Englisch.
+  Testansicht: ?lang=xx.
+- **Wiederkommen** (v1.21.0b19, Wunsch Betreiber): die nächsten freien Zeiträume (aus der Belegung, ohne Preise) mit
+  „Anfragen“ (Smoobu-Nachricht intern + Push) und optional dem eigenen Direktbuchungs-Link.
+- **Bezahlen mit PayPal** (v1.21.0b19): bei offenem Betrag einer Direktbuchung Button auf paypal.me/<Name>/<Betrag>.
+- **Extras** (v1.21.0b19, z. B. „Wallbox laden“): frei definierbare Zusatzleistungen, der Gast fragt mit Kommentar an
+  (Smoobu-Nachricht intern + Push); höchstens 10 Anfragen je Tag und Buchung.
+- **Häufige Fragen** (v1.21.0b19, Wunsch Betreiber): Frage/Antwort-Liste je Wohnung (DE/EN), aufklappbar.
 - „Zum Startbildschirm hinzufügen“ (Web-App-Manifest; Android: Installationsabfrage, iPhone: Anleitung).
 - **Testansicht** je Wohnung (Einstellungen): fester Vorschau-Link mit Beispielgast, Phase wählbar (?phase=),
   Buttons ohne Wirkung.
@@ -47,6 +57,7 @@ nur am Abreisetag). Wer den Link hat, sieht den Türcode, solange er gilt (READM
 
 from __future__ import annotations
 
+import asyncio
 import html
 import io
 import json
@@ -130,6 +141,10 @@ SECTIONS: dict[str, tuple[str, str, str]] = {
     "hausregeln": ("Hausregeln", "House rules", "📋"),
     "umgebung": ("Umgebung", "Around here", "📍"),
     "eigene": ("Eigene Bereiche", "More", "✨"),
+    "zahlung": ("Bezahlen", "Payment", "💳"),
+    "extras": ("Extras", "Extras", "🛎️"),
+    "wiederkommen": ("Wiederkommen", "Come back", "💚"),
+    "faq": ("Häufige Fragen", "FAQ", "❓"),
     "rueckmeldung": ("Kurz an uns", "Quick message to us", "💬"),
     "abreise": ("Abreise", "Departure", "🧳"),
     "kontakt": ("Kontakt", "Contact", "☎️"),
@@ -137,8 +152,8 @@ SECTIONS: dict[str, tuple[str, str, str]] = {
 # Phase → Bereiche, die nach oben rücken (in dieser Reihenfolge), der Rest folgt in der eingestellten Reihenfolge
 PHASE_FIRST = {"vor": ["aufenthalt", "anreise", "zugang", "wetter"],
                "waehrend": ["zugang", "steuerung", "rueckmeldung", "wlan", "live", "wetter"],
-               "abreise": ["abreise", "zugang"],
-               "danach": ["abreise", "kontakt"]}
+               "abreise": ["abreise", "zahlung", "wiederkommen", "zugang"],
+               "danach": ["wiederkommen", "abreise", "kontakt"]}
 TIP_CATS: dict[str, tuple[str, str, str]] = {
     "essen": ("Essen & Trinken", "Food & drink", "🍽️"), "einkaufen": ("Einkaufen", "Shopping", "🛒"),
     "ausflug": ("Ausflüge", "Day trips", "🥾"), "kinder": ("Mit Kindern", "With kids", "🧸"),
@@ -217,6 +232,19 @@ def validate_config(cfg: Any) -> dict[str, Any]:
 
     items("anleitungen", ("titel", "titel_en", "text", "text_en", "symbol"), "titel")
     items("eigene", ("titel", "titel_en", "text", "text_en", "symbol"), "titel")
+    items("faq", ("frage", "frage_en", "antwort", "antwort_en"), "frage")  # v1.21.0b19
+    items("extras", ("name", "name_en", "symbol", "text", "text_en"), "name")  # v1.21.0b19
+    if cfg.get("wiederkommen"):
+        out["wiederkommen"] = True
+    if cfg.get("buchungslink"):
+        if not re.match(r"^https://", str(cfg["buchungslink"])):
+            raise ValueError("invalid_link")
+        out["buchungslink"] = _txt(cfg["buchungslink"], 300)
+    if cfg.get("paypal_me"):
+        name = str(cfg["paypal_me"]).strip().removeprefix("https://").removeprefix("paypal.me/").removeprefix("www.paypal.me/").strip("/")
+        if not re.fullmatch(r"[A-Za-z0-9._-]{2,40}", name):
+            raise ValueError("invalid_paypal")
+        out["paypal_me"] = name
     items("orte", ("name", "kategorie", "text", "text_en", "link", "adresse"), "name")
     for r in out.get("orte", []):
         if r.get("kategorie") not in TIP_CATS:
@@ -282,6 +310,12 @@ def phase_of(start: datetime, end: datetime, now: datetime) -> str:
     if now < end:
         return "waehrend"
     return "danach"
+
+
+def guest_lang(rec: dict[str, Any]) -> str:
+    """Sprache des Gastes (ISO 639-1) aus der Smoobu-Buchung, Standard Deutsch."""
+    v = str(rec.get("sprache") or "de").strip().casefold()[:2]
+    return v if re.fullmatch(r"[a-z]{2}", v) else "de"
 
 
 def fill(text: str, link: str | None) -> str:
@@ -475,14 +509,31 @@ def render(ctx: dict[str, Any]) -> str:
     extend, test, phase, abgereist, can_depart, feedback_sent."""
     rec, cfg, now = ctx["rec"], ctx["cfg"], ctx["now"]
     start, end = ctx["start"], ctx["end"]
-    en = not str(rec.get("sprache") or "de").casefold().startswith("de")
-    L = (lambda de, e: e if en else de)  # noqa: E731
-    T = (lambda k: (cfg.get(f"{k}_en") or cfg.get(k) or "") if en else (cfg.get(k) or ""))  # noqa: E731
-    pick = (lambda row, k: (row.get(f"{k}_en") or row.get(k) or "") if en else (row.get(k) or ""))  # noqa: E731
+    lang = guest_lang(rec)
+    en = lang != "de"
+    tr: dict[str, str] = ctx.get("tr") or {}
+    collect: set[str] | None = ctx.get("collect")
+
+    def X(src: str, raw: bool = False) -> str:
+        """v1.21.0b19: Übersetzung in die Gastsprache (nicht de/en) – Quelle sammeln bzw. aus dem Cache nehmen."""
+        if lang in ("de", "en") or not src:
+            return src
+        if collect is not None:
+            collect.add(src)
+        out = tr.get(src)
+        if out is None:
+            return src
+        if raw:
+            return out
+        return re.sub(r"&lt;(/?b)&gt;", r"<\1>", html.escape(out))  # nur <b> zulassen
+
+    L = (lambda de, e: de if lang == "de" else (e if lang == "en" else X(e)))  # noqa: E731
+    T = (lambda k: (cfg.get(k) or "") if lang == "de" else ((cfg.get(f"{k}_en") or cfg.get(k) or "") if lang == "en" else X(cfg.get(k) or "", raw=True)))  # noqa: E731
+    pick = (lambda row, k: (row.get(k) or "") if lang == "de" else ((row.get(f"{k}_en") or row.get(k) or "") if lang == "en" else X(row.get(k) or "", raw=True)))  # noqa: E731
     esc = html.escape
     loc = dt_util.as_local
     wd = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"]
-    dfmt = lambda d: (d.strftime("%a, %d %b") if en else f"{wd[d.weekday()]}, {d:%d.%m.}")  # noqa: E731
+    dfmt = lambda d: (f"{wd[d.weekday()]}, {d:%d.%m.}" if lang == "de" else (d.strftime("%a, %d %b") if lang == "en" else d.strftime("%d.%m.")))  # noqa: E731
     phase = ctx.get("phase") or phase_of(start, end, now)
     base = ctx["base"]
     img = lambda i: f"{base}/bild/{i}"  # noqa: E731
@@ -620,6 +671,48 @@ def render(ctx: dict[str, Any]) -> str:
             + (f"<img src='{img(g['bild'])}' alt='' loading='lazy'>" if g.get("bild") else "") + "</div></details>" for g in guides)
     if T("hausregeln"):
         out["hausregeln"] = _p(T("hausregeln"))
+    # --- Bezahlen (PayPal) --------------------------------------------------------
+    pay = ctx.get("payment") or {}
+    if pay.get("offen") and cfg.get("paypal_me"):
+        amount = f"{pay['offen']:.2f}"
+        out["zahlung"] = (f"<div class='tile'><div class='k'>{L('Noch offen', 'Amount due')}</div><b class='num'>{amount.replace('.', ',') if lang == 'de' else amount} €</b></div>"
+                          f"<div class='btns'><a class='btn' href='https://paypal.me/{esc(cfg['paypal_me'])}/{amount}EUR' target='_blank' rel='noopener'>"
+                          f"💳 {L('Mit PayPal bezahlen', 'Pay with PayPal')}</a></div>"
+                          f"<p class='mut'>{L('Bar oder mit Karte vor Ort geht natürlich auch.', 'Cash or card on site is fine too.')}</p>")
+    # --- Extras ---------------------------------------------------------------------
+    extras = cfg.get("extras") or []
+    if extras and phase in ("vor", "waehrend", "abreise"):
+        asked = ctx.get("extras_sent")
+        rows = []
+        for i, x in enumerate(extras):
+            rows.append(f"<form method='post' action='{base}/anfrage' class='place' style='grid-template-columns:1fr'><input type='hidden' name='art' value='extra'>"
+                        f"<input type='hidden' name='i' value='{i}'><div><b>{esc(x.get('symbol') or '🛎️')} {esc(pick(x, 'name'))}</b>"
+                        + (f"<p>{esc(pick(x, 'text'))}</p>" if pick(x, "text") else "")
+                        + f"</div><div style='display:flex;gap:8px;flex-wrap:wrap'><input class='field' name='kommentar' maxlength='200' style='margin:0;flex:1;min-width:160px' "
+                        f"placeholder='{L('Wann / wie viel? (optional)', 'When / how much? (optional)')}'>"
+                        f"<button class='btn sm' type='submit'>{L('Anfragen', 'Request')}</button></div></form>")
+        out["extras"] = ((f"<div class='done'>✓ {L('Anfrage gesendet – wir melden uns.', 'Request sent – we will get back to you.')}</div>" if asked else "") + "".join(rows))
+    # --- Wiederkommen ------------------------------------------------------------------
+    gaps = ctx.get("free") or []
+    if cfg.get("wiederkommen") and phase in ("waehrend", "abreise", "danach") and (gaps or cfg.get("buchungslink")):
+        asked_new = (ctx.get("extend") or {}).get("angefragt", {}).get("neu")
+        rows = []
+        for g in gaps[:4]:
+            a, b = date.fromisoformat(g["von"]), date.fromisoformat(g["bis"])
+            n = (b - a).days
+            rows.append(f"<form method='post' action='{base}/anfrage' class='place'><input type='hidden' name='art' value='neu'>"
+                        f"<input type='hidden' name='von' value='{g['von']}'><input type='hidden' name='bis' value='{g['bis']}'>"
+                        f"<div><b class='num'>{dfmt(a)} – {dfmt(b)}</b><p>{n} {L('Nächte frei' if n != 1 else 'Nacht frei', 'nights free' if n != 1 else 'night free')}</p></div>"
+                        f"<button class='btn ghost sm' type='submit'>{L('Anfragen', 'Request')}</button></form>")
+        link = (f"<div class='btns'><a class='btn' href='{esc(cfg['buchungslink'])}' target='_blank' rel='noopener'>📅 {L('Direkt buchen', 'Book direct')}</a></div>"
+                if cfg.get("buchungslink") else "")
+        out["wiederkommen"] = (f"<p class='mut'>{L('Es hat euch gefallen? Hier sind die nächsten freien Termine – fragt einfach an.', 'Enjoyed your stay? Here are the next free dates – just ask.')}</p>"
+                               + (f"<div class='done'>✓ {L('Anfrage gesendet – wir melden uns.', 'Request sent – we will get back to you.')}</div>" if asked_new else "")
+                               + "".join(rows) + link)
+    # --- Häufige Fragen (v1.21.0b19) --------------------------------------------
+    faq = [f for f in cfg.get("faq") or [] if pick(f, "antwort")]
+    if faq:
+        out["faq"] = "".join(f"<details><summary><span>{esc(pick(f, 'frage'))}</span></summary><div>{_p(pick(f, 'antwort'))}</div></details>" for f in faq)
     # --- Umgebung --------------------------------------------------------------
     places = cfg.get("orte") or []
     if places or T("tipps"):
@@ -690,7 +783,7 @@ def render(ctx: dict[str, Any]) -> str:
             sections.append(f"<section id='{key}'><h2>{ico(sym)}{L(de, e)}</h2>{out[key]}</section>")
     # Tab-Leiste: Start + bis zu 4 wichtige vorhandene Bereiche
     tab_pref = [("zugang", "🔑", L("Zugang", "Access")), ("steuerung", "🎛️", L("Haus", "Home")), ("anleitungen", "📘", L("Infos", "Info")),
-                ("umgebung", "📍", L("Umgebung", "Explore")), ("rueckmeldung", "💬", L("Kontakt", "Message")), ("kontakt", "☎️", L("Kontakt", "Contact"))]
+                ("umgebung", "📍", L("Umgebung", "Explore")), ("faq", "❓", L("Fragen", "FAQ")), ("rueckmeldung", "💬", L("Kontakt", "Message")), ("kontakt", "☎️", L("Kontakt", "Contact"))]
     tabs.append(f"<a href='#top' class='on'><span>🏠</span>{L('Start', 'Home')}</a>")
     seen_labels = set()
     for key, sym, lab in tab_pref:
@@ -708,7 +801,7 @@ def render(ctx: dict[str, Any]) -> str:
                   "abreise": L("Abreisetag", "departure day"), "danach": L("nach der Abreise", "after departure")}[phase]
     test = f"<div class='test'>👁 {L('Testansicht mit Beispieldaten – Buttons ohne Wirkung', 'Preview with sample data – buttons have no effect')} · {phase_name}</div>" if ctx.get("test") else ""
     css = CSS % {"acc": acc, "hero": img(hero_img) if hero_img else ""}
-    return f"""<!doctype html><html lang="{'en' if en else 'de'}"><head><meta charset="utf-8">
+    return f"""<!doctype html><html lang="{esc(lang)}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="{acc}"><meta name="color-scheme" content="light dark"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -749,6 +842,9 @@ class GuestGuide:
         self.links: dict[str, dict[str, Any]] = {}  # {buchung_id | "vorschau:<apt>": {"token", "erstellt", "gesendet", "abgereist"}}
         self._unsubs: list[Callable[[], None]] = []
         self._wx: dict[str, tuple[float, list[dict[str, Any]]]] = {}
+        # v1.21.0b19: Übersetzungen {Sprache: {Quelltext: Übersetzung}} (KI, gespeichert)
+        self.tr: dict[str, dict[str, str]] = {}
+        self._tr_lock = asyncio.Lock()
 
     @property
     def opts(self) -> dict[str, Any]:
@@ -769,7 +865,9 @@ class GuestGuide:
         return Path(self.hass.config.path(".storage", IMG_DIR, self.entry_id))
 
     async def async_setup(self) -> None:
-        self.links = dict((await self.store.async_load() or {}).get("links") or {})
+        data = await self.store.async_load() or {}
+        self.links = dict(data.get("links") or {})
+        self.tr = dict(data.get("uebersetzungen") or {})
         if self.enabled:
             self._unsubs.append(async_track_time_interval(self.hass, self._tick, TICK))
 
@@ -779,7 +877,7 @@ class GuestGuide:
         self._unsubs.clear()
 
     async def _save(self) -> None:
-        await self.store.async_save({"links": self.links})
+        await self.store.async_save({"links": self.links, "uebersetzungen": self.tr})
 
     async def ensure_saved(self) -> None:
         await self._save()
@@ -826,8 +924,49 @@ class GuestGuide:
         return {**out, "link": self.link_for(booking_id), "gueltig_ab": frm.isoformat(), "gueltig_bis": until.isoformat(),
                 "gesendet": entry.get("gesendet"), "abgereist": entry.get("abgereist"),
                 "rueckmeldungen": (entry.get("rueckmeldungen") or [])[-10:], "anfragen": entry.get("anfragen") or {},
+                "extras": (entry.get("extras") or [])[-10:],
                 "fotos": [f"/api/smoobu/mappe_gastbild/{self.entry_id}/{x['name']}" for x in (entry.get("fotos") or [])][-20:],
                 "senden_ab": (date.fromisoformat(r["anreise"]) - timedelta(days=self.send_days)).isoformat() if self.send_days else None}
+
+    async def translations(self, lang: str, sources: set[str]) -> dict[str, str]:
+        """Quelltexte per KI (ai_task des Assistenten) in `lang` übersetzen; gespeichert, nur Fehlendes wird angefragt."""
+        cache = self.tr.setdefault(lang, {})
+        missing = [x for x in sources if x and x not in cache]
+        ai = self.opts.get("ai_entity")
+        if not missing or not ai or not self.opts.get("ai_enabled", True):
+            return cache
+        async with self._tr_lock:
+            missing = [x for x in missing if x not in cache]
+            for i in range(0, len(missing), 50):
+                chunk = missing[i:i + 50]
+                payload = json.dumps({str(n): txt for n, txt in enumerate(chunk)}, ensure_ascii=False)
+                instructions = (
+                    f"Übersetze die folgenden Texte aus einer digitalen Gästemappe einer Ferienwohnung in die Sprache "
+                    f"mit dem ISO-639-1-Code '{lang}'. Freundlich und informell (Du/ihr-Form der Zielsprache). "
+                    "Lass Emojis, Zahlen, Uhrzeiten, Preise, Namen von Orten und Personen, Adressen, URLs, Telefonnummern, "
+                    "Platzhalter in geschweiften Klammern wie {vorname} und {link} sowie Zeilenumbrüche und HTML-Tags <b> unverändert. "
+                    "Antworte ausschließlich mit einem JSON-Objekt mit denselben Schlüsseln und den Übersetzungen als Werte.\n" + payload)
+                try:
+                    res = await self.hass.services.async_call("ai_task", "generate_data", {
+                        "task_name": f"Gästemappe übersetzen ({lang})", "instructions": instructions, "entity_id": ai},
+                        blocking=True, return_response=True)
+                    raw = (res or {}).get("data")
+                    if isinstance(raw, str):
+                        m = re.search(r"\{.*\}", raw, re.S)
+                        raw = json.loads(m.group(0)) if m else {}
+                    for n, txt in enumerate(chunk):
+                        val = (raw or {}).get(str(n))
+                        if isinstance(val, str) and val.strip():
+                            cache[txt] = val.strip()[:TEXT_MAX]
+                except Exception as err:  # noqa: BLE001
+                    _LOGGER.warning("Smoobu Gästemappe: Übersetzung nach %s fehlgeschlagen: %s", lang, err)
+                    break
+            # Cache je Sprache begrenzen (älteste zuerst raus)
+            if len(cache) > 2000:
+                for k in list(cache)[: len(cache) - 2000]:
+                    cache.pop(k, None)
+            await self._save()
+        return cache
 
     def _window(self, r: dict[str, Any]) -> tuple[datetime, datetime]:
         tz = dt_util.get_default_time_zone()
@@ -980,11 +1119,13 @@ class GuestGuide:
         self.hass.bus.async_fire(EVENT_CONTROL, {"buchung_id": r["id"], "wohnung_id": r["wohnung_id"], "entity_id": ent, "wert": detail})
         return True
 
-    async def page(self, token: str, now: datetime, phase: str | None = None) -> str | None:
+    async def page(self, token: str, now: datetime, phase: str | None = None, lang: str | None = None) -> str | None:
         found = self.lookup(token, now)
         if not found:
             return None
         key, r, test = found
+        if test and lang and re.fullmatch(r"[a-z]{2}", lang):  # Testansicht: Sprache wählbar (?lang=nl)
+            r = {**r, "sprache": lang}
         cfg = self.cfg(r["wohnung_id"])
         start, end = self._window(r)
         en = not str(r.get("sprache") or "de").casefold().startswith("de")
@@ -1007,10 +1148,22 @@ class GuestGuide:
         extend = await self.extend_options(r, cfg, start, end, test)
         extend["angefragt"] = entry.get("anfragen") or {}
         fb_recent = entry.get("rueckmeldung_zuletzt") and entry["rueckmeldung_zuletzt"] >= (now - timedelta(minutes=10)).isoformat()
-        return render({"extend": extend, "rec": r, "apt": apt, "cfg": cfg, "door": door, "now": fake_now, "start": start, "end": end,
-                       "base": URL_PATH.format(token=token), "weather": wx, "live": self.live(cfg, en), "test": test,
-                       "controls": self.controls(cfg, en), "feedback_sent": bool(fb_recent),
-                       "phase": ph, "abgereist": entry.get("abgereist"), "can_depart": True})
+        free = self.free_periods(r, now.date()) if cfg.get("wiederkommen") else []
+        offen = 0.0 if test else float(r.get("offen") or 0)
+        if test and cfg.get("paypal_me"):
+            offen = 120.0  # Testansicht: Beispielbetrag
+        payment = {"offen": offen} if offen > 0 and (test or r.get("gruppe") == "Direkt") else {}
+        extras_recent = entry.get("extra_zuletzt") and entry["extra_zuletzt"] >= (now - timedelta(minutes=10)).isoformat()
+        ctx = {"free": free, "payment": payment, "extras_sent": bool(extras_recent), "extend": extend, "rec": r, "apt": apt, "cfg": cfg, "door": door, "now": fake_now, "start": start, "end": end,
+               "base": URL_PATH.format(token=token), "weather": wx, "live": self.live(cfg, en), "test": test,
+               "controls": self.controls(cfg, en), "feedback_sent": bool(fb_recent),
+               "phase": ph, "abgereist": entry.get("abgereist"), "can_depart": True}
+        gl = guest_lang(r)
+        if gl not in ("de", "en"):  # v1.21.0b19: andere Sprachen per KI – erst Texte sammeln, dann übersetzt rendern
+            sources: set[str] = set()
+            render({**ctx, "collect": sources})
+            ctx["tr"] = await self.translations(gl, sources)
+        return render(ctx)
 
     async def calendar(self, token: str, now: datetime) -> str | None:
         found = self.lookup(token, now)
@@ -1071,6 +1224,71 @@ class GuestGuide:
                 if not out.get("naechte"):
                     out.pop("naechte", None)
         return out
+
+    def free_periods(self, r: dict[str, Any], today: date, days: int = 180, min_nights: int = 2) -> list[dict[str, str]]:
+        """Freie Zeiträume der Wohnung ab Abreise bzw. heute (Belegung inkl. Sperren, ohne eigene Reinigungs-Sperren)."""
+        board = getattr(self.c, "cleaning", None)
+        own = board.own_blocks() if board else set()
+        start = max(date.fromisoformat(r["abreise"]), today)
+        end = start + timedelta(days=days)
+        occ = sorted(((date.fromisoformat(x["anreise"]), date.fromisoformat(x["abreise"])) for x in self.c.records(r["wohnung_id"])
+                      if not x.get("storniert") and x["id"] not in own and x["abreise"] > start.isoformat() and x["anreise"] < end.isoformat()))
+        out, cur = [], start
+        for a, b in occ:
+            if a > cur and (a - cur).days >= min_nights:
+                out.append({"von": cur.isoformat(), "bis": a.isoformat()})
+            cur = max(cur, b)
+        if (end - cur).days >= min_nights:
+            out.append({"von": cur.isoformat(), "bis": min(end, cur + timedelta(days=14)).isoformat()})
+        return out
+
+    async def request_other(self, token: str, art: str, form: dict[str, Any], now: datetime) -> bool:
+        """v1.21.0b19: Anfrage „neu buchen“ (freier Zeitraum) bzw. „Extra“ → Smoobu-Nachricht intern + Push."""
+        found = self.lookup(token, now)
+        if not found:
+            return False
+        key, r, test = found
+        if test:
+            return True
+        entry = self.links.setdefault(key, {"token": token})
+        today_n = [t for t in entry.get("extra_anfragen", []) if t[:10] == now.date().isoformat()]
+        if len(today_n) >= 10:
+            return False
+        cfg = self.cfg(r["wohnung_id"])
+        comment = " ".join(str(form.get("kommentar") or "").split())[:200]
+        if art == "neu":
+            von, bis = str(form.get("von") or ""), str(form.get("bis") or "")
+            free = self.free_periods(r, now.date())
+            if not any(f["von"] <= von < bis <= f["bis"] for f in free):
+                return False
+            fmt = lambda d: date.fromisoformat(d).strftime("%d.%m.%Y")  # noqa: E731
+            what = f"einen neuen Aufenthalt vom {fmt(von)} bis {fmt(bis)}"
+            entry.setdefault("anfragen", {})["neu"] = {"zeit": now.isoformat(timespec="minutes"), "von": von, "bis": bis}
+        elif art == "extra":
+            try:
+                x = (cfg.get("extras") or [])[int(form.get("i") or -1)]
+            except (ValueError, IndexError):
+                return False
+            what = f"das Extra „{x['name']}“" + (f" – „{comment}“" if comment else "")
+            entry.setdefault("extras", []).append({"zeit": now.isoformat(timespec="minutes"), "name": x["name"], "kommentar": comment})
+        else:
+            return False
+        entry["extra_anfragen"] = [*today_n, now.isoformat(timespec="minutes")]
+        entry["extra_zuletzt"] = now.isoformat(timespec="minutes")
+        await self._save()
+        text = f"Anfrage über die Gästemappe: {r.get('gast') or 'Gast'} wünscht {what}. Bitte bestätigen oder ablehnen."
+        try:
+            await self.c.client.send_message(r["id"], text, to_host=True, internal=True)
+        except Exception as err:  # noqa: BLE001
+            _LOGGER.warning("Smoobu Gästemappe: Anfrage nicht in Smoobu notiert: %s", err)
+        notifier = getattr(self.c, "notifier", None)
+        if notifier is not None:
+            try:
+                await notifier.send("nachricht", "🛎️ Anfrage aus der Gästemappe", text, {"tag": f"smoobu_anfrage_{r['id']}_{art}_{now:%H%M}"},
+                                    check_enabled=False, urgent=True)
+            except Exception as err:  # noqa: BLE001
+                _LOGGER.warning("Smoobu Gästemappe: Anfrage-Push fehlgeschlagen: %s", err)
+        return True
 
     async def request_extension(self, token: str, art: str, nights: int, now: datetime) -> bool:
         """Anfrage des Gastes → Smoobu-Notiz an den Betreiber + Push; je Art einmal. Testansicht ohne Wirkung."""
@@ -1272,8 +1490,10 @@ class GuestGuide:
             if entry.get("gesendet"):
                 continue
             link = self.link_for(r["id"])
-            en = not str(r.get("sprache") or "de").casefold().startswith("de")
-            tpl = (self.opts.get(CONF_GUIDE_MESSAGE_EN) or DEFAULT_MESSAGE_EN) if en else (self.opts.get(CONF_GUIDE_MESSAGE) or DEFAULT_MESSAGE)
+            gl = guest_lang(r)
+            tpl = (self.opts.get(CONF_GUIDE_MESSAGE) or DEFAULT_MESSAGE) if gl == "de" else (self.opts.get(CONF_GUIDE_MESSAGE_EN) or DEFAULT_MESSAGE_EN)
+            if gl not in ("de", "en"):  # v1.21.0b19: Begleittext in der Sprache des Gastes
+                tpl = (await self.translations(gl, {tpl})).get(tpl, tpl)
             text = tpl.replace("{vorname}", r.get("vorname") or "").replace("{link}", link or "")
             try:
                 await self.c.client.send_message(r["id"], text)
@@ -1364,7 +1584,7 @@ class GuestGuideView(HomeAssistantView):
                     return web.Response(body=_icon_png(cfg.get("farbe") or "#2f6b55"), content_type="image/png", headers=HEADERS)
                 if part:
                     break
-                page = await guide.page(token, now, request.query.get("phase"))
+                page = await guide.page(token, now, request.query.get("phase"), request.query.get("lang"))
                 if page:
                     return web.Response(text=page, content_type="text/html", charset="utf-8", headers=HEADERS)
         note_fail(ip)
@@ -1404,11 +1624,15 @@ class GuestGuideView(HomeAssistantView):
                     raise web.HTTPSeeOther(location=URL_PATH.format(token=token) + "#steuerung", headers=HEADERS)
                 else:
                     form = await request.post()
+                    art = str(form.get("art") or "")
+                    if art in ("neu", "extra"):
+                        await guide.request_other(token, art, dict(form), now)
+                        raise web.HTTPSeeOther(location=URL_PATH.format(token=token) + ("#wiederkommen" if art == "neu" else "#extras"), headers=HEADERS)
                     try:
                         nights = int(form.get("naechte") or 0)
                     except ValueError:
                         nights = 0
-                    await guide.request_extension(token, str(form.get("art") or ""), nights, now)
+                    await guide.request_extension(token, art, nights, now)
                 raise web.HTTPSeeOther(location=URL_PATH.format(token=token) + "#abreise", headers=HEADERS)
         note_fail(ip)
         return web.Response(status=404, text="Not found", headers=HEADERS)

@@ -15,7 +15,9 @@ CFG = {"farbe": "#335577", "willkommen": "Schön, dass ihr kommt!", "adresse": "
        "anleitungen": [{"titel": "Sauna", "text": "Schalter links <b>"}], "hausregeln": "Ruhe ab 22 Uhr",
        "orte": [{"name": "Bäckerei Demo", "kategorie": "einkaufen", "text": "Ab 6 Uhr"}],
        "checkliste": "Geschirr spülen\nFenster schließen", "kontakt_name": "Petra", "kontakt_telefon": "+49 170 0000000",
-       "eigene": [{"titel": "Fahrräder", "text": "Im Schuppen"}], "aus": ["wetter"], "verlaengerung": True,
+       "eigene": [{"titel": "Fahrräder", "text": "Im Schuppen"}],
+       "faq": [{"frage": "Gibt es einen Föhn?", "antwort": "Ja, im Bad.", "frage_en": "Is there a hair dryer?", "antwort_en": "Yes, in the bathroom."},
+               {"frage": "Ohne Antwort"}], "aus": ["wetter"], "verlaengerung": True,
        "spaet_checkout": True, "spaet_bis": "13:00",
        "live": [{"entity": "sensor.innen", "label": "Innen"}],
        "steuerung": [{"entity": "climate.wohnzimmer", "label": "Heizung", "min": 18, "max": 22},
@@ -51,7 +53,8 @@ def test_konfiguration_und_seite():
     leave = gm.render({**ctx, "now": end - timedelta(hours=2)})
     assert leave.index("id='abreise'") < leave.index("id='wlan'") and "Wir sind abgereist" in leave
     en = gm.render({**ctx, "rec": {**rec, "sprache": "en-GB"}, "now": start + timedelta(days=1)})
-    assert "Your door code" in en and "Add to home screen" in en
+    assert "Your door code" in en and "Add to home screen" in en and "Is there a hair dryer?" in en
+    assert "Gibt es einen Föhn?" in during and "Ohne Antwort" not in during and "id='faq'" in during
     assert gm.fill("Infos: {{ gaestemappe }}", "https://x/y") == "Infos: https://x/y"
     for _ in range(gm.FAIL_LIMIT):
         gm.note_fail("1.2.3.4", 100.0)
@@ -175,3 +178,75 @@ async def test_foto_vom_gast(hass, setup, aioclient_mock, hass_client_no_auth, h
     # ohne Kommentar und Foto: nichts
     await anon.post(path + "/rueckmeldung", data={"i": "frei"}, allow_redirects=False)
     assert len(fb) == 1
+
+
+async def test_sprache_des_gastes(hass, setup, aioclient_mock, hass_client_no_auth, hass_ws_client):  # noqa: F811
+    """v1.21.0b19: Gastsprache außer de/en per KI übersetzt (einmal, gespeichert); Passwort/Code gehen nie an die KI."""
+    import re as _re
+
+    from homeassistant.core import SupportsResponse
+
+    await async_process_ha_core_config(hass, {"external_url": "https://ha.example.org"})
+    calls = []
+
+    async def fake_ai(call):
+        calls.append(call.data["instructions"])
+        src = json.loads(call.data["instructions"].rsplit("\n", 1)[1])
+        return {"data": json.dumps({k: "NL:" + v for k, v in src.items()})}
+
+    hass.services.async_register("ai_task", "generate_data", fake_ai, supports_response=SupportsResponse.ONLY)
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    hass.config_entries.async_update_entry(entry, options={**entry.options, "guide_enabled": True, "ai_enabled": True, "ai_entity": "ai_task.test",
+                                                          "guide_content": {"123": gm.validate_config(CFG)}})
+    await hass.async_block_till_done()
+    guide = hass.config_entries.async_entries(DOMAIN)[0].runtime_data.guide
+    hass.states.async_set("climate.wohnzimmer", "heat", {"temperature": 21.5, "current_temperature": 20.8})
+    aioclient_mock.get(f"{BASE}/api/rates", json={"data": {"123": {}}})
+    ws = await hass_ws_client(hass)
+    await ws.send_json({"id": 1, "type": "smoobu/guide/preview", "entry_id": entry.entry_id, "apartment_id": 123})
+    pv = (await ws.receive_json())["result"]["link"].removeprefix("https://ha.example.org")
+    client = await hass_client_no_auth()
+    page = await (await client.get(pv + "?phase=waehrend&lang=nl")).text()
+    assert 'lang="nl"' in page and "NL:Ruhe ab 22 Uhr" in page and "NL:Your door code" in page and "NL:Sauna" in page
+    assert "geheim123" in page  # Passwort steht da, ging aber nicht an die KI
+    assert calls and all("geheim123" not in c and "123456" not in c for c in calls)
+    n = len(calls)
+    await client.get(pv + "?phase=waehrend&lang=nl")
+    assert len(calls) == n  # aus dem Speicher
+    assert "NL:" not in await (await client.get(pv + "?phase=waehrend&lang=de")).text()
+
+
+async def test_wiederkommen_paypal_extras(hass, setup, aioclient_mock, hass_client_no_auth, hass_ws_client):  # noqa: F811
+    """v1.21.0b19: freie Termine anfragen, PayPal bei offenem Betrag (Direktbuchung), Extras (z. B. Wallbox)."""
+    await async_process_ha_core_config(hass, {"external_url": "https://ha.example.org"})
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    cfg = gm.validate_config({**CFG, "wiederkommen": True, "buchungslink": "https://example.org/buchen", "paypal_me": "paypal.me/DemoHaus",
+                              "extras": [{"symbol": "🔌", "name": "Wallbox laden", "text": "Bitte Ladezeit angeben"}]})
+    assert cfg["paypal_me"] == "DemoHaus"
+    hass.config_entries.async_update_entry(entry, options={**entry.options, "guide_enabled": True, "guide_content": {"123": cfg}})
+    await hass.async_block_till_done()
+    guide = hass.config_entries.async_entries(DOMAIN)[0].runtime_data.guide
+    aioclient_mock.get(f"{BASE}/api/rates", json={"data": {"123": {}}})
+    aioclient_mock.post(f"{BASE}/api/reservations/2/messages/send-message-to-host", json={})
+    ws = await hass_ws_client(hass)
+    await ws.send_json({"id": 1, "type": "smoobu/guide/get", "reservation_id": 2})
+    path = (await ws.receive_json())["result"]["link"].removeprefix("https://ha.example.org")
+    client = await hass_client_no_auth()
+    # Buchung 2 (Direkt, 450,50 €, 100 € Anzahlung bezahlt) – vor Anreise: Extras und PayPal, Wiederkommen erst ab Aufenthalt
+    page = await (await client.get(path)).text()
+    assert "Wallbox laden" in page and "paypal.me/DemoHaus/350.50EUR" in page and "id='wiederkommen'" not in page
+    # freie Zeiträume nach Abreise (21.11.), Sperre 3 liegt davor
+    rec = next(x for x in entry.runtime_data.records_all() if x["id"] == 2)
+    free = guide.free_periods(rec, rec["anreise"] and __import__("datetime").date(2026, 11, 15))
+    assert free[0]["von"] == "2026-11-21"
+    # Extra anfragen → interne Smoobu-Nachricht
+    await client.post(path + "/anfrage", data={"art": "extra", "i": "0", "kommentar": "Sa 10–14 Uhr"}, allow_redirects=False)
+    host = [c for c in aioclient_mock.mock_calls if c[0] == "POST" and "send-message-to-host" in str(c[1])]
+    assert "Wallbox laden" in json.loads(host[-1][2])["messageBody"] and "Sa 10–14 Uhr" in json.loads(host[-1][2])["messageBody"]
+    assert guide.info(2)["extras"][0]["name"] == "Wallbox laden"
+    # neuer Aufenthalt: nur innerhalb eines freien Zeitraums
+    await client.post(path + "/anfrage", data={"art": "neu", "von": "2026-11-21", "bis": "2026-11-23"}, allow_redirects=False)
+    assert guide.links["2"]["anfragen"]["neu"]["von"] == "2026-11-21"
+    n = len([c for c in aioclient_mock.mock_calls if "send-message-to-host" in str(c[1])])
+    await client.post(path + "/anfrage", data={"art": "neu", "von": "2026-11-10", "bis": "2026-11-12"}, allow_redirects=False)
+    assert len([c for c in aioclient_mock.mock_calls if "send-message-to-host" in str(c[1])]) == n  # belegt → abgelehnt

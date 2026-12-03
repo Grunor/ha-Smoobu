@@ -22,7 +22,7 @@
  * der Ausgabe maskiert (esc), damit kein fremdes HTML ausgeführt wird.
  */
 
-const SMOOBU_CARDS_VERSION = "1.21.0b18";
+const SMOOBU_CARDS_VERSION = "1.21.0b19";
 
 // ---------------------------------------------------------------------------
 // Texte (Deutsch; Englisch für HA-Oberflächen in anderer Sprache)
@@ -3704,7 +3704,7 @@ class SmoobuBookingDialog extends HTMLElement {
       this.gpOn = !!this.gp?.einwilligung;
       // v1.21.0b12 (BETA): Link der Gästemappe (Recht „Gästedaten“)
       this.guide = await this.store.ws("smoobu/guide/get", { ...this.target, reservation_id: this.rid }, { cache: false }).catch(() => null);
-      // v1.21.0b18: Fotos vom Gast – nur angemeldet; für <img> signierte Pfade
+      // v1.21.0b19: Fotos vom Gast – nur angemeldet; für <img> signierte Pfade
       if (this.guide?.fotos?.length) {
         this.guide.fotosSigned = await Promise.all(this.guide.fotos.map((p) => this._hass.callWS({ type: "auth/sign_path", path: p, expires: 3600 })
           .then((r) => r.path).catch(() => null)));
@@ -3750,7 +3750,8 @@ class SmoobuBookingDialog extends HTMLElement {
         <div class="sub">${g.gesendet ? `✓ ${t("an den Gast gesendet")} ${fdate(g.gesendet)}` : g.senden_ab ? `${t("Wird automatisch gesendet ab")} ${fdate(g.senden_ab)}` : t("Nicht automatisch gesendet – Platzhalter {{ gaestemappe }} in Antworten nutzen.")}
           · ${t("gültig")} ${fdate(g.gueltig_ab)} – ${fdate(g.gueltig_bis)}</div>`;
     const fb = (g.rueckmeldungen || []).slice().reverse().map((x) => `<li>${x.art === "negativ" ? "⚠️" : x.art === "positiv" ? "💚" : "💬"} ${esc(t(x.text))} <span class="muted">${fdate(x.zeit)} ${String(x.zeit).slice(11, 16)}</span></li>`).join("");
-    const req = Object.entries(g.anfragen || {}).map(([k, v]) => `<li>🛎️ ${t(k === "spaet" ? "Späterer Check-out angefragt" : "Verlängerung angefragt")}${v.naechte ? ` (${v.naechte} ${t(v.naechte === 1 ? "Nacht" : "Nächte")})` : ""} <span class="muted">${fdate(v.zeit)}</span></li>`).join("");
+    const req = Object.entries(g.anfragen || {}).map(([k, v]) => `<li>🛎️ ${t(k === "spaet" ? "Späterer Check-out angefragt" : k === "neu" ? "Neuer Aufenthalt angefragt" : "Verlängerung angefragt")}${v.naechte ? ` (${v.naechte} ${t(v.naechte === 1 ? "Nacht" : "Nächte")})` : ""}${v.von ? ` (${fdate(v.von)} – ${fdate(v.bis)})` : ""} <span class="muted">${fdate(v.zeit)}</span></li>`).join("")
+      + (g.extras || []).map((x) => `<li>🛎️ ${esc(x.name)}${x.kommentar ? ` – „${esc(x.kommentar)}“` : ""} <span class="muted">${fdate(x.zeit)}</span></li>`).join("");
     const pics = (g.fotosSigned || []).filter(Boolean).map((p) => `<a href="${esc(p)}" target="_blank" rel="noopener"><img src="${esc(p)}" alt="" style="width:96px;height:96px;object-fit:cover;border-radius:10px"></a>`).join("");
     const extra = `${g.abgereist ? `<div class="sub">👋 ${t("Gast hat sich abgemeldet")}: ${fdate(g.abgereist)} ${String(g.abgereist).slice(11, 16)}</div>` : ""}
       ${fb || req ? `<ul class="sub" style="margin:6px 0;padding-left:18px">${req}${fb}</ul>` : ""}
@@ -7719,7 +7720,7 @@ class SmoobuSettingsCard extends SmoobuCard {
     const all = d.guide_content || {};
     const SEC = [["aufenthalt", "🗓️ Aufenthalt"], ["zugang", "🔑 Zugang"], ["anreise", "🧭 Anreise"], ["wetter", "⛅ Wetter"], ["wlan", "📶 WLAN"],
       ["steuerung", "🎛️ Haus steuern"], ["live", "🏠 Live aus dem Haus"], ["anleitungen", "📘 Unterkunft & Anleitungen"], ["hausregeln", "📋 Hausregeln"],
-      ["umgebung", "📍 Umgebung"], ["eigene", "✨ Eigene Bereiche"], ["rueckmeldung", "💬 Kurz an uns (Rückmeldungen)"], ["abreise", "🧳 Abreise"], ["kontakt", "☎️ Kontakt"]];
+      ["umgebung", "📍 Umgebung"], ["eigene", "✨ Eigene Bereiche"], ["zahlung", "💳 Bezahlen (PayPal)"], ["extras", "🛎️ Extras"], ["wiederkommen", "💚 Wiederkommen"], ["faq", "❓ Häufige Fragen"], ["rueckmeldung", "💬 Kurz an uns (Rückmeldungen)"], ["abreise", "🧳 Abreise"], ["kontakt", "☎️ Kontakt"]];
     const CATS = [["essen", "Essen & Trinken"], ["einkaufen", "Einkaufen"], ["ausflug", "Ausflüge"], ["kinder", "Mit Kindern"], ["hund", "Mit Hund"], ["sonstiges", "Tipps"]];
     const dl = (id, list) => `<datalist id="${id}">${(list || []).map((e) => `<option value="${esc(e.entity_id)}">${esc(e.name)}</option>`).join("")}</datalist>`;
     const apts = meta.wohnungen || [];
@@ -7783,6 +7784,14 @@ class SmoobuSettingsCard extends SmoobuCard {
             ${inp(`orte.${i}.text`, "Kurzbeschreibung", "text", "220px")}${inp(`orte.${i}.link`, "Link (optional)", "url", "200px")}`, "Noch keine Orte.")}`)}
         ${sub("Eigene Bereiche", list("eigene", (i) => `<div style="display:grid;gap:6px;flex:1"><div class="srow">${inp(`eigene.${i}.symbol`, "✨", "text", "60px")}${inp(`eigene.${i}.titel`, "Titel", "text", "260px")}</div>
             ${ta(`eigene.${i}.text`, "Text")}<details><summary class="sub">${t("Englisch")}</summary>${inp(`eigene.${i}.titel_en`, "Title")}${ta(`eigene.${i}.text_en`, "Text")}</details></div>`, "Keine eigenen Bereiche."))}
+        ${sub("Extras (z. B. Wallbox laden)", `<div class="sub">${t("Zusatzleistungen, die der Gast mit einem Kommentar anfragen kann – kommt als interne Smoobu-Nachricht und Push. Preise nur nennen, wenn ihr das wollt.")}</div>
+          ${list("extras", (i) => `<div style="display:grid;gap:6px;flex:1"><div class="srow">${inp(`extras.${i}.symbol`, "🔌", "text", "60px")}${inp(`extras.${i}.name`, "Name (z. B. Wallbox laden)", "text", "260px")}${inp(`extras.${i}.name_en`, "English", "text", "200px")}</div>
+            ${inp(`extras.${i}.text`, "Hinweis (z. B. Ladezeit angeben)")}${inp(`extras.${i}.text_en`, "Note (English)")}</div>`, "Keine Extras.")}`)}
+        ${sub("Bezahlen & Wiederkommen", `${this.fld("PayPal.me-Name", inp("paypal_me", "z. B. HausBeispiel", "text", "220px"), "Bei offenem Betrag einer Direktbuchung erscheint „Mit PayPal bezahlen“ (paypal.me/Name/Betrag).", "guide_content")}
+          ${this.fld("Wiederkommen", chk("wiederkommen", "Nächste freie Termine anbieten (ohne Preise, als Anfrage)"), "", "guide_content")}
+          ${this.fld("Direktbuchungs-Link", inp("buchungslink", "https://…", "url", "320px"), "Optional – Button „Direkt buchen“.", "guide_content")}`)}
+        ${sub("Häufige Fragen", list("faq", (i) => `<div style="display:grid;gap:6px;flex:1">${inp(`faq.${i}.frage`, "Frage (z. B. Ab wann können wir einchecken?)")}${ta(`faq.${i}.antwort`, "Antwort")}
+            <details><summary class="sub">${t("Englisch")}</summary>${inp(`faq.${i}.frage_en`, "Question")}${ta(`faq.${i}.antwort_en`, "Answer")}</details></div>`, "Noch keine Fragen."))}
         ${sub("Rückmeldungen (Kurz an uns)", `<div class="sub">${t("Buttons, mit denen der Gast euch mit einem Tipp etwas mitteilt – kommt als Push und als interne Nachricht im Smoobu-Verlauf der Buchung (für den Gast unsichtbar). Leer = Voreinstellung (u. a. „Mir gefällt es hier! 😍“, „Danke für die Gastfreundschaft! 🙏“, „Etwas funktioniert nicht 🔧“).")}</div>
           ${list("rueckmeldungen", (i) => `${inp(`rueckmeldungen.${i}.symbol`, "😍", "text", "60px")}${inp(`rueckmeldungen.${i}.text`, "Text", "text", "260px")}${inp(`rueckmeldungen.${i}.text_en`, "English", "text", "220px")}
             <select data-gx="${k(`rueckmeldungen.${i}.art`)}">${[["positiv", "positiv"], ["neutral", "neutral"], ["negativ", "kritisch (dringender Push)"]].map(([v, l]) => `<option value="${v}" ${(c.rueckmeldungen[i].art || "neutral") === v ? "selected" : ""}>${t(l)}</option>`).join("")}</select>`, "Voreinstellung aktiv.")}`)}
@@ -8249,7 +8258,7 @@ class SmoobuSettingsCard extends SmoobuCard {
     root.querySelectorAll("[data-fstart]").forEach((sel) => sel.addEventListener("change", () => {
       d.focus_roles = { ...(d.focus_roles || {}), [sel.dataset.fstart]: sel.value }; this.refreshFoot();
     }));
-    // v1.21.0b18: Gästemappe-Editor (Pfad „apt|a.b.c“), Listen, Bereiche, Bilder, Testansicht
+    // v1.21.0b19: Gästemappe-Editor (Pfad „apt|a.b.c“), Listen, Bereiche, Bilder, Testansicht
     root.querySelectorAll("[data-gx]").forEach((el) => el.addEventListener(el.tagName === "SELECT" || el.type === "checkbox" || el.type === "color" ? "change" : "input", () => {
       const [apt, path] = el.dataset.gx.split("|");
       const v = el.type === "checkbox" ? el.checked : el.value;
@@ -8269,7 +8278,7 @@ class SmoobuSettingsCard extends SmoobuCard {
     }));
     root.querySelectorAll("[data-gsec]").forEach((el) => el.addEventListener(el.type === "checkbox" ? "change" : "click", () => {
       const [apt, sec, op] = el.dataset.gsec.split("|");
-      const KEYS = ["aufenthalt", "zugang", "anreise", "wetter", "wlan", "steuerung", "live", "anleitungen", "hausregeln", "umgebung", "eigene", "rueckmeldung", "abreise", "kontakt"];
+      const KEYS = ["aufenthalt", "zugang", "anreise", "wetter", "wlan", "steuerung", "live", "anleitungen", "hausregeln", "umgebung", "eigene", "zahlung", "extras", "wiederkommen", "faq", "rueckmeldung", "abreise", "kontakt"];
       this.guidePatch(apt, (c) => {
         const order = [...(c.bereiche || []).filter((x) => KEYS.includes(x)), ...KEYS.filter((x) => !(c.bereiche || []).includes(x))];
         const i = order.indexOf(sec);
@@ -8292,7 +8301,7 @@ class SmoobuSettingsCard extends SmoobuCard {
       });
       redraw();
     }));
-    // v1.21.0b18: Testansicht als echter Link (window.open nach await blockieren HA-App und Popup-Blocker)
+    // v1.21.0b19: Testansicht als echter Link (window.open nach await blockieren HA-App und Popup-Blocker)
     this._guidePrev = this._guidePrev || {};
     const prevHref = (apt) => {
       const base = this._guidePrev[apt];

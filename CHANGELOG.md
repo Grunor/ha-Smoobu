@@ -13,6 +13,14 @@ Changes are collected on the `develop` branch under "Unreleased". A release is c
 - Doku: Button „Im Marketplace öffnen“ (My Home Assistant) oben in der README und bei der Installation – öffnet Smoobu direkt im Marketplace der eigenen Instanz / docs: "Open in Marketplace" button (My Home Assistant) at the top of the README and in the installation section
 - Doku: deutlicher Hinweis oben in der README, im Screenshot-Abschnitt und in `docs/screenshots/README.md`, dass alle Namen, Buchungen, Beträge und Nachrichten in Bildern, Beispielen und Tests frei erfunden sind / docs: clear notice that all names, bookings, amounts and messages in images, examples and tests are made up
 
+## 1.21.0b19
+
+- Gästemappe: neuer Bereich **„Häufige Fragen“** (Frage/Antwort, Deutsch/Englisch, aufklappbar), im Editor pflegbar und in der Reihenfolge verschiebbar / guest guide: new **FAQ** section
+- Gästemappe in der **Sprache des Gastes**: Deutsch/Englisch aus den eigenen Texten, jede andere Buchungssprache (nl, fr, pl …) per KI des Assistenten übersetzt – Oberfläche, Inhalte und der Begleittext der Link-Nachricht; einmal je Sprache gespeichert, nie an die KI: WLAN-Passwort, Türcode, Gastnamen; ohne KI Englisch; Testansicht mit `?lang=xx` / guest guide in the **guest's language** (AI translation for other languages, cached)
+- Gästemappe **Wiederkommen**: nächste freie Termine (aus der Belegung, ohne Preise) mit „Anfragen“ und optional Direktbuchungs-Link / **come back**: next free dates with request button
+- Gästemappe **Bezahlen mit PayPal**: bei offenem Betrag einer Direktbuchung Button auf paypal.me/Name/Betrag / **PayPal** payment link for open balances
+- Gästemappe **Extras** (z. B. „Wallbox laden“): Zusatzleistungen mit Kommentar anfragen → interne Smoobu-Nachricht + Push / **extras** (e.g. EV charging) as requests
+
 ## 1.21.0b18
 
 - Gästemappe: „Testansicht öffnen“ ist jetzt ein echter Link – öffnete sich in der HA-App bzw. bei Popup-Blockern nicht / guest guide: "open preview" is now a real link (did not open in the HA app or with popup blockers)
