@@ -420,10 +420,10 @@ h3{font-size:1rem;margin:18px 0 6px}
 @media (max-width:420px){.wifi{grid-template-columns:1fr}.wifi svg{width:160px;height:160px}}
 /* Wetter */
 .wx{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(96px,1fr);gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:2px}
-.wx div{scroll-snap-align:start;border-radius:var(--r-m);padding:14px 10px;text-align:center;background:linear-gradient(180deg,var(--card2),var(--card))}
-.wx .sunny,.wx .partlycloudy{background:linear-gradient(180deg,color-mix(in oklab,#fbbf24 22%%,var(--card)),var(--card2))}
-.wx .rainy,.wx .pouring,.wx .lightning-rainy{background:linear-gradient(180deg,color-mix(in oklab,#60a5fa 22%%,var(--card)),var(--card2))}
-.wx .snowy,.wx .snowy-rainy{background:linear-gradient(180deg,color-mix(in oklab,#e0f2fe 40%%,var(--card)),var(--card2))}
+.wx>div{scroll-snap-align:start;border-radius:var(--r-m);padding:14px 10px;text-align:center;background:linear-gradient(180deg,var(--card2),var(--card))}
+.wx>.sunny,.wx>.partlycloudy{background:linear-gradient(180deg,color-mix(in oklab,#fbbf24 22%%,var(--card)),var(--card2))}
+.wx>.rainy,.wx>.pouring,.wx>.lightning-rainy{background:linear-gradient(180deg,color-mix(in oklab,#60a5fa 22%%,var(--card)),var(--card2))}
+.wx>.snowy,.wx>.snowy-rainy{background:linear-gradient(180deg,color-mix(in oklab,#e0f2fe 40%%,var(--card)),var(--card2))}
 .wx .i{font-size:2rem;margin:4px 0}.wx b{font-size:1.15rem}
 /* Steuerung */
 .ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(158px,1fr));gap:12px}
