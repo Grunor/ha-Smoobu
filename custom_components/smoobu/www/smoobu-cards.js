@@ -22,7 +22,7 @@
  * der Ausgabe maskiert (esc), damit kein fremdes HTML ausgeführt wird.
  */
 
-const SMOOBU_CARDS_VERSION = "1.21.0b12";
+const SMOOBU_CARDS_VERSION = "1.21.0b13";
 
 // ---------------------------------------------------------------------------
 // Texte (Deutsch; Englisch für HA-Oberflächen in anderer Sprache)
@@ -232,7 +232,7 @@ const EN = {
   "Nur lokal in Home Assistant gespeichert; Haken entfernen löscht alle Daten dieses Gastes.": "Stored locally in Home Assistant only; unticking deletes all data of this guest.",
   "Vorlieben (z. B. Babybett, extra Kissen)": "Preferences (e.g. baby cot, extra pillows)", "Wunschtemperatur": "Preferred temperature", "zuletzt gelernt": "last learned",
   "Wird vor der nächsten Anreise am Thermostat eingestellt und während des Aufenthalts automatisch gelernt.": "Set on the thermostat before the next arrival and learned automatically during the stay.",
-  "Kein Thermostat für diese Wohnung eingestellt (Einstellungen → Reinigung & Zugang → Stammgäste) – Temperatur nur als Hinweis.": "No thermostat set for this property (Settings → Cleaning & access → Returning guests) – temperature is just a note.",
+  "Kein Thermostat für diese Wohnung eingestellt (Einstellungen → Gäste → Stammgäste) – Temperatur nur als Hinweis.": "No thermostat set for this property (Settings → Guests → Returning guests) – temperature is just a note.",
   "Einwilligung entfernen und alle gespeicherten Vorlieben dieses Gastes löschen?": "Remove consent and delete all stored preferences of this guest?", "Gelöscht": "Deleted",
   "Vorbereiten": "Prepare", "Stammgäste": "Returning guests", "Thermostat": "Thermostat", "Vorheizen": "Pre-heat",
   "Wunschtemperatur so viele Stunden vor der Anreise einstellen.": "Set the preferred temperature this many hours before arrival.",
@@ -3955,7 +3955,7 @@ class SmoobuBookingDialog extends HTMLElement {
         <label style="display:grid;gap:2px;font-size:12px">${t("Vorlieben (z. B. Babybett, extra Kissen)")}<textarea data-k="gp_txt" rows="2" maxlength="500">${esc(g.vorlieben || "")}</textarea></label>
         <label style="display:flex;gap:6px;align-items:center;font-size:12px">${t("Wunschtemperatur")}<input type="number" data-k="gp_temp" min="5" max="30" step="0.5" value="${esc(g.temperatur ?? "")}" style="width:80px"> °C${learned}</label>
         ${g.thermostat ? `<div class="sub">${t("Wird vor der nächsten Anreise am Thermostat eingestellt und während des Aufenthalts automatisch gelernt.")}</div>`
-          : `<div class="sub">${t("Kein Thermostat für diese Wohnung eingestellt (Einstellungen → Reinigung & Zugang → Stammgäste) – Temperatur nur als Hinweis.")}</div>`}
+          : `<div class="sub">${t("Kein Thermostat für diese Wohnung eingestellt (Einstellungen → Gäste → Stammgäste) – Temperatur nur als Hinweis.")}</div>`}
         <div><button class="btn" data-act="gpsave">${t("Speichern")}</button></div></div>` : "";
     return `<div style="margin-top:10px"><h3>⭐ ${t("Stammgast-Vorlieben")}${beta("stammgast_vorlieben")}</h3>
       <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-gp-consent ${this.gpOn ? "checked" : ""}> ${t("Einwilligung des Gastes liegt vor")}</label>
@@ -6904,7 +6904,10 @@ const SET_TABS = [
   // Reiter-Schlüssel unverändert („provisionen“, „kosten“), damit Sprungziele und gespeicherte Reiter weiter passen.
   ["provisionen", "Preise & Kanäle"], ["kosten", "Kosten"],
   // v1.19.0b12 (Review 21.11.2026): alles zur Reinigung und die Türcodes an einer Stelle (vorher auf 4 Reiter verteilt)
-  ["reinigung", "Reinigung & Zugang"], ["rechte", "Benutzer & Rechte"], ["allgemein", "Allgemein & Abruf"],
+  ["reinigung", "Reinigung & Zugang"],
+  // v1.21.0b13 (Wunsch Betreiber 03.12.2026): alles für den Gast – Gästemappe und Stammgäste – in eigenem Reiter
+  ["gaeste", "Gäste"],
+  ["rechte", "Benutzer & Rechte"], ["allgemein", "Allgemein & Abruf"],
   // v1.20.0: Umsatzsteuer (optional) – Grundschalter, „USt-pflichtig seit“, Sätze, Zuordnung, Kosten
   ["umsatzsteuer", "Umsatzsteuer"],
   // v1.20.0 (BETA): Lexware Office – Rechnungsentwürfe, Zahlungsstand, Bedeutung „bezahlt“
@@ -6939,6 +6942,7 @@ const SET_FIELD_TAB = (key) => {
   if (["ai_enabled", "assistant", "ai_entity", "assist_status", "assist_path"].includes(key) || key.startsWith("ai_")) return "assistent";
   if (["commissions", "commission_other", "direct_channels", "payment_excluded_channels", "channel_markups", "genius_discount", "genius_share"].includes(key)
     || key.startsWith("lastminute_")) return "provisionen";
+  if (key.startsWith("guide_") || key.startsWith("guest_")) return "gaeste"; // v1.21.0b13
   if (key.startsWith("cleaning_") || key.startsWith("door_") || ["cost_cleaning", "cost_cleaning_minutes"].includes(key)) return "reinigung";
   if (key.startsWith("cost_")) return "kosten";
   if (["user_roles", "default_role", "settings_users", "role_rights", "custom_roles", "focus_roles"].includes(key)) return "rechte";
@@ -7692,6 +7696,10 @@ class SmoobuSettingsCard extends SmoobuCard {
   }
   // v1.19.0 (Wunsch Betreiber 21.11.2026): Türcodes – Zufallscode je Buchung, Stellenzahl, Gültigkeit, Smoobu-Notiz,
   // Schloss-Adapter je Wohnung (kein Schloss, Matter, Z-Wave JS, ZHA, Zigbee2MQTT, eigenes Skript).
+  // v1.21.0b13: Reiter „Gäste“ – Gästemappe und Stammgäste
+  tabGuests(meta) {
+    return `${this.guideBlock(meta)}${this.guestBlock(meta)}`;
+  }
   // v1.21.0b12 (BETA): digitale Gästemappe – Schalter, Versand, Texte je Wohnung
   guideBlock(meta) {
     const d = this._draft;
@@ -7800,7 +7808,7 @@ class SmoobuSettingsCard extends SmoobuCard {
     const keep = rn ? `<div class="grp"><div class="gh"><div class="grow"><b>${t("Datenschutz")}</b>
         <span class="sub">${t("Erledigte Reinigungen speichern, wer gereinigt hat. Nach Ablauf der Frist wird daraus „Unbekannt“; Tag, Wohnung, Dauer und Kosten bleiben für die Statistik.")}</span></div></div><div class="gb">
         ${this.fld("Person aufbewahren", this.numIn("cleaning_keep_years", 1, 30, 1, "Jahre") + beta("person_aufbewahren"), "Standard 10 Jahre (steuerliche Aufbewahrungsfrist).", "cleaning_keep_years")}</div></div>` : "";
-    return `${off}${cost}${keep}${rn ? this.cleaningPush(meta) : ""}${this.doorBlock(meta)}${this.guideBlock(meta)}${this.guestBlock(meta)}`;
+    return `${off}${cost}${keep}${rn ? this.cleaningPush(meta) : ""}${this.doorBlock(meta)}`;
   }
   tabGeneral(meta) {
     const d = this._draft;
@@ -7949,7 +7957,7 @@ class SmoobuSettingsCard extends SmoobuCard {
     const tabs = SET_TABS.filter(([k]) => (k !== "kosten" || !hideCost) && (k !== "lexware" || !hideLex)).map(([k, l]) => `<button data-tab="${k}" aria-pressed="${tab === k}">${esc(t(l))}${errTabs.has(k) ? `<span class="e"></span>` : ""}</button>`).join("");
     const konten = res.konten.length > 1 ? `<select data-entry>${res.konten.map((k) => `<option value="${esc(k.entry_id)}" ${k.entry_id === res.entry_id ? "selected" : ""}>${esc(k.title)}</option>`).join("")}</select>` : "";
     const content = tab === "assistent" ? this.tabAssist(meta) : tab === "provisionen" ? this.tabProv(meta) : tab === "kosten" && !hideCost ? this.tabCost(meta)
-      : tab === "rechte" ? this.tabRights(meta) : tab === "reinigung" ? this.tabCleaning(meta) : tab === "lexware" && !hideLex ? this.tabLexware(meta) : tab === "umsatzsteuer" ? this.tabUst(meta)
+      : tab === "rechte" ? this.tabRights(meta) : tab === "reinigung" ? this.tabCleaning(meta) : tab === "gaeste" ? this.tabGuests(meta) : tab === "lexware" && !hideLex ? this.tabLexware(meta) : tab === "umsatzsteuer" ? this.tabUst(meta)
       : tab === "allgemein" || tab === "kosten" ? this.tabGeneral(meta) : this.tabPush(meta);
     const n = this.dirty ? Object.keys(this.changes()).length : 0;
     const status = this._state.saving ? t("Speichere … die Integration lädt danach neu.")
