@@ -800,11 +800,6 @@ const CSS_VARS = (p) => `--sm-bg:${p.bg};--sm-surf:${p.surf};--sm-surf2:${p.surf
 // einen stabilen Release einzeln freigibt. Freigeben = Eintrag hier löschen (Liste der offenen Labels: docs/BETA.md).
 // Neue Funktion → hier eintragen und an der Stelle beta("<id>") ausgeben. [Version, Hinweis im Tooltip]
 const BETA = {
-  umbuchen: ["1.18.0", "Smoobu dokumentiert das Umbuchen per Schnittstelle nicht – Ergebnis wird bei Smoobu nachgelesen"],
-  reinigung_nachtragen: ["1.19.1b1", "Vergangene Reinigung nachtragen (auch Person „Unbekannt“)"],
-  person_aufbewahren: ["1.19.1b3", "Person nach der Frist automatisch anonymisieren"],
-  reinigungszeit_person: ["1.19.1b4", "Eigene Standard-Reinigungszeit je Person"],
-  netzanteil: ["1.19.1b5", "Netzanteil der Stromkosten aus Sensor, Energie-Dashboard oder festen Werten"],
   umsatzsteuer: ["1.20.0b1", "Umsatzsteuer: Beträge ohne USt in Finanzen, Statistik und Sensoren"],
   lexware: ["1.20.0b1", "Lexware-Anbindung ist neu und noch nicht mit einem echten Lexware-Konto bestätigt – jeden Entwurf in Lexware prüfen"],
   bedeutung_bezahlt: ["1.20.0b1", "Bedeutung des Hakens „bezahlt“ je Kanalgruppe"],

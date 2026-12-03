@@ -8,6 +8,7 @@ Changes are collected on the `develop` branch under "Unreleased". A release is c
 
 ## Unveröffentlicht / Unreleased
 
+- BETA-Kennzeichnung entfernt (freigegeben): Umbuchen, Reinigung nachtragen, Person nach Frist anonymisieren, Reinigungszeit je Person, Netzanteil der Stromkosten / BETA label removed (approved): rebooking, record past cleaning, anonymise cleaner after retention, cleaning time per person, grid share of power costs
 - Doku: Button „Im Marketplace öffnen“ (My Home Assistant) oben in der README und bei der Installation – öffnet Smoobu direkt im Marketplace der eigenen Instanz / docs: "Open in Marketplace" button (My Home Assistant) at the top of the README and in the installation section
 - Doku: deutlicher Hinweis oben in der README, im Screenshot-Abschnitt und in `docs/screenshots/README.md`, dass alle Namen, Buchungen, Beträge und Nachrichten in Bildern, Beispielen und Tests frei erfunden sind / docs: clear notice that all names, bookings, amounts and messages in images, examples and tests are made up
 

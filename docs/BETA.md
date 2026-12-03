@@ -9,11 +9,6 @@ Rule (maintainer, 29 Nov 2026): every new feature carries a **BETA** label in th
 
 | ID | Funktion / Feature | seit / since | Wo / where |
 |---|---|---|---|
-| `umbuchen` | Umbuchen (Zeitraum/Unterkunft) / rebooking | 1.18.0 | Buchungsdetails |
-| `reinigung_nachtragen` | Reinigung nachtragen (auch „Unbekannt“) / record past cleaning | 1.19.1b1 | Buchungsdetails → Reinigung |
-| `person_aufbewahren` | Person nach Frist anonymisieren / anonymise cleaner after retention | 1.19.1b3 | Einstellungen → Reinigung & Zugang |
-| `reinigungszeit_person` | Reinigungszeit je Person / cleaning time per person | 1.19.1b4 | Einstellungen → Reinigung & Zugang |
-| `netzanteil` | Netzanteil der Stromkosten / grid share of power costs | 1.19.1b5 | Einstellungen → Kosten |
 | `umsatzsteuer` | Umsatzsteuer (optional) / VAT | 1.20.0b1 | Einstellungen → Umsatzsteuer, Umschalter Finanzen/Statistik |
 | `lexware` | Lexware Office | 1.20.0b1 | Modul, Reiter Lexware, Buchungsdetails, Aufgaben |
 | `bedeutung_bezahlt` | Bedeutung „bezahlt“ je Kanalgruppe / meaning of "paid" | 1.20.0b1 | Reiter Lexware bzw. Preise & Kanäle |
@@ -24,3 +19,5 @@ Rule (maintainer, 29 Nov 2026): every new feature carries a **BETA** label in th
 | `kalender_neu` | Sperre/Direktbuchung über „＋“ anlegen / add block or booking | 1.20.0b6 | Kalender |
 | `reinigung_anbieten` | Offene Reinigungen per Push anbieten (Button „Übernehmen“) / offer open cleanings | 1.21.0b1 | Einstellungen → Reinigung & Zugang |
 | `arbeitszeiten` | Arbeitszeiten und Abwesenheiten je Reinigungskraft / working hours and absences per cleaner | 1.21.0b2 | Einstellungen → Reinigung & Zugang, Reinigungsboard „Meine Zeiten“ |
+
+Freigegeben (Betreiber, 03.12.2026) / approved: `umbuchen`, `reinigung_nachtragen`, `person_aufbewahren`, `reinigungszeit_person`, `netzanteil` (alle bis einschließlich 1.19 / all up to and including 1.19).
