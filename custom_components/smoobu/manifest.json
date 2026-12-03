@@ -9,6 +9,10 @@
     "energy",
     "media_source"
   ],
+  "categories": [
+    "productivity_information.calendars_todos",
+    "messaging_notifications.chat_apps"
+  ],
   "codeowners": [
     "@Grunor"
   ],
