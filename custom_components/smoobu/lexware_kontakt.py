@@ -109,14 +109,31 @@ def new_contact(g: dict[str, str], *, company: str = "", salutation: str = "", d
             **({"emailAddress": g["email"]} if g["email"] else {}), **({"phoneNumber": g["telefon"]} if g["telefon"] else {})}]}
     else:
         data["person"] = person
-    if g["strasse"] or g["ort"]:
-        data["addresses"] = {"billing": [{**({"street": g["strasse"]} if g["strasse"] else {}),
-                                          **({"zip": g["plz"]} if g["plz"] else {}), **({"city": g["ort"]} if g["ort"] else {}),
-                                          "countryCode": country_code(g["land"], default_country)}]}
+    # Immer genau eine Rechnungsadresse (mind. Land): Lexware lehnt Rechnungen an Kontakte ohne ab (Issue #25)
+    data["addresses"] = {"billing": [billing_address(g, default_country)]}
     if g["email"]:
         data["emailAddresses"] = {"business" if company else "private": [g["email"]]}
     if g["telefon"]:
         data["phoneNumbers"] = {"business" if company else "private": [g["telefon"]]}
+    return data
+
+
+def billing_address(g: dict[str, str], default_country: str = "DE") -> dict[str, Any]:
+    """Rechnungsadresse aus den Gastdaten; das Land ist Pflicht, alles andere nur, wenn vorhanden."""
+    return {**({"street": g["strasse"]} if g["strasse"] else {}), **({"zip": g["plz"]} if g["plz"] else {}),
+            **({"city": g["ort"]} if g["ort"] else {}), "countryCode": country_code(g["land"], default_country)}
+
+
+def billing_count(c: dict[str, Any]) -> int:
+    return len((c.get("addresses") or {}).get("billing") or [])
+
+
+def with_billing_address(c: dict[str, Any], g: dict[str, str], default_country: str = "DE") -> dict[str, Any] | None:
+    """Kontakt ohne Rechnungsadresse um eine ergänzen (Nutzlast für PUT). None = nicht nötig oder gesperrt."""
+    if billing_count(c) or multi_entries(c):
+        return None
+    data = {k: v for k, v in c.items() if k not in ("id", "organizationId", "archived")}
+    data["addresses"] = {**(c.get("addresses") or {}), "billing": [billing_address(g, default_country)]}
     return data
 
 
@@ -142,12 +159,15 @@ def with_contact_person(c: dict[str, Any], g: dict[str, str], salutation: str = 
     return data
 
 
-def invoice_address(contact_id: str, contact: dict[str, Any] | None, g: dict[str, str], *, company: bool,
-                    salutation: str = "") -> dict[str, Any]:
+def invoice_address(contact_id: str | None, contact: dict[str, Any] | None, g: dict[str, str], *, company: bool,
+                    salutation: str = "", company_name: str = "", default_country: str = "DE") -> dict[str, Any]:
     """Rechnungsadresse: Verweis auf den Kontakt. Bei Firmen zusätzlich der Gast als Ansprechpartner
     (Adresszusatz „z. Hd. …“, damit er auf der Rechnung steht – ob Lexware dafür das primäre
     Kontakt-Ansprechpartnerfeld nutzt, ist live zu prüfen)."""
-    addr: dict[str, Any] = {"contactId": contact_id}
+    if contact_id:
+        addr: dict[str, Any] = {"contactId": contact_id}
+    else:  # Kontakt ohne eindeutige Rechnungsadresse → Anschrift direkt auf der Rechnung (Issue #25)
+        addr = {"name": company_name or g["name"] or "Gast", **billing_address(g, default_country)}
     if company and g["name"]:
         anrede = {"Herr": "Herrn", "Frau": "Frau"}.get(_salutation(salutation), "")
         addr["supplement"] = " ".join(filter(None, ["z. Hd.", anrede, g["name"]]))

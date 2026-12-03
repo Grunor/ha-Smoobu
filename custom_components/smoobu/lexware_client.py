@@ -249,6 +249,12 @@ class MockLexware:
         return {"id": contact_id, "version": cur["version"] + 1}
 
     async def create_invoice_draft(self, data: dict[str, Any]) -> dict[str, Any]:
+        cid = (data.get("address") or {}).get("contactId")
+        if cid:  # wie Lexware: verknüpfter Kontakt braucht genau eine Rechnungsadresse (Issue #25)
+            n = len(((self.contacts_data.get(cid) or {}).get("addresses") or {}).get("billing") or [])
+            if n != 1:
+                raise LexwareError(406, "Referenced contact needs to have exactly one billing address, "
+                                        f"but {n} addresses were found.")
         iid = str(uuid.uuid4())
         self.invoices_data[iid] = {**copy.deepcopy(data), "id": iid, "voucherStatus": "draft", "voucherNumber": None,
                                    "createdDate": datetime.now().isoformat()}

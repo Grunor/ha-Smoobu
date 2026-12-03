@@ -289,8 +289,10 @@ class LexwareModule:
             g = kontakt.guest(b)
             salutation = str(ov.get("anrede") or "")
             try:
-                cid, note = await self._ensure_contact(g, company, contact_id, salutation)
-                payload = {**out["payload"], "address": kontakt.invoice_address(cid, None, g, company=bool(company), salutation=salutation)}
+                cid, note, linkable = await self._ensure_contact(g, company, contact_id, salutation)
+                address = kontakt.invoice_address(cid if linkable else None, None, g, company=bool(company), salutation=salutation,
+                                                  company_name=company, default_country=str(opt(self.opts, CONF_LEX_COUNTRY)))
+                payload = {**out["payload"], "address": address}
                 res = await self.client.create_invoice_draft(payload)
             except LexwareError as err:
                 self._err(err)
@@ -308,8 +310,12 @@ class LexwareModule:
             self.c.async_update_listeners()
             return {"id": iid, "link": deeplink("invoices", iid, "edit"), "hinweis": note, "summe": out["summen"]["brutto"]}
 
-    async def _ensure_contact(self, g: dict[str, str], company: str, contact_id: str | None, salutation: str) -> tuple[str, str | None]:
-        """Kontakt-ID für die Rechnung; legt bei Bedarf an bzw. trägt den Gast als Ansprechpartner nach."""
+    async def _ensure_contact(self, g: dict[str, str], company: str, contact_id: str | None,
+                              salutation: str) -> tuple[str, str | None, bool]:
+        """Kontakt-ID für die Rechnung; legt bei Bedarf an, ergänzt eine fehlende Rechnungsadresse bzw. trägt
+        den Gast als Ansprechpartner nach. Drittes Feld: Kontakt auf der Rechnung verknüpfbar (Lexware verlangt
+        genau eine Rechnungsadresse am Kontakt, Issue #25) – sonst steht die Anschrift direkt auf der Rechnung."""
+        country = str(opt(self.opts, CONF_LEX_COUNTRY))
         if not contact_id:
             cand = await self._contact_candidates(g, company)
             if cand["modus"] == "auswahl":
@@ -318,19 +324,31 @@ class LexwareModule:
                 contact_id = cand["treffer"][0]["id"]
         if not contact_id:
             res = await self.client.create_contact(kontakt.new_contact(g, company=company, salutation=salutation,
-                                                                       default_country=str(opt(self.opts, CONF_LEX_COUNTRY))))
-            return res["id"], None
+                                                                       default_country=country))
+            return res["id"], None, True
+        c = await self.client.contact(contact_id)
+        notes: list[str] = []
+        linkable = kontakt.billing_count(c) == 1
+        upd = kontakt.with_billing_address(c, g, country)
+        if upd is not None:
+            try:
+                res = await self.client.update_contact(contact_id, upd)
+                c = {**c, **upd, "version": res.get("version", c.get("version"))}
+                linkable = True
+            except LexwareError as err:
+                _LOGGER.debug("Lexware: Rechnungsadresse nicht ergänzt: %s", err.message)
+        if not linkable:
+            notes.append("Kontakt hat keine eindeutige Rechnungsadresse – Anschrift steht direkt auf der Rechnung")
         if company:
-            c = await self.client.contact(contact_id)
             upd = kontakt.with_contact_person(c, g, salutation)
             if upd is None and kontakt.multi_entries(c):
-                return contact_id, "Ansprechpartner nicht im Kontakt ergänzt (Lexware erlaubt keine Änderung) – steht nur auf der Rechnung"
-            if upd is not None:
+                notes.append("Ansprechpartner nicht im Kontakt ergänzt (Lexware erlaubt keine Änderung) – steht nur auf der Rechnung")
+            elif upd is not None:
                 try:
                     await self.client.update_contact(contact_id, upd)
                 except LexwareError as err:
-                    return contact_id, f"Ansprechpartner nicht ergänzt: {err.message} – steht nur auf der Rechnung"
-        return contact_id, None
+                    notes.append(f"Ansprechpartner nicht ergänzt: {err.message} – steht nur auf der Rechnung")
+        return contact_id, " · ".join(notes) or None, linkable
 
     # --- Zahlungsstand ----------------------------------------------------
     async def async_poll(self, only: str | None = None) -> None:

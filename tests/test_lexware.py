@@ -95,3 +95,37 @@ async def test_lexware_ablauf(hass: HomeAssistant, setup, aioclient_mock, hass_w
     # Verbindungstest im Testmodus
     res = await _call(ws, 12, type="smoobu/lexware/test", entry_id=entry.entry_id)
     assert res["result"]["ok"] and res["result"]["testmodus"] and len(res["result"]["artikel"]) == 7
+
+
+async def test_lexware_kontakt_ohne_rechnungsadresse(hass: HomeAssistant, setup, hass_ws_client):  # noqa: F811
+    """Issue #25: Lexware lehnt Rechnungen an Kontakte ohne (genau eine) Rechnungsadresse ab."""
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    ws = await hass_ws_client(hass)
+    res = await _call(ws, 1, type="smoobu/settings/set", entry_id=entry.entry_id,
+                      changes={"lexware_enabled": True, "lexware_mock": True, "lexware_rules": RULES})
+    assert res["result"]["ok"] is True, res
+    await hass.async_block_till_done()
+    lex = hass.config_entries.async_entries(DOMAIN)[0].runtime_data.lexware
+    m = lex.client
+
+    # Neuer Kontakt (Buchung ohne Anschrift) bekommt trotzdem eine Rechnungsadresse (Land)
+    res = await _call(ws, 2, type="smoobu/lexware/create", entry_id=entry.entry_id, reservation_id=2)
+    assert res["success"], res
+    inv = m.invoices_data[res["result"]["id"]]
+    assert m.contacts_data[inv["address"]["contactId"]]["addresses"]["billing"] == [{"countryCode": "DE"}]
+
+    # Vorhandener Kontakt ohne Adresse (z. B. älter angelegt) wird ergänzt und verknüpft
+    cid = (await m.create_contact({"version": 0, "roles": {"customer": {}},
+                                   "person": {"firstName": "Anna", "lastName": "Beispiel"}}))["id"]
+    res = await _call(ws, 3, type="smoobu/lexware/create", entry_id=entry.entry_id, reservation_id=1)
+    assert res["success"], res
+    assert m.invoices_data[res["result"]["id"]]["address"] == {"contactId": cid}
+    assert m.contacts_data[cid]["addresses"]["billing"] == [{"countryCode": "DE"}]
+
+    # Kontakt mit mehreren Rechnungsadressen (per API nicht änderbar) → Anschrift direkt auf der Rechnung
+    m.contacts_data[cid]["addresses"]["billing"] = [{"countryCode": "DE", "city": "A"}, {"countryCode": "AT", "city": "B"}]
+    res = await _call(ws, 4, type="smoobu/lexware/create", entry_id=entry.entry_id, reservation_id=1, overrides={"neu": True})
+    assert res["success"], res
+    addr = m.invoices_data[res["result"]["id"]]["address"]
+    assert "contactId" not in addr and addr["name"] == "Anna Beispiel" and addr["countryCode"] == "DE"
+    assert "Rechnungsadresse" in res["result"]["hinweis"]
