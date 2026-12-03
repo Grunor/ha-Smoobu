@@ -8,8 +8,11 @@ Changes are collected on the `develop` branch under "Unreleased". A release is c
 
 ## Unveröffentlicht / Unreleased
 
-- **Lexware: Rechnungsentwurf scheiterte mit „Referenced contact needs to have exactly one billing address“** (#25), wenn die Buchung keine Anschrift hat (z. B. Website-Buchungen). Neue Kontakte bekommen jetzt immer eine Rechnungsadresse (mindestens das Land), vorhandene Kontakte ohne Rechnungsadresse werden ergänzt; lässt Lexware das nicht zu (mehrere Adressen), steht die Anschrift direkt auf der Rechnung und die Vorschau weist darauf hin / **Lexware: invoice draft failed with "Referenced contact needs to have exactly one billing address"** (#25) for bookings without an address. New contacts always get a billing address (at least the country), existing contacts without one are completed; if Lexware does not allow that, the address is put directly on the invoice
 - Doku: deutlicher Hinweis oben in der README, im Screenshot-Abschnitt und in `docs/screenshots/README.md`, dass alle Namen, Buchungen, Beträge und Nachrichten in Bildern, Beispielen und Tests frei erfunden sind / docs: clear notice that all names, bookings, amounts and messages in images, examples and tests are made up
+
+## 1.21.0b6
+
+- **Lexware: Rechnungsentwurf scheiterte mit „Referenced contact needs to have exactly one billing address“** (#25), wenn die Buchung keine Anschrift hat (z. B. Website-Buchungen). Neue Kontakte bekommen jetzt immer eine Rechnungsadresse (mindestens das Land), vorhandene Kontakte ohne Rechnungsadresse werden ergänzt; lässt Lexware das nicht zu (mehrere Adressen), steht die Anschrift direkt auf der Rechnung und die Vorschau weist darauf hin / **Lexware: invoice draft failed with "Referenced contact needs to have exactly one billing address"** (#25) for bookings without an address. New contacts always get a billing address (at least the country), existing contacts without one are completed; if Lexware does not allow that, the address is put directly on the invoice
 
 ## 1.21.0b5
 
