@@ -10,6 +10,11 @@ Changes are collected on the `develop` branch under "Unreleased". A release is c
 
 - Doku: deutlicher Hinweis oben in der README, im Screenshot-Abschnitt und in `docs/screenshots/README.md`, dass alle Namen, Buchungen, Beträge und Nachrichten in Bildern, Beispielen und Tests frei erfunden sind / docs: clear notice that all names, bookings, amounts and messages in images, examples and tests are made up
 
+## 1.21.0b8
+
+- **„Wartet auf dich“: neue Buchungen** als eigene Kategorie „Neue Buchungen“ – jede neu eingegangene Buchung aller Kanäle (ohne Sperren und ohne in HA über „＋“ angelegte) erscheint 3 Tage lang als Hinweis mit Gast, Zeitraum, Kanal und Preis und verschwindet dann von selbst (kein Abhaken). Bereits gespeicherte Kategorie-Auswahlen zeigen die neue Kategorie, bis die Auswahl erneut gespeichert wird / **"Waiting for you": new bookings** as a new category – every new booking of all channels (without blocks and bookings created in HA) shows for 3 days as a hint and then disappears by itself
+- **Auswertung: Sperren wegen Reinigung** – die Kachel „Auslastung“ weist bei den gesperrten Nächten aus, wie viele davon auf Sperren für eine später geplante Reinigung entfallen (auch ältere Sperren ohne Titel, erkannt an der Notiz) / **statistics: blocks for cleaning** – the occupancy tile shows how many blocked nights are due to blocks for a later cleaning
+
 ## 1.21.0b7
 
 - **Sperrzeiten ohne Uhrzeit:** Smoobu liefert für Sperren die Standard-Check-in/-out-Zeiten der Wohnung mit – die werden nicht mehr angezeigt. In der Maske „＋ → Sperre“ lassen sich Beginn und Ende optional als Uhrzeit angeben; nur dann stehen sie an der Sperre / **blocked periods without times:** the apartment's default check-in/out times Smoobu returns for blocks are no longer shown; start and end time can optionally be entered in the "＋ → block" form

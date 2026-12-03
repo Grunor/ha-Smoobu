@@ -177,6 +177,9 @@ class SmoobuCoordinator(DataUpdateCoordinator[SmoobuData]):
         # Sperre keine Bedeutung haben (Wunsch Betreiber 03.12.2026: Standard keine Uhrzeit, optional möglich).
         self._block_times_store: Store = Store(hass, 1, f"{DOMAIN}_sperre_zeiten_{entry.entry_id}")
         self._block_times: dict[str, dict[str, Any]] | None = None
+        # v1.21.0b8: IDs der über „＋“ in HA angelegten Direktbuchungen – erscheinen nicht als „Neue Buchung“
+        self._own_store: Store = Store(hass, 1, f"{DOMAIN}_eigene_buchungen_{entry.entry_id}")
+        self._own: list[int] | None = None
         self._resp: dict[str, dict[str, Any]] | None = None
         self._resp_task: Any = None
         self._resp_last: Any = None
@@ -320,6 +323,8 @@ class SmoobuCoordinator(DataUpdateCoordinator[SmoobuData]):
             self._resp = dict(await self._resp_store.async_load() or {})
         if self._block_times is None:
             self._block_times = dict(await self._block_times_store.async_load() or {})
+        if self._own is None:
+            self._own = list(await self._own_store.async_load() or [])
         try:
             apartments = await self._async_load_apartments(previous)
             bookings = await self._async_load_bookings()
@@ -377,6 +382,9 @@ class SmoobuCoordinator(DataUpdateCoordinator[SmoobuData]):
                 apt_all, self.costs, self.payment_excluded_channels, today
             )
             self._apply_block_times(records[apt_id])
+            own = set(self._own or [])
+            for r in records[apt_id]:
+                r["eigene"] = r.get("id") in own
             # v1.18.0: variable Kosten + Deckungsbeitrag je Buchung (Heizung skaliert auf die
             # Gästenächte des Bezugsjahres dieser Wohnung)
             cost_tables[apt_id] = db_build_table(records[apt_id], cost_cfg)
@@ -560,6 +568,15 @@ class SmoobuCoordinator(DataUpdateCoordinator[SmoobuData]):
             return
         self._block_times[str(reservation_id)] = {"check_in": check_in, "check_out": check_out}
         self._block_times_store.async_delay_save(lambda: self._block_times or {}, 2)
+
+    async def async_mark_own_booking(self, reservation_id: Any) -> None:
+        """v1.21.0b8: in HA angelegte Buchung merken (höchstens die letzten 500)."""
+        if self._own is None:
+            self._own = list(await self._own_store.async_load() or [])
+        if not reservation_id:
+            return
+        self._own = [*self._own, int(reservation_id)][-500:]
+        self._own_store.async_delay_save(lambda: self._own or [], 2)
 
     async def async_task_state(self) -> dict[str, dict[str, Any]]:
         """Erledigte/verschobene Aufgaben; abgelaufene „Später“ und Einträge > 90 Tage fallen weg."""

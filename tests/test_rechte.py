@@ -89,7 +89,7 @@ async def test_aufgaben_board(hass, setup, hass_ws_client, hass_read_only_access
     """v1.18.0: Aufgaben erledigen/verschieben – gemeinsam gespeichert, Recht je Kategorie."""
     ws = await hass_ws_client(hass)
     res = (await _call(ws, 1, type="smoobu/tasks/get"))["result"]
-    assert res["kategorien"] == ["nachrichten", "reinigung", "rechnungen", "preise", "lastminute", "luecken", "einrichtung"] and res["zustand"] == {}
+    assert res["kategorien"] == ["nachrichten", "buchungen", "reinigung", "rechnungen", "preise", "lastminute", "luecken", "einrichtung"] and res["zustand"] == {}
     res = (await _call(ws, 2, type="smoobu/tasks/set", key="preis:123:2026-11:senken", kategorie="preise", aktion="spaeter", tage=2))["result"]
     assert res["zustand"]["preis:123:2026-11:senken"]["status"] == "spaeter"
     await _call(ws, 3, type="smoobu/tasks/set", key="msg:1:x", kategorie="nachrichten", aktion="erledigt")
@@ -103,12 +103,12 @@ async def test_aufgaben_board(hass, setup, hass_ws_client, hass_read_only_access
                                                           "task_categories": ["nachrichten"], "task_categories_rev": 3})
     await hass.async_block_till_done()
     guest = await hass_ws_client(hass, hass_read_only_access_token)
-    assert (await _call(guest, 7, type="smoobu/tasks/get"))["result"]["kategorien"] == ["nachrichten"]
+    assert (await _call(guest, 7, type="smoobu/tasks/get"))["result"]["kategorien"] == ["nachrichten", "buchungen"]  # v1.21.0b8: neue Kategorie bis zur nächsten Auswahl
     # v1.18.0: ältere gespeicherte Auswahl ohne Marker → neue Kategorie „einrichtung“ wird ergänzt
     hass.config_entries.async_update_entry(entry, options={**entry.options, "task_categories_rev": 0})
     await hass.async_block_till_done()
     guest2 = await hass_ws_client(hass, hass_read_only_access_token)
-    assert (await _call(guest2, 1, type="smoobu/tasks/get"))["result"]["kategorien"] == ["nachrichten", "reinigung", "einrichtung"]
+    assert (await _call(guest2, 1, type="smoobu/tasks/get"))["result"]["kategorien"] == ["nachrichten", "buchungen", "reinigung", "einrichtung"]
     res = await _call(guest, 8, type="smoobu/tasks/set", key="preis:x", kategorie="preise", aktion="erledigt")
     assert res["error"]["code"] == "unauthorized"
     res = await _call(guest, 9, type="smoobu/tasks/set", key="msg:2:y", kategorie="nachrichten", aktion="erledigt")
@@ -169,7 +169,7 @@ async def test_module_abschaltbar(hass, setup, hass_ws_client):  # noqa: F811
     await ws.send_json({"id": 2, "type": "smoobu/cleaning/get"})
     assert (await ws.receive_json())["error"]["code"] == "module_off"
     await ws.send_json({"id": 3, "type": "smoobu/tasks/get"})
-    assert [k for k in (await ws.receive_json())["result"]["kategorien"] if k != "einrichtung"] == ["nachrichten", "luecken"]
+    assert [k for k in (await ws.receive_json())["result"]["kategorien"] if k != "einrichtung"] == ["nachrichten", "buchungen", "luecken"]
     await ws.send_json({"id": 4, "type": "smoobu/stats", "mode": "meta"})
     ids = {k["id"] for k in (await ws.receive_json())["result"]["kennzahlen"]}
     assert "db" not in ids and "netto" in ids

@@ -1241,7 +1241,7 @@ def validate(hass: HomeAssistant, entry: ConfigEntry, changes: dict[str, Any], u
         merged[CONF_SETTINGS_USERS] = []
     # v1.18.0: Aufgaben-Kategorien bewusst gespeichert → neue Kategorie „einrichtung“ nicht mehr automatisch ergänzen
     if CONF_TASK_CATEGORIES in changes:
-        merged["task_categories_rev"] = 3  # v1.19.0: 3 = kennt „reinigung“
+        merged["task_categories_rev"] = 4  # v1.19.0: 3 = kennt „reinigung“, v1.21.0b8: 4 = kennt „buchungen“
     # Alte Schalter mitführen (wie der Options-Dialog), damit ein Downgrade dasselbe tut
     merged[CONF_ASSIST_BRIEFING] = merged["notify_briefing"]
     merged[CONF_ASSIST_GAPS] = merged["notify_luecken"]

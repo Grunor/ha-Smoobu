@@ -180,7 +180,7 @@ DEFAULT_LASTMINUTE_MAX_DISCOUNT = 10.0
 CONF_TASK_CATEGORIES = "task_categories"
 # v1.18.0: „einrichtung“ = neue Optionen der Integration, die einzustellen sind (neuigkeiten.py)
 # v1.19.0: „reinigung“ = nicht zugewiesene Reinigungen der nächsten 7 Tage (für Zuweisende, Reinigungsboard)
-TASK_CATEGORIES = ["nachrichten", "reinigung", "rechnungen", "preise", "lastminute", "luecken", "einrichtung"]
+TASK_CATEGORIES = ["nachrichten", "buchungen", "reinigung", "rechnungen", "preise", "lastminute", "luecken", "einrichtung"]
 DEFAULT_TASK_CATEGORIES = list(TASK_CATEGORIES)
 # Kategorie → Recht zum Erledigen/Verschieben (Anzeigen: siehe Karte)
 TASK_RIGHTS = {"nachrichten": "antworten", "rechnungen": "belegung", "preise": "preise", "lastminute": "preise", "luecken": "preise",

@@ -237,3 +237,20 @@ def test_ehrentafel_fehlende_werte_neutral_und_zu_wenig():
     carla = next(g for g in res["goldene_fussmatte"] + res["rostige_kloburste"] if g["id"] == 13)
     crit = carla["gold"]["kriterien"]
     assert crit["ruhe"] == 50.0 and crit["puenktlich"] == 50.0
+
+
+def test_sperre_wegen_reinigung():
+    """v1.21.0b8: Sperrnächte wegen später geplanter Reinigung gesondert (Titel oder Notiz der Integration)."""
+    from datetime import date as _d
+
+    from custom_components.smoobu.analytics import analyze, is_cleaning_block
+
+    def blk(i, a, b, titel=None, notiz=None):
+        return {"id": i, "blockiert": True, "storniert": False, "anreise": a, "abreise": b, "sperre_titel": titel, "notiz": notiz}
+
+    recs = [blk(1, "2026-11-02", "2026-11-04", titel="Reinigung geplant"),
+            blk(2, "2026-11-10", "2026-11-11", notiz="Reinigung geplant (HA) · 2:2026-11-10"),
+            blk(3, "2026-11-20", "2026-11-25", titel="Eigennutzung")]
+    assert [is_cleaning_block(r) for r in recs] == [True, True, False]
+    res = analyze(recs, _d(2026, 11, 1), _d(2026, 12, 1))
+    assert res["gesperrt_naechte"] == 8 and res["gesperrt_reinigung_naechte"] == 3

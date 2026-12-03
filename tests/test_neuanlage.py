@@ -77,3 +77,4 @@ async def test_sperre_und_buchung(hass, setup, aioclient_mock, hass_ws_client, h
     coord._apply_block_times(recs := [{"id": 77, "blockiert": True, "check_in": "16:00", "check_out": "11:00"},
                                       {"id": 78, "blockiert": True, "check_in": "16:00", "check_out": "11:00"}])
     assert [(x["check_in"], x["check_out"]) for x in recs] == [("14:00", "10:00"), (None, None)]
+    assert 77 in coord._own  # v1.21.0b8: in HA angelegte Buchung → nicht als „Neue Buchung“ in „Wartet auf dich“

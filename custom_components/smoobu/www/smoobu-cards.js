@@ -22,7 +22,7 @@
  * der Ausgabe maskiert (esc), damit kein fremdes HTML ausgeführt wird.
  */
 
-const SMOOBU_CARDS_VERSION = "1.21.0b7";
+const SMOOBU_CARDS_VERSION = "1.21.0b8";
 
 // ---------------------------------------------------------------------------
 // Texte (Deutsch; Englisch für HA-Oberflächen in anderer Sprache)
@@ -228,7 +228,7 @@ const EN = {
   // v1.18.0: Was ist neu / Einrichtung
   "NEU": "NEW", "Neu": "New", "Was ist neu": "What's new", "Alle als gelesen markieren": "Mark all as read", "Nur ungelesene": "Unread only",
   "Auch gelesene zeigen": "Show read ones too", "Einstellung": "Setting", "Neue Funktion": "New feature", "Einstellen": "Configure",
-  "Ansehen": "View", "Alles gelesen.": "All read.", "Einrichtung": "Setup", "Neu in": "New in",
+  "Ansehen": "View", "Alles gelesen.": "All read.", "Einrichtung": "Setup", "Neue Buchungen": "New bookings", "wegen Reinigung": "for cleaning", "davon": "of which", "Neue Buchung": "New booking", "Neu in": "New in",
   // v1.18.0: Umbuchen
   "Umbuchen": "Rebook", "Umgebucht": "Rebooked", "Prüfen": "Check", "Prüfe …": "Checking …", "Unterkunft": "Property",
   "Zeitraum oder Unterkunft nur bei": "Dates or property can only be changed at", "änderbar": "",
@@ -913,7 +913,8 @@ const HeaderApts = {
 const ALL_RIGHTS = ["belegung_sehen", "gaeste", "finanzen", "nachrichten", "antworten", "belegung", "reinigung", "reinigung_zuweisen", "preise", "einstellungen"];
 const rightsOf = (apt) => new Set(apt?.zugriff?.rechte ?? ALL_RIGHTS);
 // v1.18.0: Kategorien des Aufgaben-Boards (gleiche Schlüssel wie const.TASK_CATEGORIES)
-const TASK_CATS = [["nachrichten", "Nachrichten"], ["reinigung", "Reinigung"], ["rechnungen", "Rechnungen"], ["preise", "Preise"], ["lastminute", "Last-Minute"], ["luecken", "Lücken"],
+const NEW_BOOKING_DAYS = 3; // v1.21.0b8: „Neue Buchung“ in „Wartet auf dich“ so viele Tage nach Eingang
+const TASK_CATS = [["nachrichten", "Nachrichten"], ["buchungen", "Neue Buchungen"], ["reinigung", "Reinigung"], ["rechnungen", "Rechnungen"], ["preise", "Preise"], ["lastminute", "Last-Minute"], ["luecken", "Lücken"],
   ["einrichtung", "Einrichtung"]]; // v1.18.0: neue Optionen der Integration (neuigkeiten.py)
 // Seite (Pfad) → nötiges Recht (Liste = eines davon genügt); Seiten ohne Eintrag brauchen „belegung_sehen“
 // v1.19.0: Übersicht und Kalender mit „belegung_sehen“ (Rolle Reinigung), Seite Reinigung mit reinigung/-zuweisen
@@ -1952,7 +1953,18 @@ class SmoobuOverviewCard extends SmoobuCard {
     // enthält, was die Aufgabe ausmacht (z. B. Zeitpunkt der letzten Gastnachricht, empfohlener Preis) –
     // ändert sich das, erscheint die Aufgabe wieder. Kategorien sind in den Einstellungen wählbar.
     const tasks = [];
-    const add = (cat, key, html, sort) => tasks.push({ cat, key, html, sort: sort || "9" });
+    const add = (cat, key, html, sort, hint) => tasks.push({ cat, key, html, sort: sort || "9", hint });
+    // v1.21.0b8 (Wunsch Betreiber 03.12.2026): neue Buchungen aller Kanäle als Hinweis – verschwindet nach
+    // NEW_BOOKING_DAYS Tagen von selbst (kein Abhaken); ohne Sperren und ohne in HA über „＋“ angelegte
+    const newSince = Date.now() - NEW_BOOKING_DAYS * 86400000;
+    bookings.filter((b) => !b.blockiert && !b.eigene && b.erstellt && new Date(String(b.erstellt).replace(" ", "T")).getTime() >= newSince)
+      .sort((a, b) => String(b.erstellt).localeCompare(String(a.erstellt)))
+      .forEach((b) => add("buchungen", `neu:${b.id}`, `<div class="tt">🆕 ${t("Neue Buchung")}${this.code(b)}
+          <button class="lnk" style="margin-left:auto" data-id="${b.id}">${t("Buchung öffnen")}</button></div>
+        <p>${esc(b.gast || "")}, ${fdowLong(b.anreise)} – ${fdowLong(b.abreise)} · ${plural(b.naechte, t("Nacht"), t("Nächte"))} ·
+          <span class="dot" style="background:${colorOf(apt, b.kanal)}"></span> ${esc(chn(b.kanal))}</p>
+        <div class="ta">${b.brutto !== undefined ? `<span class="amt muted">${money(b.brutto, cur, 2)}</span>` : ""}<span class="ago">${ago(b.erstellt)}</span>`,
+        `05${String(b.erstellt)}`, true));
     open.forEach((b) => add("nachrichten", `msg:${b.id}:${status[b.id].letzte_zeit || ""}`, `<div class="tt">${esc(b.gast)} ${t("wartet auf Antwort")}${this.code(b)}</div>
         ${status[b.id].letzte_text ? `<p>„${esc(status[b.id].letzte_text)}“</p>` : "<p></p>"}
         <div class="ta"><button class="btn" data-id="${b.id}">${t("Antworten")}</button><span class="ago">${ago(status[b.id].letzte_zeit)}</span>`, "0"));
@@ -2076,8 +2088,8 @@ class SmoobuOverviewCard extends SmoobuCard {
     }
     const catLabel = Object.fromEntries(TASK_CATS);
     const todo = shown.map((x) => `<div class="todo ${x.cat === "nachrichten" ? "msg" : ""}" data-cat="${x.cat}">${sel === "alle" ? `<span class="tcat">${t(catLabel[x.cat])}</span>` : ""}${x.html}
-        <span class="tact"><button class="lnk" data-tdone="${esc(x.key)}" data-tcat="${x.cat}" title="${t("Als erledigt ausblenden")}">✓ ${t("Erledigt")}</button>
-        <button class="lnk" data-tlater="${esc(x.key)}" data-tcat="${x.cat}" title="${t("Morgen wieder zeigen")}">${t("Später")}</button></span></div></div>`).join("")
+        ${x.hint ? `<span class="tact"></span>` : `<span class="tact"><button class="lnk" data-tdone="${esc(x.key)}" data-tcat="${x.cat}" title="${t("Als erledigt ausblenden")}">✓ ${t("Erledigt")}</button>
+        <button class="lnk" data-tlater="${esc(x.key)}" data-tcat="${x.cat}" title="${t("Morgen wieder zeigen")}">${t("Später")}</button></span>`}</div></div>`).join("")
       + (sel === "alle" || sel === "rechnungen" ? (later.length ? `<div class="sub" style="padding:4px 2px">${t("Später fällig")}: ${plural(later.length, t("Buchung"), t("Buchungen"))}, ${money(later.reduce((a, b) => a + b.offen, 0), cur, 2)}</div>` : "") : "")
       + (more.length ? `<div class="sub" style="padding:4px 2px">${more.join(" · ")}</div>` : "")
       + (hidden ? `<div class="sub" style="padding:4px 2px">${hidden} ${t("erledigt bzw. später – ausgeblendet")}</div>` : "");
@@ -3498,7 +3510,7 @@ class SmoobuAnalyticsCard extends SmoobuCard {
           .map(([p, v]) => `${num(Number(p))} %: ${money(v, cur, 2)}`).join(" · ") || t("keine im Zeitraum")) : ""}
         ${tile(t("Erlös"), money(r.netto, cur), `${cmpTxt("netto", (v) => money(v, cur))} ${delta(dp.netto)}${endTxt("netto", (v) => money(v, cur))}`)}
         ${tile(t("Kosten"), money(r.kosten, cur), `${pct(r.kostenquote_prozent)} ${delta(dpp.kostenquote_prozent, "pp", true)}`)}
-        ${tile(t("Auslastung"), pct(r.auslastung_prozent, 0), `${r.naechte} ${t("Nächte")} · ${r.gesperrt_naechte} ${t("Gesperrt")} ${delta(dpp.auslastung_prozent, "pp")}${endTxt("auslastung_prozent", (v) => pct(v, 0), true)}`)}
+        ${tile(t("Auslastung"), pct(r.auslastung_prozent, 0), `${r.naechte} ${t("Nächte")} · ${r.gesperrt_naechte} ${t("Gesperrt")}${r.gesperrt_reinigung_naechte ? ` (${t("davon")} ${r.gesperrt_reinigung_naechte} ${t("wegen Reinigung")})` : ""} ${delta(dpp.auslastung_prozent, "pp")}${endTxt("auslastung_prozent", (v) => pct(v, 0), true)}`)}
         ${tile(t("Erlös/Nacht"), money(r.netto_pro_nacht, cur), `${t(r.umsatzsteuer?.aktiv && r.umsatzsteuer.ansicht === "ohne" ? "Umsatz ohne USt/Nacht" : "Umsatz/Nacht")} ${money(r.brutto_pro_nacht, cur)} ${delta(dp.netto_pro_nacht)}${endTxt("netto_pro_nacht", (v) => money(v, cur))}`)}
         ${tile(t("Buchungen"), num(r.buchungen), `${r.stornos} ${t("Stornos")} (${pct(r.stornoquote_prozent, 0)}) ${delta(dp.buchungen)}${endTxt("buchungen", (v) => num(v))}`)}
         ${tile(t("Ø Aufenthalt"), `${num(r.aufenthalt_schnitt, 1)} N`, `${cmpTxt("aufenthalt_schnitt", (v) => num(v, 1))} ${delta(dp.aufenthalt_schnitt)}`)}

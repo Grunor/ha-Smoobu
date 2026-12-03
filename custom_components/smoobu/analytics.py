@@ -67,6 +67,15 @@ STATUS_CANCELLED = "storniert"
 STATUS_BLOCKED = "blockiert"
 
 
+CLEANING_BLOCK_MARK = "Reinigung geplant"  # = reinigung.BLOCK_TITLE / Anfang von reinigung.BLOCK_NOTICE
+
+
+def is_cleaning_block(r: dict[str, Any]) -> bool:
+    """v1.21.0b8: Sperre der Integration wegen später geplanter Reinigung (Titel oder Notiz, auch ältere ohne Titel)."""
+    return bool(r.get("blockiert")) and (str(r.get("sperre_titel") or "") == CLEANING_BLOCK_MARK
+                                         or str(r.get("notiz") or "").startswith(CLEANING_BLOCK_MARK))
+
+
 def is_cancelled(booking: dict[str, Any]) -> bool:
     """Smoobu kennzeichnet Stornos über type = "cancellation"."""
     return str(booking.get("type") or "").casefold() == "cancellation"
@@ -432,12 +441,16 @@ def analyze(
     per_channel: dict[str, dict[str, Any]] = {}
     groups: dict[str, str | None] = {}
     blocked_nights = 0
+    cleaning_nights = 0
     for r in records:
         if r["blockiert"]:
             # Stornierte Sperrzeiten liefert Smoobu mit – sie zählen nicht als gesperrt
             if not r["storniert"]:
                 arrival, departure = date.fromisoformat(r["anreise"]), date.fromisoformat(r["abreise"])
-                blocked_nights += max((min(departure, end) - max(arrival, start)).days, 0)
+                n = max((min(departure, end) - max(arrival, start)).days, 0)
+                blocked_nights += n
+                if is_cleaning_block(r):
+                    cleaning_nights += n
             continue
         if not match(r):
             continue
@@ -455,6 +468,7 @@ def analyze(
     available = max(days - blocked_nights, 0)
     result = _finish(total, available)
     result["gesperrt_naechte"] = blocked_nights
+    result["gesperrt_reinigung_naechte"] = cleaning_nights  # v1.21.0b8: davon Sperren wegen späterer Reinigung
     channels = {}
     for name, acc in per_channel.items():
         done = _finish(acc, available)

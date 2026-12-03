@@ -1015,6 +1015,9 @@ async def ws_tasks_get(hass: HomeAssistant, connection: websocket_api.ActiveConn
         # v1.19.0: neue Kategorie „reinigung“ ebenso bis zur nächsten bewusst gespeicherten Auswahl (rev ≥ 3)
         if "reinigung" not in own and int(opts.get("task_categories_rev", 0)) < 3:
             own.insert(1 if own and own[0] == "nachrichten" else 0, "reinigung")
+        # v1.21.0b8: neue Kategorie „buchungen“ (Hinweis auf neue Buchungen) ebenso (rev ≥ 4)
+        if "buchungen" not in own and int(opts.get("task_categories_rev", 0)) < 4:
+            own.insert(1 if own and own[0] == "nachrichten" else 0, "buchungen")
         for cat in own:
             if cat in TASK_MODULES and not rechte.module_on(opts, TASK_MODULES[cat]):
                 continue  # v1.19.0b10: Modul aus → keine Aufgaben dieser Kategorie
@@ -1171,6 +1174,7 @@ async def ws_booking_create(hass: HomeAssistant, connection: websocket_api.Activ
             if not finance:
                 data.update(anzahlung=None, bezahlt=False)
             res = await c.client.create_reservation(neuanlage.booking_body(apt, chan, arrival, departure, data))
+            await c.async_mark_own_booking((res or {}).get("id"))
         else:
             chan = block_channel_id(c.records(apt)) or block_channel_id(c.records_all())
             if chan is None:
