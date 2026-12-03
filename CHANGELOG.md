@@ -12,6 +12,10 @@ Changes are collected on the `develop` branch under "Unreleased". A release is c
 - Doku: Button „Im Marketplace öffnen“ (My Home Assistant) oben in der README und bei der Installation – öffnet Smoobu direkt im Marketplace der eigenen Instanz / docs: "Open in Marketplace" button (My Home Assistant) at the top of the README and in the installation section
 - Doku: deutlicher Hinweis oben in der README, im Screenshot-Abschnitt und in `docs/screenshots/README.md`, dass alle Namen, Buchungen, Beträge und Nachrichten in Bildern, Beispielen und Tests frei erfunden sind / docs: clear notice that all names, bookings, amounts and messages in images, examples and tests are made up
 
+## 1.21.0b14
+
+- „Wartet auf dich“ → Neue Buchungen: Hinweis lässt sich jetzt auch mit „✓ Erledigt“ ausblenden (verschwindet sonst weiterhin nach 3 Tagen von selbst) / new-booking hints can now also be dismissed with "✓ Done"
+
 ## 1.21.0b13
 
 - Einstellungen: neuer Reiter **„Gäste“** mit Gästemappe und Stammgästen (vorher unter „Reinigung & Zugang“) / settings: new tab **"Guests"** with guest guide and returning guests

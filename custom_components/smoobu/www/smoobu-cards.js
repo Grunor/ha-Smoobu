@@ -22,7 +22,7 @@
  * der Ausgabe maskiert (esc), damit kein fremdes HTML ausgeführt wird.
  */
 
-const SMOOBU_CARDS_VERSION = "1.21.0b13";
+const SMOOBU_CARDS_VERSION = "1.21.0b14";
 
 // ---------------------------------------------------------------------------
 // Texte (Deutsch; Englisch für HA-Oberflächen in anderer Sprache)
@@ -1968,7 +1968,8 @@ class SmoobuOverviewCard extends SmoobuCard {
     const tasks = [];
     const add = (cat, key, html, sort, hint) => tasks.push({ cat, key, html, sort: sort || "9", hint });
     // v1.21.0b8 (Wunsch Betreiber 03.12.2026): neue Buchungen aller Kanäle als Hinweis – verschwindet nach
-    // NEW_BOOKING_DAYS Tagen von selbst (kein Abhaken); ohne Sperren und ohne in HA über „＋“ angelegte
+    // NEW_BOOKING_DAYS Tagen von selbst; ohne Sperren und ohne in HA über „＋“ angelegte.
+    // v1.21.0b14 (Wunsch Betreiber): zusätzlich „✓ Erledigt“ (ohne „Später“)
     // v1.21.0b11 (BETA): Stammgast-Vorlieben → „Vorbereiten“ (Schlüssel mit Text: ändert er sich, erscheint es wieder)
     for (const x of prepT?.vorbereiten || []) {
       if (!x.vorlieben) continue;
@@ -2109,7 +2110,7 @@ class SmoobuOverviewCard extends SmoobuCard {
     }
     const catLabel = Object.fromEntries(TASK_CATS);
     const todo = shown.map((x) => `<div class="todo ${x.cat === "nachrichten" ? "msg" : ""}" data-cat="${x.cat}">${sel === "alle" ? `<span class="tcat">${t(catLabel[x.cat])}</span>` : ""}${x.html}
-        ${x.hint ? `<span class="tact"></span>` : `<span class="tact"><button class="lnk" data-tdone="${esc(x.key)}" data-tcat="${x.cat}" title="${t("Als erledigt ausblenden")}">✓ ${t("Erledigt")}</button>
+        ${x.hint ? `<span class="tact"><button class="lnk" data-tdone="${esc(x.key)}" data-tcat="${x.cat}" title="${t("Als erledigt ausblenden")}">✓ ${t("Erledigt")}</button></span>` : `<span class="tact"><button class="lnk" data-tdone="${esc(x.key)}" data-tcat="${x.cat}" title="${t("Als erledigt ausblenden")}">✓ ${t("Erledigt")}</button>
         <button class="lnk" data-tlater="${esc(x.key)}" data-tcat="${x.cat}" title="${t("Morgen wieder zeigen")}">${t("Später")}</button></span>`}</div></div>`).join("")
       + (sel === "alle" || sel === "rechnungen" ? (later.length ? `<div class="sub" style="padding:4px 2px">${t("Später fällig")}: ${plural(later.length, t("Buchung"), t("Buchungen"))}, ${money(later.reduce((a, b) => a + b.offen, 0), cur, 2)}</div>` : "") : "")
       + (more.length ? `<div class="sub" style="padding:4px 2px">${more.join(" · ")}</div>` : "")
