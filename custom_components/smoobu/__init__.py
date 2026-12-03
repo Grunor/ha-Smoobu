@@ -95,6 +95,7 @@ from .assistant import SmoobuAssistant
 from .notifications import SmoobuNotifier
 from .reinigung import CleaningBoard
 from .nebenkosten import UtilityBills
+from .stammgast import GuestPrefs
 from .tuercode import DoorCodes, fill as fill_door_code
 from .lexware import LexwareModule
 from .websocket_api import NebenkostenUploadView
@@ -198,6 +199,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: SmoobuConfigEntry) -> bo
     # v1.19.0: Türcodes (vor den Plattformen, damit die Sensoren beim Start schon Codes kennen)
     coordinator.doorcodes = DoorCodes(hass, coordinator)
     await coordinator.doorcodes.async_setup()
+    # v1.21.0b11 (BETA): Vorlieben/Wunschtemperatur von Stammgästen (nur mit Einwilligung)
+    coordinator.guestprefs = GuestPrefs(hass, coordinator)
+    await coordinator.guestprefs.async_setup()
     # v1.20.0 (BETA): Lexware Office (Rechnungsentwürfe, Zahlungsstand) – ohne Schalter/API-Key inaktiv
     coordinator.lexware = LexwareModule(hass, coordinator)
     await coordinator.lexware.async_setup()
@@ -238,6 +242,8 @@ async def async_unload_entry(hass: HomeAssistant, entry: SmoobuConfigEntry) -> b
         await entry.runtime_data.doorcodes.async_unload()
     if getattr(entry, "runtime_data", None) and getattr(entry.runtime_data, "lexware", None):
         await entry.runtime_data.lexware.async_unload()
+    if getattr(entry, "runtime_data", None) and getattr(entry.runtime_data, "guestprefs", None):
+        await entry.runtime_data.guestprefs.async_unload()
     if webhook_id := entry.data.get(CONF_WEBHOOK_ID):
         webhook.async_unregister(hass, webhook_id)
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)

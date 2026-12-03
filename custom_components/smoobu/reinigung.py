@@ -170,6 +170,7 @@ def build(records: list[dict[str, Any]], opts: dict[str, Any], today: date,
             # Gästewechsel am selben Tag = enges Zeitfenster zwischen Check-out und Check-in
             "wechsel": bool(nxt and not nxt.get("blockiert") and nxt["anreise"] == r["abreise"]),
             "naechste": None if nxt is None else {
+                "id": nxt["id"],  # v1.21.0b11: für Stammgast-Vorlieben („Vorbereiten“)
                 "datum": nxt["anreise"],
                 "sperre": bool(nxt.get("blockiert")),
                 "check_in": None if nxt.get("blockiert") else _time(nxt.get("check_in"), opts.get("default_checkin", "16:00")),
@@ -502,6 +503,9 @@ class CleaningBoard:
         out = []
         today = dt_util.now().date()
         window = {"days_back": WIDE_BACK, "days_ahead": 2 * 366} if booking_id is not None else {}
+        # v1.21.0b11 (BETA): Vorlieben des nächsten Gastes (nur Text, mit Einwilligung) → „Vorbereiten“
+        gp = getattr(self.c, "guestprefs", None)
+        recs = {r["id"]: r for r in self.c.records_all()} if gp else {}
         for item in self._build(today, **window):
             if apartments is not None and item["wohnung_id"] not in apartments:
                 continue
@@ -525,6 +529,9 @@ class CleaningBoard:
             item["name_voll"] = full
             if item["naechste"]:
                 item["naechste"] = dict(item["naechste"])
+                nrec = recs.get(item["naechste"].get("id"))
+                p = gp.for_record(nrec) if gp and nrec and not item["naechste"].get("sperre") else None
+                item["naechste"]["vorbereiten"] = (p.get("vorlieben") or None) if p and p.get("einwilligung") else None
             for part in (item, item["naechste"]):
                 if not part:
                     continue

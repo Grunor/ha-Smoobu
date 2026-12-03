@@ -152,6 +152,7 @@ class SmoobuCoordinator(DataUpdateCoordinator[SmoobuData]):
         self.assistant: Any = None
         self._energy = energie.EnergyData(hass)  # v1.19.0: Stundenwerte der Zähler (im Speicher)
         self.doorcodes: Any = None  # v1.19.0: Türcodes (tuercode.DoorCodes)
+        self.guestprefs: Any = None  # v1.21.0b11: Stammgast-Vorlieben (stammgast.GuestPrefs)
         self.bills: Any = None  # v1.19.0: Nebenkostenabrechnungen (nebenkosten.UtilityBills)
         self.cleaning: Any = None  # v1.19.0: Reinigungsboard (reinigung.CleaningBoard)
         self.notifier: Any = None  # v1.17.0: Benachrichtigungen (notifications.SmoobuNotifier)

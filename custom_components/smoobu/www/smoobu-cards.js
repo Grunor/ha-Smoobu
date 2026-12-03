@@ -22,7 +22,7 @@
  * der Ausgabe maskiert (esc), damit kein fremdes HTML ausgeführt wird.
  */
 
-const SMOOBU_CARDS_VERSION = "1.21.0b10";
+const SMOOBU_CARDS_VERSION = "1.21.0b11";
 
 // ---------------------------------------------------------------------------
 // Texte (Deutsch; Englisch für HA-Oberflächen in anderer Sprache)
@@ -228,7 +228,15 @@ const EN = {
   // v1.18.0: Was ist neu / Einrichtung
   "NEU": "NEW", "Neu": "New", "Was ist neu": "What's new", "Alle als gelesen markieren": "Mark all as read", "Nur ungelesene": "Unread only",
   "Auch gelesene zeigen": "Show read ones too", "Einstellung": "Setting", "Neue Funktion": "New feature", "Einstellen": "Configure",
-  "Ansehen": "View", "Alles gelesen.": "All read.", "Einrichtung": "Setup", "Neue Buchungen": "New bookings", "Dein Türcode": "Your door code", "jetzt aktiv": "active now", "Neu erzeugen": "Regenerate", "Neuen Code erzeugen": "Create new code",
+  "Ansehen": "View", "Alles gelesen.": "All read.", "Einrichtung": "Setup", "Neue Buchungen": "New bookings", "Stammgast-Vorlieben": "Returning guest preferences", "Einwilligung des Gastes liegt vor": "Guest has given consent",
+  "Nur lokal in Home Assistant gespeichert; Haken entfernen löscht alle Daten dieses Gastes.": "Stored locally in Home Assistant only; unticking deletes all data of this guest.",
+  "Vorlieben (z. B. Babybett, extra Kissen)": "Preferences (e.g. baby cot, extra pillows)", "Wunschtemperatur": "Preferred temperature", "zuletzt gelernt": "last learned",
+  "Wird vor der nächsten Anreise am Thermostat eingestellt und während des Aufenthalts automatisch gelernt.": "Set on the thermostat before the next arrival and learned automatically during the stay.",
+  "Kein Thermostat für diese Wohnung eingestellt (Einstellungen → Reinigung & Zugang → Stammgäste) – Temperatur nur als Hinweis.": "No thermostat set for this property (Settings → Cleaning & access → Returning guests) – temperature is just a note.",
+  "Einwilligung entfernen und alle gespeicherten Vorlieben dieses Gastes löschen?": "Remove consent and delete all stored preferences of this guest?", "Gelöscht": "Deleted",
+  "Vorbereiten": "Prepare", "Stammgäste": "Returning guests", "Thermostat": "Thermostat", "Vorheizen": "Pre-heat",
+  "Wunschtemperatur so viele Stunden vor der Anreise einstellen.": "Set the preferred temperature this many hours before arrival.",
+  "Mit Einwilligung des Gastes (Buchungsdetails) merkt sich das Haus Vorlieben und die Wunschtemperatur und stellt sie beim nächsten Aufenthalt bereit. Nur lokal gespeichert, nach 3 Jahren ohne Aufenthalt gelöscht.": "With the guest's consent (booking details) the house remembers preferences and preferred temperature and prepares them for the next stay. Stored locally only, deleted after 3 years without a stay.", "Dein Türcode": "Your door code", "jetzt aktiv": "active now", "Neu erzeugen": "Regenerate", "Neuen Code erzeugen": "Create new code",
   "Gilt nur während deiner zugewiesenen Reinigungen (ab Check-out bis zur nächsten Anreise).": "Only valid during your assigned cleanings (from check-out until the next arrival).",
   "Zurzeit keine Reinigung zugewiesen – der Code ist nicht im Schloss.": "No cleaning assigned right now – the code is not in the lock.",
   "Neuen Türcode erzeugen? Der alte gilt dann nicht mehr.": "Create a new door code? The old one will stop working.", "Türcode je Reinigungskraft": "Door code per cleaner",
@@ -804,6 +812,7 @@ const CSS_VARS = (p) => `--sm-bg:${p.bg};--sm-surf:${p.surf};--sm-surf2:${p.surf
 // einen stabilen Release einzeln freigibt. Freigeben = Eintrag hier löschen (Liste der offenen Labels: docs/BETA.md).
 // Neue Funktion → hier eintragen und an der Stelle beta("<id>") ausgeben. [Version, Hinweis im Tooltip]
 const BETA = {
+  stammgast_vorlieben: ["1.21.0b11", "Vorlieben und Wunschtemperatur von Stammgästen (nur mit Einwilligung, nur lokal)"],
   tuercode_person: ["1.21.0b10", "Persönlicher Türcode je Reinigungskraft – nur im Zeitfenster der zugewiesenen Reinigung im Schloss"],
   adresse: ["1.21.0b9", "Anschrift beim Anlegen und Ändern von Direktbuchungen – ob Smoobu Änderungen übernimmt, wird nachgelesen"],
   umsatzsteuer: ["1.20.0b1", "Umsatzsteuer: Beträge ohne USt in Finanzen, Statistik und Sensoren"],
@@ -1714,7 +1723,9 @@ class SmoobuOverviewCard extends SmoobuCard {
     const ratesBy = Object.fromEntries(apts.map((w, i) => [w.apartment_id, rates[i] || {}]));
     // Anreise ≤ heute, nicht storniert/gesperrt, ohne offenen Betrag (sonst normaler Weg) und noch nicht markiert
     const portalOpen = portalList.filter((b) => !b.storniert && !b.blockiert && portalPay(b) && !b.bezahlt && b.anreise <= today);
-    return { apt, apts, info, today, month, ytd, last12, prevYear, bookings, status, ratesBy, portalOpen, taskState, emp, fin, cleaning, lexT, doorT };
+    // v1.21.0b11 (BETA): Stammgast-Vorlieben der nächsten Anreisen („Vorbereiten“)
+    const prepT = await this.store.ws("smoobu/guestprefs/upcoming", tg, { cache: false }).catch(() => null);
+    return { apt, apts, info, today, month, ytd, last12, prevYear, bookings, status, ratesBy, portalOpen, taskState, emp, fin, cleaning, lexT, doorT, prepT };
   }
 
   // ---- Kopf ----------------------------------------------------------------
@@ -1902,7 +1913,7 @@ class SmoobuOverviewCard extends SmoobuCard {
 
   // ---- Listen --------------------------------------------------------------
   lists(d) {
-    const { apt, apts, today, bookings, status, ratesBy, portalOpen = [], lexT = null } = d;
+    const { apt, apts, today, bookings, status, ratesBy, portalOpen = [], lexT = null, prepT = null } = d;
     // v1.20.0: Bedeutung des Hakens „bezahlt“ je Kanalgruppe (Einstellungen) – automatisch aus Lexware = keine Buttons
     const mean = lexT?.bedeutung || {};
     const lexOn = !!lexT?.aktiv;
@@ -1957,6 +1968,14 @@ class SmoobuOverviewCard extends SmoobuCard {
     const add = (cat, key, html, sort, hint) => tasks.push({ cat, key, html, sort: sort || "9", hint });
     // v1.21.0b8 (Wunsch Betreiber 03.12.2026): neue Buchungen aller Kanäle als Hinweis – verschwindet nach
     // NEW_BOOKING_DAYS Tagen von selbst (kein Abhaken); ohne Sperren und ohne in HA über „＋“ angelegte
+    // v1.21.0b11 (BETA): Stammgast-Vorlieben → „Vorbereiten“ (Schlüssel mit Text: ändert er sich, erscheint es wieder)
+    for (const x of prepT?.vorbereiten || []) {
+      if (!x.vorlieben) continue;
+      const b = { id: x.buchung_id, wohnung_id: x.wohnung_id, anreise: x.anreise };
+      add("reinigung", `prep:${x.buchung_id}:${x.vorlieben.length}:${x.vorlieben.slice(0, 20)}`, `<div class="tt">🛏 ${t("Vorbereiten")}${beta("stammgast_vorlieben")}${this.code(b)}
+          <button class="lnk" style="margin-left:auto" data-id="${x.buchung_id}">${t("Buchung öffnen")}</button></div>
+        <p>${esc(x.vorlieben)}</p><div class="ta"><span class="ago">${t("Anreise")} ${fdowLong(x.anreise)}</span>`, `2${x.anreise}`);
+    }
     const newSince = Date.now() - NEW_BOOKING_DAYS * 86400000;
     bookings.filter((b) => !b.blockiert && !b.eigene && b.erstellt && new Date(String(b.erstellt).replace(" ", "T")).getTime() >= newSince)
       .sort((a, b) => String(b.erstellt).localeCompare(String(a.erstellt)))
@@ -3678,6 +3697,9 @@ class SmoobuBookingDialog extends HTMLElement {
       this.lex = await this.store.ws("smoobu/lexware/status", { ...this.target, reservation_id: this.rid }, { cache: false }).catch(() => null);
       // v1.19.0: Türcode dieser Buchung (nur mit Recht „Gästedaten“, sonst ohne)
       this.door = await this.store.ws("smoobu/doorcode/get", { ...this.target, reservation_id: this.rid }, { cache: false }).catch(() => null);
+      // v1.21.0b11 (BETA): Stammgast-Vorlieben (Recht „Gästedaten“, sonst ohne)
+      this.gp = await this.store.ws("smoobu/guestprefs/get", { ...this.target, reservation_id: this.rid }, { cache: false }).catch(() => null);
+      this.gpOn = !!this.gp?.einwilligung;
       // v1.19.0: Reinigung dieser Buchung (Dauer buchbar) – nur mit Recht „Reinigung“, sonst einfach ohne
       // v1.19.1: nur diese Buchung und ohne Zeitfenster – auch vergangene Aufenthalte (Reinigung nachtragen)
       this.clean = await this.store.ws("smoobu/cleaning/get", { ...this.target, reservation_id: this.rid }, { cache: false })
@@ -3837,7 +3859,7 @@ class SmoobuBookingDialog extends HTMLElement {
           b.sprache && ["Sprache", esc(b.sprache)],
           raw.address && (raw.address.street || raw.address.city) && ["Adresse", `${esc([raw.address.street, raw.address.postalCode, raw.address.location || raw.address.city, raw.address.country || raw.country].filter(Boolean).join(", "))}${addrBtn}`],
           !(raw.address && (raw.address.street || raw.address.city)) && addrBtn && ["Adresse", `<span class="muted">–</span>${addrBtn}`],
-        ])}${this.addrEdit ? this.addrForm(raw) : ""}</div>${this.doorHtml()}${this.cleanHtml()}
+        ])}${this.addrEdit ? this.addrForm(raw) : ""}${!b.blockiert && !b.storniert ? this.prefsHtml() : ""}</div>${this.doorHtml()}${this.cleanHtml()}
         <div><h3>${t("Preis")}</h3>${positions}${kv([
           ["Umsatz", `<b>${money(b.brutto, cur, 2)}</b>${b.naechte ? ` · ${money(b.brutto_pro_nacht, cur, 2)}/${t("Nacht")}` : ""}`],
           ["Provision", `${money(b.provision, cur, 2)}${b.provision_quelle === "konfiguration" ? " (geschätzt)" : ""}`],
@@ -3910,6 +3932,20 @@ class SmoobuBookingDialog extends HTMLElement {
         <button class="btn" data-act="mvdo" ${ck?.moeglich && !m.busy && (m.an !== b.anreise || m.ab !== b.abreise || m.apt !== b.wohnung_id) ? "" : "disabled"}>${t("Umbuchen")}</button>
         <button class="btn flat" data-act="mvcancel">${t("Abbrechen")}</button></div>
       <div class="sub">${t("Smoobu dokumentiert das Umbuchen per Schnittstelle nicht – nach dem Speichern wird bei Smoobu nachgelesen, ob es angekommen ist.")}</div></div>`;
+  }
+  prefsHtml() {
+    const g = this.gp;
+    if (!g) return "";
+    const learned = g.temperatur_gelernt ? ` <span class="muted">(${t("zuletzt gelernt")} ${fdate(g.temperatur_gelernt)})</span>` : "";
+    const form = this.gpOn ? `<div style="display:grid;gap:6px;margin-top:6px">
+        <label style="display:grid;gap:2px;font-size:12px">${t("Vorlieben (z. B. Babybett, extra Kissen)")}<textarea data-k="gp_txt" rows="2" maxlength="500">${esc(g.vorlieben || "")}</textarea></label>
+        <label style="display:flex;gap:6px;align-items:center;font-size:12px">${t("Wunschtemperatur")}<input type="number" data-k="gp_temp" min="5" max="30" step="0.5" value="${esc(g.temperatur ?? "")}" style="width:80px"> °C${learned}</label>
+        ${g.thermostat ? `<div class="sub">${t("Wird vor der nächsten Anreise am Thermostat eingestellt und während des Aufenthalts automatisch gelernt.")}</div>`
+          : `<div class="sub">${t("Kein Thermostat für diese Wohnung eingestellt (Einstellungen → Reinigung & Zugang → Stammgäste) – Temperatur nur als Hinweis.")}</div>`}
+        <div><button class="btn" data-act="gpsave">${t("Speichern")}</button></div></div>` : "";
+    return `<div style="margin-top:10px"><h3>⭐ ${t("Stammgast-Vorlieben")}${beta("stammgast_vorlieben")}</h3>
+      <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-gp-consent ${this.gpOn ? "checked" : ""}> ${t("Einwilligung des Gastes liegt vor")}</label>
+      <div class="sub">${t("Nur lokal in Home Assistant gespeichert; Haken entfernen löscht alle Daten dieses Gastes.")}</div>${form}</div>`;
   }
   addrForm(raw) {
     const a = raw.address || {};
@@ -4120,6 +4156,16 @@ class SmoobuBookingDialog extends HTMLElement {
     const r = this.shadowRoot;
     r.querySelector(".back")?.addEventListener("click", (e) => { if (e.target.classList.contains("back")) this.remove(); });
     r.querySelectorAll("[data-act]").forEach((el) => el.addEventListener("click", () => this.act(el.dataset.act)));
+    // v1.21.0b11: Einwilligung an → Formular; aus → nach Rückfrage alles löschen
+    r.querySelector("[data-gp-consent]")?.addEventListener("change", async (e) => {
+      if (e.target.checked) { this.gpOn = true; return this.render(); }
+      if (!this.gp?.einwilligung) { this.gpOn = false; return this.render(); }
+      if (!(await confirmDialog(t("Einwilligung entfernen und alle gespeicherten Vorlieben dieses Gastes löschen?")))) { e.target.checked = true; return; }
+      try {
+        this.gp = await this.store.ws("smoobu/guestprefs/set", { ...this.target, reservation_id: this.rid, einwilligung: false }, { cache: false });
+        this.gpOn = false; toast(t("Gelöscht")); this.render();
+      } catch (err) { toast(`${t("Fehler")}: ${err.message || err}`); }
+    });
     // Entwurf mitschreiben, damit er beim Neuzeichnen (z. B. nach „Keine Antwort nötig“) nicht verloren geht
     r.querySelector('[data-k="msg"]')?.addEventListener("input", (e) => { this.draft = e.target.value; });
     r.querySelector("[data-noreply]")?.addEventListener("click", () => this.noReply(true));
@@ -4196,6 +4242,14 @@ class SmoobuBookingDialog extends HTMLElement {
     const v = (k) => this.shadowRoot.querySelector(`[data-k="${k}"]`)?.value;
     const id = this.rid;
     // v1.21.0b9 (BETA „adresse“): Anschrift einer Direktbuchung ändern – Backend prüft, ob Smoobu sie übernimmt
+    if (a === "gpsave") {
+      const temp = v("gp_temp");
+      try {
+        this.gp = await this.store.ws("smoobu/guestprefs/set", { ...this.target, reservation_id: id, einwilligung: true,
+          vorlieben: v("gp_txt") || "", temperatur: temp === "" || temp === undefined ? null : Number(temp) }, { cache: false });
+        this.gpOn = true; toast(t("Gespeichert")); return this.render();
+      } catch (e) { toast(`${t("Fehler")}: ${e.message || e}`); return; }
+    }
     if (a === "addr") { this.addrEdit = true; return this.render(); }
     if (a === "addrcancel") { this.addrEdit = false; return this.render(); }
     if (a === "addrsave") {
@@ -7621,6 +7675,16 @@ class SmoobuSettingsCard extends SmoobuCard {
   }
   // v1.19.0 (Wunsch Betreiber 21.11.2026): Türcodes – Zufallscode je Buchung, Stellenzahl, Gültigkeit, Smoobu-Notiz,
   // Schloss-Adapter je Wohnung (kein Schloss, Matter, Z-Wave JS, ZHA, Zigbee2MQTT, eigenes Skript).
+  // v1.21.0b11 (BETA): Stammgast-Wunschtemperatur – Thermostat je Wohnung und Vorlauf
+  guestBlock(meta) {
+    const d = this._draft;
+    const m = d.guest_climate || {};
+    const rows = (meta.wohnungen || []).map((w) => this.fld(`${t("Thermostat")}${(meta.wohnungen || []).length > 1 ? ` · ${w.name}` : ""}`,
+      this.entPick(`data-gclim="${esc(w.id)}"`, meta.thermostate, m[w.id] || "", "climate.…", 240), "", "guest_climate")).join("");
+    return `<div class="grp"><div class="gh"><div class="grow"><b>⭐ ${t("Stammgäste")}${betaInline("stammgast_vorlieben")}</b>
+        <span class="sub">${t("Mit Einwilligung des Gastes (Buchungsdetails) merkt sich das Haus Vorlieben und die Wunschtemperatur und stellt sie beim nächsten Aufenthalt bereit. Nur lokal gespeichert, nach 3 Jahren ohne Aufenthalt gelöscht.")}</span></div></div>
+      <div class="gb">${rows}${this.fld("Vorheizen", this.numIn("guest_preheat_h", 0, 24, 0.5, "h vor Check-in"), "Wunschtemperatur so viele Stunden vor der Anreise einstellen.", "guest_preheat_h")}</div></div>`;
+  }
   doorBlock(meta) {
     const d = this._draft;
     const on = d.door_code_enabled;
@@ -7694,7 +7758,7 @@ class SmoobuSettingsCard extends SmoobuCard {
     const keep = rn ? `<div class="grp"><div class="gh"><div class="grow"><b>${t("Datenschutz")}</b>
         <span class="sub">${t("Erledigte Reinigungen speichern, wer gereinigt hat. Nach Ablauf der Frist wird daraus „Unbekannt“; Tag, Wohnung, Dauer und Kosten bleiben für die Statistik.")}</span></div></div><div class="gb">
         ${this.fld("Person aufbewahren", this.numIn("cleaning_keep_years", 1, 30, 1, "Jahre") + beta("person_aufbewahren"), "Standard 10 Jahre (steuerliche Aufbewahrungsfrist).", "cleaning_keep_years")}</div></div>` : "";
-    return `${off}${cost}${keep}${rn ? this.cleaningPush(meta) : ""}${this.doorBlock(meta)}`;
+    return `${off}${cost}${keep}${rn ? this.cleaningPush(meta) : ""}${this.doorBlock(meta)}${this.guestBlock(meta)}`;
   }
   tabGeneral(meta) {
     const d = this._draft;
@@ -8034,6 +8098,10 @@ class SmoobuSettingsCard extends SmoobuCard {
     root.querySelectorAll("[data-fstart]").forEach((sel) => sel.addEventListener("change", () => {
       d.focus_roles = { ...(d.focus_roles || {}), [sel.dataset.fstart]: sel.value }; this.refreshFoot();
     }));
+    // v1.21.0b11: Thermostat je Wohnung (Stammgäste)
+    root.querySelectorAll("[data-gclim]").forEach((el) => el.addEventListener("input", () => {
+      d.guest_climate = { ...(d.guest_climate || {}), [el.dataset.gclim]: el.value.trim() }; this.refreshFoot();
+    }));
     // v1.19.0: Schloss je Wohnung (Typ wechselt → neu zeichnen, Texte nur Fußzeile)
     root.querySelectorAll("[data-lock]").forEach((el) => el.addEventListener(el.tagName === "SELECT" ? "change" : "input", () => {
       const [apt, field] = el.dataset.lock.split("|");
@@ -8339,6 +8407,7 @@ class SmoobuCleaningCard extends SmoobuCard {
       const next = x.wechsel ? `<div class="s wx">🔄 ${t("Gästewechsel")}: ${t("Anreise")} ${uhr(n.check_in)} · ${guest(n.vorname, n.personen, n.hund)}</div>`
         : n ? `<div class="s">${n.sperre ? `${t("Danach gesperrt ab")} ${fdowLong(n.datum)}` : `${t("Nächste Anreise")} ${fdowLong(n.datum)} ${uhr(n.check_in)} · ${guest(n.vorname, n.personen, n.hund)}`}</div>`
           : `<div class="s">${t("Danach keine Anreise geplant")}</div>`;
+      const prep = n?.vorbereiten ? `<div class="s">🛏 ${t("Vorbereiten")}: ${esc(n.vorbereiten)}${beta("stammgast_vorlieben")}</div>` : "";
       const who = x.zugewiesen ? `<span class="badge ${x.zugewiesen === me ? "good" : ""}">👤 ${esc(x.zugewiesen === me ? t("Du") : x.zugewiesen_name || "?")}</span>`
         : `<span class="badge warn">${t("nicht zugewiesen")}</span>`;
       const done = x.status === "erledigt";
@@ -8360,7 +8429,7 @@ class SmoobuCleaningCard extends SmoobuCard {
       return `<div class="${cls}"><span class="bar"></span><div>
           <div class="t">${later ? `📅 ${t("Abreise am")} ${fdowLong(x.datum)}` : `${t("ab")} ${uhr(x.check_out)}`}${x.kuerzel && this.multi ? codeTag(x.kuerzel) : ""}
             <span class="sub">${t("Abreise")}: ${guest(x.vorname, x.personen, x.hund, x.naechte)}</span></div>
-          ${next}
+          ${next}${prep}
           ${x.gesperrt_bis ? `<div class="s">🔒 ${t("In Smoobu gesperrt bis einschließlich")} ${fdowLong(iso(addDays(D(x.gesperrt_bis), -1)))}</div>` : ""}
           ${done ? `<div class="s">✓ ${t("erledigt von")} ${esc(x.erledigt_von || "?")}${x.erledigt_um ? `, ${fdate(x.erledigt_um)} ${String(x.erledigt_um).slice(11, 16)}` : ""} · ${num(x.minuten || x.standard_minuten_person || r.standard_minuten || 60)} min${x.minuten ? "" : ` (${t("Standard")})`}</div>` : ""}
           ${late && !done ? `<div class="s" style="color:var(--sm-bad)">${t("Noch nicht abgehakt")}</div>` : ""}

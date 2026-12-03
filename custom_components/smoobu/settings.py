@@ -65,6 +65,7 @@ from . import neuanlage
 from . import ust as ust_mod
 from . import lexware_regeln as lex_regeln
 from .lexware_zahlung import DEFAULT_PAID_MEANING, PAID_MEANINGS
+from .stammgast import CONF_GUEST_CLIMATE, CONF_GUEST_PREHEAT_H, DEFAULT_PREHEAT_H
 from .tuercode import (
     CONF_DOOR_CODE_AFTER,
     CONF_DOOR_CODE_BEFORE,
@@ -328,6 +329,9 @@ def current(entry: ConfigEntry) -> dict[str, Any]:
         CONF_DOOR_CODE_AFTER: float(o.get(CONF_DOOR_CODE_AFTER, DEFAULT_AFTER_H)),
         CONF_DOOR_CODE_NOTE: bool(o.get(CONF_DOOR_CODE_NOTE, True)),
         CONF_DOOR_CODE_STAFF: bool(o.get(CONF_DOOR_CODE_STAFF, False)),  # v1.21.0b10
+        # v1.21.0b11: Stammgast-Wunschtemperatur – Thermostat je Wohnung, Vorlauf
+        CONF_GUEST_CLIMATE: {str(k): str(v) for k, v in (o.get(CONF_GUEST_CLIMATE) or {}).items() if v},
+        CONF_GUEST_PREHEAT_H: float(o.get(CONF_GUEST_PREHEAT_H, DEFAULT_PREHEAT_H)),
         CONF_DOOR_LOCKS: {str(k): dict(v) for k, v in (o.get(CONF_DOOR_LOCKS) or {}).items()},
         CONF_DOOR_CODE_REMIND: int(o.get(CONF_DOOR_CODE_REMIND, DEFAULT_REMIND_DAYS)),  # v1.20.0
         # v1.19.0: Wasser und Heizung ebenfalls konstant (Standard) oder aus Zähler
@@ -577,7 +581,8 @@ def energy_meta(hass: HomeAssistant, coordinator: Any) -> dict[str, Any]:
     key = lambda x: (not x["passend"], x["name"].casefold())  # noqa: E731  passende zuerst
     locks = [item(s) for s in hass.states.async_all("lock")]
     scripts = [item(s) for s in hass.states.async_all("script")]
-    return {"schloesser": sorted(locks, key=key), "skripte": sorted(scripts, key=key),
+    climates = [item(s) for s in hass.states.async_all("climate")]  # v1.21.0b11
+    return {"schloesser": sorted(locks, key=key), "skripte": sorted(scripts, key=key), "thermostate": sorted(climates, key=key),
             "energie_zaehler": sorted(meters, key=key), "energie_preise": sorted(prices, key=key),
             "energie_zeitstempel": sorted(stamps, key=key), "energie_messung": measured["strom"],
             "messung_wasser": measured["wasser"], "messung_heizung": measured["heizung"],
@@ -762,6 +767,20 @@ def _custom_roles(value: Any) -> dict[str, dict[str, Any]]:
             raise vol.Invalid("duplicate_role_name")
         seen.add(name.casefold())
         out[rid] = {"name": name, "rechte": sorted(rechte._clean(_rights_list(cfg.get("rechte") or [])))}
+    return out
+
+
+def _climate_map(value: Any) -> dict[str, str]:
+    """v1.21.0b11: {Wohnungs-ID: climate.…} – leere Einträge fallen weg."""
+    if not isinstance(value, dict):
+        raise vol.Invalid("invalid_list")
+    out = {}
+    for apt, ent in value.items():
+        if ent in (None, ""):
+            continue
+        if not re.fullmatch(r"climate\.[a-z0-9_]+", str(ent)):
+            raise vol.Invalid("invalid_entity")
+        out[str(apt)] = str(ent)
     return out
 
 
@@ -1082,6 +1101,8 @@ FIELDS: dict[str, Any] = {
     CONF_DOOR_CODE_AFTER: _num(0, 48),
     CONF_DOOR_CODE_NOTE: bool,
     CONF_DOOR_CODE_STAFF: bool,
+    CONF_GUEST_CLIMATE: _climate_map,
+    CONF_GUEST_PREHEAT_H: _num(0, 24),
     CONF_DOOR_LOCKS: _locks,
     CONF_DOOR_CODE_REMIND: _int(0, 90),  # v1.20.0: Erinnerung vor Ablauf des statischen Codes (0 = aus)
     CONF_COST_WATER_SOURCE: vol.In(POWER_SOURCES),

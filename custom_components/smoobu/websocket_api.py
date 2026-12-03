@@ -208,6 +208,9 @@ def async_register(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_doorcode_get)
     websocket_api.async_register_command(hass, ws_doorcode_tasks)
     websocket_api.async_register_command(hass, ws_doorcode_mine)
+    websocket_api.async_register_command(hass, ws_guestprefs_get)
+    websocket_api.async_register_command(hass, ws_guestprefs_set)
+    websocket_api.async_register_command(hass, ws_guestprefs_upcoming)
     websocket_api.async_register_command(hass, ws_doorcode_renew)
     websocket_api.async_register_command(hass, ws_bills_list)
     websocket_api.async_register_command(hass, ws_bills_analyse)
@@ -1719,6 +1722,79 @@ def ws_doorcode_tasks(hass: HomeAssistant, connection: websocket_api.ActiveConne
             rec = next((r for r in c.records_all() if r["id"] == h.get("buchung_id")), {}) if h.get("buchung_id") else {}
             out.append({**h, "entry_id": c.config_entry.entry_id, "gast": rec.get("gast"), "kuerzel": c.apartment_code(h["wohnung_id"])})
     connection.send_result(msg["id"], {"aufgaben": out})
+
+
+@websocket_api.websocket_command({vol.Required("type"): "smoobu/guestprefs/get", **_TARGET, vol.Required("reservation_id"): vol.Coerce(int)})
+@callback
+def ws_guestprefs_get(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """v1.21.0b11 (BETA „stammgast_vorlieben“, #18): Einwilligung, Vorlieben, Wunschtemperatur des Gastes einer Buchung."""
+    try:
+        c, _apt = _resolve(hass, msg)
+    except vol.Invalid as err:
+        connection.send_error(msg["id"], "not_found", str(err))
+        return
+    if not _guard(connection, msg, [c], "gaeste"):
+        return
+    try:
+        connection.send_result(msg["id"], c.guestprefs.get(msg["reservation_id"]))
+    except (KeyError, AttributeError):
+        connection.send_error(msg["id"], "not_found", f"Buchung {msg['reservation_id']} nicht gefunden")
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "smoobu/guestprefs/set",
+        **_TARGET,
+        vol.Required("reservation_id"): vol.Coerce(int),
+        vol.Required("einwilligung"): bool,
+        vol.Optional("vorlieben"): vol.Any(None, vol.All(str, vol.Length(max=500))),
+        vol.Optional("temperatur"): vol.Any(None, vol.All(vol.Coerce(float), vol.Range(min=5, max=30))),
+    }
+)
+@websocket_api.async_response
+async def ws_guestprefs_set(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """v1.21.0b11: speichern (nur mit Einwilligung); einwilligung=False löscht alle Daten dieses Gastes."""
+    try:
+        c, _apt = _resolve(hass, msg)
+    except vol.Invalid as err:
+        connection.send_error(msg["id"], "not_found", str(err))
+        return
+    if not _guard(connection, msg, [c], "gaeste"):
+        return
+    try:
+        res = await c.guestprefs.set(msg["reservation_id"], msg["einwilligung"], msg.get("vorlieben"), msg.get("temperatur"))
+    except (KeyError, AttributeError):
+        connection.send_error(msg["id"], "not_found", f"Buchung {msg['reservation_id']} nicht gefunden")
+        return
+    except ValueError:
+        connection.send_error(msg["id"], "invalid_format", "Temperatur außerhalb 5–30 °C")
+        return
+    connection.send_result(msg["id"], res)
+
+
+@websocket_api.websocket_command({vol.Required("type"): "smoobu/guestprefs/upcoming", **_TARGET})
+@callback
+def ws_guestprefs_upcoming(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """v1.21.0b11: Anreisen der nächsten 7 Tage mit Vorlieben („Vorbereiten“) – ohne Namen, Recht „belegung_sehen“."""
+    try:
+        pairs = _targets(hass, msg)
+    except vol.Invalid as err:
+        connection.send_error(msg["id"], "not_found", str(err))
+        return
+    if not _guard(connection, msg, [c for c, _ in pairs], "belegung_sehen"):
+        return
+    today = dt_util.now().date()
+    out = []
+    seen: set[Any] = set()
+    for c, apt in pairs:
+        gp = getattr(c, "guestprefs", None)
+        if gp is None or c in seen:
+            continue
+        seen.add(c)
+        apts = {a for cc, a in pairs if cc is c}
+        out += [{**x, "entry_id": c.config_entry.entry_id, "kuerzel": c.apartment_code(x["wohnung_id"])}
+                for x in gp.upcoming(today) if x["wohnung_id"] in apts]
+    connection.send_result(msg["id"], {"vorbereiten": sorted(out, key=lambda x: x["anreise"])})
 
 
 @websocket_api.websocket_command({vol.Required("type"): "smoobu/doorcode/mine", vol.Optional("neu", default=False): bool})
