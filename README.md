@@ -11,6 +11,8 @@
 [![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://hacs.xyz/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
+[![Im Marketplace öffnen / Open in Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Grunor&repository=ha-Smoobu&category=integration)
+
 **[🇩🇪 Deutsch](#deutsch) · [🇬🇧 English](#english)**
 
 ---
@@ -226,6 +228,12 @@ Alle Bilder zeigen eine **erfundene Demo-Ferienwohnung**. Die Bilder stammen aus
 ### Installation
 
 #### Über den Marketplace (HACS) – empfohlen
+
+**Mit einem Klick:** [![Im Marketplace öffnen](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Grunor&repository=ha-Smoobu&category=integration)
+
+Der Button öffnet Smoobu direkt im Marketplace deiner Home-Assistant-Instanz – dort **Herunterladen** wählen und Home Assistant **neu starten**. Bei Home Assistant vor 2026.11 (HACS) diesen [Link](https://my.home-assistant.io/redirect/hacs_repository/?owner=Grunor&repository=ha-Smoobu&category=integration) nutzen.
+
+**Oder von Hand:**
 
 1. In Home Assistant **Marketplace** (bzw. HACS) öffnen.
 2. Oben rechts **⋮ → Benutzerdefinierte Repositories**.
@@ -1024,6 +1032,12 @@ All images show a **fictional demo apartment**. They come from the real integrat
 ### Installation
 
 #### Via Marketplace (HACS) – recommended
+
+**One click:** [![Open in Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Grunor&repository=ha-Smoobu&category=integration)
+
+The button opens Smoobu directly in the Marketplace of your Home Assistant instance – choose **Download** and **restart** Home Assistant. For Home Assistant before 2026.11 (HACS) use this [link](https://my.home-assistant.io/redirect/hacs_repository/?owner=Grunor&repository=ha-Smoobu&category=integration).
+
+**Or manually:**
 
 1. Open **Marketplace** (or HACS) in Home Assistant.
 2. Top right **⋮ → Custom repositories**.
