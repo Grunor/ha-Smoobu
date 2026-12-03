@@ -20,5 +20,6 @@ Rule (maintainer, 29 Nov 2026): every new feature carries a **BETA** label in th
 | `reinigung_anbieten` | Offene Reinigungen per Push anbieten (Button „Übernehmen“) / offer open cleanings | 1.21.0b1 | Einstellungen → Reinigung & Zugang |
 | `arbeitszeiten` | Arbeitszeiten und Abwesenheiten je Reinigungskraft / working hours and absences per cleaner | 1.21.0b2 | Einstellungen → Reinigung & Zugang, Reinigungsboard „Meine Zeiten“ |
 | `adresse` | Anschrift beim Anlegen („＋“) und Ändern von Direktbuchungen / guest address when creating and editing direct bookings | 1.21.0b9 | Kalender-Maske, Buchungsdetails → Gast |
+| `tuercode_person` | Türcode je Reinigungskraft (#21) / door code per cleaner | 1.21.0b10 | Einstellungen → Türcodes, Reinigungsboard |
 
 Freigegeben (Betreiber, 03.12.2026) / approved: `umbuchen`, `reinigung_nachtragen`, `person_aufbewahren`, `reinigungszeit_person`, `netzanteil` (alle bis einschließlich 1.19 / all up to and including 1.19).

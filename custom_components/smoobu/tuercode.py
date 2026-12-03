@@ -43,6 +43,15 @@ Sicherheit:
 - Der Code geht nie an die KI: Antwortvorschläge enthalten nur den Platzhalter {{ turcode }}, der
   erst beim Senden lokal ersetzt wird.
 
+Türcode je Reinigungskraft (v1.21.0b10, BETA „tuercode_person“, Issue #21, Entscheidungen Betreiber 03.12.2026):
+- Option `door_code_staff` (Standard aus). Jede Person bekommt einen **festen persönlichen Code** (gleiche Stellenzahl,
+  gleiche Regeln wie Gästecodes, nie gleich einem Gästecode), neu erzeugbar.
+- Aktiv nur im Fenster einer ihr **zugewiesenen** Reinigung: Reinigungstag ab Check-out (bzw. 00:00 bei später geplanter
+  Reinigung) − STAFF_BEFORE bis zum Check-in des nächsten Gastes am selben Tag, sonst bis 23:59. Erledigt, abgegeben
+  oder neu zugewiesen → Code sofort aus dem Schloss.
+- Nur bei Schlössern mit Code-Plätzen (nicht „kein Schloss“); teilt sich den Platz-Bereich mit den Gästecodes.
+- Sichtbar nur für die Person selbst (Reinigungsboard); kein Nutzungsprotokoll (Beschäftigtendatenschutz, Issue #21).
+
 Speicher: Store `smoobu_tuercodes_<entry_id>` {Buchungs-ID: {...}}; Einträge > 60 Tage nach Ende fallen weg.
 """
 
@@ -69,6 +78,8 @@ CONF_DOOR_CODE_DIGITS = "door_code_digits"
 CONF_DOOR_CODE_BEFORE = "door_code_before_h"
 CONF_DOOR_CODE_AFTER = "door_code_after_h"
 CONF_DOOR_CODE_NOTE = "door_code_note"
+CONF_DOOR_CODE_STAFF = "door_code_staff"  # v1.21.0b10: Türcode je Reinigungskraft
+STAFF_BEFORE = timedelta(minutes=30)
 CONF_DOOR_LOCKS = "door_locks"   # {Wohnungs-ID: {"typ", "entitaet", "slot_von", "slot_bis"}}
 DEFAULT_DIGITS = 6
 DEFAULT_BEFORE_H = 2.0
@@ -218,6 +229,9 @@ class DoorCodes:
         self.codes: dict[str, dict[str, Any]] = {}
         self.recent: dict[str, list[str]] = {}
         self.pushed: list[str] = []  # v1.20.0: Hinweise, zu denen schon ein Push ging
+        # v1.21.0b10: persönliche Codes {benutzer_id: {"code", "erstellt"}} und aktive Fenster {reinigungs_key: {...}}
+        self.staff: dict[str, dict[str, Any]] = {}
+        self.staff_items: dict[str, dict[str, Any]] = {}
         self._unsubs: list[Callable[[], None]] = []
         self._lock = asyncio.Lock()
         self._loaded = False
@@ -234,6 +248,7 @@ class DoorCodes:
         data = await self.store.async_load() or {}
         self.codes, self.recent = dict(data.get("codes") or {}), dict(data.get("zuletzt") or {})
         self.pushed = list(data.get("gemeldet") or [])
+        self.staff, self.staff_items = dict(data.get("personal") or {}), dict(data.get("reinigung") or {})
         self._loaded = True
         if not self.enabled:
             return
@@ -249,7 +264,8 @@ class DoorCodes:
             await self._save()
 
     async def _save(self) -> None:
-        await self.store.async_save({"codes": self.codes, "zuletzt": self.recent, "gemeldet": self.pushed})
+        await self.store.async_save({"codes": self.codes, "zuletzt": self.recent, "gemeldet": self.pushed,
+                                     "personal": self.staff, "reinigung": self.staff_items})
 
     @callback
     def _on_data(self) -> None:
@@ -265,7 +281,7 @@ class DoorCodes:
                       float(o.get(CONF_DOOR_CODE_BEFORE, DEFAULT_BEFORE_H)), float(o.get(CONF_DOOR_CODE_AFTER, DEFAULT_AFTER_H)))
 
     def _taken(self, apt: Any, start: datetime, end: datetime, skip: str | None = None) -> set[str]:
-        out = set(self.recent.get(str(apt), []))
+        out = set(self.recent.get(str(apt), [])) | {v["code"] for v in self.staff.values() if v.get("code")}
         for bid, it in self.codes.items():
             if bid == skip or it.get("wohnung_id") != apt or it.get("status") == "geloescht":
                 continue
@@ -324,8 +340,9 @@ class DoorCodes:
                     want = merge_note(r.get("notiz"), line)
                     if (r.get("notiz") or "").strip() != want.strip():
                         await self._write_note(r, line)
-            # Schloss: setzen kurz vor Beginn, löschen nach Ende
-            for bid, it in self.codes.items():
+            changed |= await self._sync_staff(now)
+            # Schloss: setzen kurz vor Beginn, löschen nach Ende (Gäste + v1.21.0b10 Reinigungskräfte)
+            for bid, it in [*self.codes.items(), *self.staff_items.items()]:
                 if it.get("status") in ("geloescht", "abgelaufen"):
                     continue
                 von, bis = datetime.fromisoformat(it["von"]), datetime.fromisoformat(it["bis"])
@@ -345,6 +362,9 @@ class DoorCodes:
             cutoff = (now - timedelta(days=KEEP_DAYS)).isoformat()
             for bid in [b for b, it in self.codes.items() if it["bis"] < cutoff]:
                 self.codes.pop(bid)
+                changed = True
+            for key in [k for k, it in self.staff_items.items() if it.get("status") in ("abgelaufen", "geloescht") and it["bis"] < cutoff]:
+                self.staff_items.pop(key)
                 changed = True
             changed |= await self._static_checks(now)
             if changed:
@@ -436,7 +456,7 @@ class DoorCodes:
 
     def known_codes(self) -> set[str]:
         """Alle Codes, die nie an die KI dürfen: je Buchung plus statische aus den Optionen."""
-        out = {it["code"] for it in self.codes.values() if it.get("code")}
+        out = {it["code"] for it in self.codes.values() if it.get("code")} | {v["code"] for v in self.staff.values() if v.get("code")}
         for cfg in (self.opts.get(CONF_DOOR_LOCKS) or {}).values():
             if isinstance(cfg, dict) and cfg.get("modus") == "statisch":
                 out |= {str(cfg[k]) for k in ("code", "naechster_code") if cfg.get(k)}  # v1.20.0: auch der nächste
@@ -486,7 +506,8 @@ class DoorCodes:
 
     def _free_slot(self, apt: Any, lock: dict[str, Any]) -> int | None:
         lo, hi = int(lock.get("slot_von") or 1), int(lock.get("slot_bis") or lock.get("slot_von") or 1)
-        used = {it.get("slot") for it in self.codes.values() if it.get("wohnung_id") == apt and it.get("status") == "gesetzt"}
+        used = {it.get("slot") for it in [*self.codes.values(), *self.staff_items.values()]
+                if it.get("wohnung_id") == apt and it.get("status") == "gesetzt"}
         return next((s for s in range(lo, hi + 1) if s not in used), None)
 
     async def _call(self, calls: list[tuple[str, str, dict[str, Any]]]) -> None:
@@ -523,8 +544,103 @@ class DoorCodes:
     def _notify(self, it: dict[str, Any], text: str) -> None:
         from homeassistant.components import persistent_notification
 
-        persistent_notification.async_create(self.hass, f"{text} (Buchung {it['buchung_id']})", "Smoobu Türcode",
-                                             f"smoobu_tuercode_{it['buchung_id']}")
+        ref = f"Buchung {it['buchung_id']}" if it.get("buchung_id") else f"Reinigung {it.get('reinigung')}"
+        persistent_notification.async_create(self.hass, f"{text} ({ref})", "Smoobu Türcode",
+                                             f"smoobu_tuercode_{it.get('buchung_id') or it.get('reinigung')}")
+
+    # --- Türcode je Reinigungskraft (v1.21.0b10) ---------------------------
+    @property
+    def staff_enabled(self) -> bool:
+        return self.enabled and bool(self.opts.get(CONF_DOOR_CODE_STAFF))
+
+    def staff_code(self, user_id: str, create: bool = True) -> str | None:
+        """Fester persönlicher Code (bei Bedarf erzeugt; nie gleich einem Gäste- oder anderen Personencode)."""
+        cur = self.staff.get(user_id)
+        if cur and cur.get("code"):
+            return cur["code"]
+        if not create:
+            return None
+        digits = int(self.opts.get(CONF_DOOR_CODE_DIGITS, DEFAULT_DIGITS))
+        code = new_code(digits, self.known_codes() | {c for rec in self.recent.values() for c in rec})
+        self.staff[user_id] = {"code": code, "erstellt": dt_util.now().isoformat(timespec="seconds")}
+        return code
+
+    async def renew_staff(self, user_id: str) -> str:
+        """Neuen persönlichen Code erzeugen; aktive/gesetzte Fenster bekommen ihn (Schloss neu)."""
+        async with self._lock:
+            self.staff.pop(user_id, None)
+            code = self.staff_code(user_id)
+            for it in self.staff_items.values():
+                if it.get("benutzer") == user_id and it.get("status") not in ("abgelaufen", "geloescht"):
+                    await self._clear_lock(it)
+                    it.update({"code": code, "status": "geplant", "slot": None, "slot_frei": False})
+            await self._save()
+        await self.async_sync()
+        return code
+
+    def _staff_windows(self, now: datetime) -> dict[str, dict[str, Any]]:
+        """Gewünschte Fenster aus dem Reinigungsboard: {key: {benutzer, wohnung_id, von, bis}} (nur offen + zugewiesen)."""
+        board = getattr(self.c, "cleaning", None)
+        if board is None or board.state is None:
+            return {}
+        from .reinigung import window_of  # noqa: PLC0415 – Importzyklus vermeiden
+
+        tz = dt_util.get_default_time_zone()
+        out: dict[str, dict[str, Any]] = {}
+        for item in board._build(now.date()):  # noqa: SLF001 – gleiche Datenbasis wie das Board
+            s = board.state.get(item["key"]) or {}
+            uid = s.get("zugewiesen")
+            if not uid or s.get("status") == "erledigt":
+                continue
+            lock = self._lock_cfg(item["wohnung_id"])
+            if lock.get("typ", "kein") == "kein":
+                continue
+            day = s.get("geplant") or item["datum"]
+            a, b = window_of(item, day)
+            d = date.fromisoformat(day)
+            start = datetime.combine(d, time(a // 60, a % 60), tz) - STAFF_BEFORE
+            end = datetime.combine(d, time(b // 60, b % 60), tz)
+            if end <= now:
+                continue
+            out[item["key"]] = {"benutzer": uid, "wohnung_id": item["wohnung_id"], "von": start, "bis": end}
+        return out
+
+    async def _sync_staff(self, now: datetime) -> bool:
+        """Fenster an Zuweisungen anpassen; Abgabe/Erledigt/Umzuweisung → Code sofort aus dem Schloss."""
+        want = self._staff_windows(now) if self.staff_enabled else {}
+        changed = False
+        for key, it in list(self.staff_items.items()):
+            if it.get("status") in ("abgelaufen", "geloescht"):
+                continue
+            w = want.get(key)
+            if w is None or w["benutzer"] != it.get("benutzer"):
+                await self._clear_lock(it)
+                it["status"] = "geloescht"
+                changed = True
+            elif (it["von"], it["bis"]) != (w["von"].isoformat(), w["bis"].isoformat()):
+                it.update({"von": w["von"].isoformat(), "bis": w["bis"].isoformat()})
+                changed = True
+        for key, w in want.items():
+            cur = self.staff_items.get(key)
+            if cur and cur.get("status") not in ("abgelaufen", "geloescht"):
+                continue
+            self.staff_items[key] = {"art": "reinigung", "reinigung": key, "buchung_id": None, "benutzer": w["benutzer"],
+                                     "wohnung_id": w["wohnung_id"], "code": self.staff_code(w["benutzer"]),
+                                     "von": w["von"].isoformat(), "bis": w["bis"].isoformat(), "status": "geplant",
+                                     "slot": None, "fehler": None}
+            changed = True
+        return changed
+
+    def staff_info(self, user_id: str) -> dict[str, Any]:
+        """Für die Person selbst: Code und ihre Fenster (Reinigungsboard)."""
+        now = dt_util.now()
+        wins = sorted(({"reinigung": k, "wohnung_id": it["wohnung_id"], "von": it["von"], "bis": it["bis"],
+                        "status": it.get("status"), "aktiv": datetime.fromisoformat(it["von"]) <= now < datetime.fromisoformat(it["bis"])}
+                       for k, it in self.staff_items.items()
+                       if it.get("benutzer") == user_id and it.get("status") not in ("abgelaufen", "geloescht")),
+                      key=lambda x: x["von"])
+        return {"aktiv": self.staff_enabled, "code": self.staff_code(user_id, create=False) if self.staff_enabled else None,
+                "fenster": wins}
 
     # --- Lesen ------------------------------------------------------------
     def for_booking(self, booking_id: Any) -> dict[str, Any] | None:

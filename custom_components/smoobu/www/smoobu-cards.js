@@ -22,7 +22,7 @@
  * der Ausgabe maskiert (esc), damit kein fremdes HTML ausgeführt wird.
  */
 
-const SMOOBU_CARDS_VERSION = "1.21.0b9";
+const SMOOBU_CARDS_VERSION = "1.21.0b10";
 
 // ---------------------------------------------------------------------------
 // Texte (Deutsch; Englisch für HA-Oberflächen in anderer Sprache)
@@ -228,7 +228,11 @@ const EN = {
   // v1.18.0: Was ist neu / Einrichtung
   "NEU": "NEW", "Neu": "New", "Was ist neu": "What's new", "Alle als gelesen markieren": "Mark all as read", "Nur ungelesene": "Unread only",
   "Auch gelesene zeigen": "Show read ones too", "Einstellung": "Setting", "Neue Funktion": "New feature", "Einstellen": "Configure",
-  "Ansehen": "View", "Alles gelesen.": "All read.", "Einrichtung": "Setup", "Neue Buchungen": "New bookings", "Anschrift (optional)": "Address (optional)", "Adresse": "Address", "Straße": "Street", "PLZ": "Postcode", "Ort": "City", "Land": "Country", "Adresse bearbeiten": "Edit address", "Smoobu hat die Adresse nicht übernommen – bitte direkt in Smoobu ändern.": "Smoobu did not accept the address – please change it in Smoobu directly.", "wegen Reinigung": "for cleaning", "davon": "of which", "Neue Buchung": "New booking", "Neu in": "New in",
+  "Ansehen": "View", "Alles gelesen.": "All read.", "Einrichtung": "Setup", "Neue Buchungen": "New bookings", "Dein Türcode": "Your door code", "jetzt aktiv": "active now", "Neu erzeugen": "Regenerate", "Neuen Code erzeugen": "Create new code",
+  "Gilt nur während deiner zugewiesenen Reinigungen (ab Check-out bis zur nächsten Anreise).": "Only valid during your assigned cleanings (from check-out until the next arrival).",
+  "Zurzeit keine Reinigung zugewiesen – der Code ist nicht im Schloss.": "No cleaning assigned right now – the code is not in the lock.",
+  "Neuen Türcode erzeugen? Der alte gilt dann nicht mehr.": "Create a new door code? The old one will stop working.", "Türcode je Reinigungskraft": "Door code per cleaner",
+  "Jede Reinigungskraft bekommt einen festen persönlichen Code. Er steht nur während ihrer zugewiesenen Reinigung im Schloss (ab Check-out bis zur nächsten Anreise) und ist nur für sie selbst sichtbar. Nur bei Schlössern mit Code-Plätzen. Kein Protokoll, wer wann aufgeschlossen hat.": "Each cleaner gets a fixed personal code. It is only in the lock during their assigned cleaning (from check-out until the next arrival) and only visible to them. Only for locks with code slots. No log of who unlocked when.", "Anschrift (optional)": "Address (optional)", "Adresse": "Address", "Straße": "Street", "PLZ": "Postcode", "Ort": "City", "Land": "Country", "Adresse bearbeiten": "Edit address", "Smoobu hat die Adresse nicht übernommen – bitte direkt in Smoobu ändern.": "Smoobu did not accept the address – please change it in Smoobu directly.", "wegen Reinigung": "for cleaning", "davon": "of which", "Neue Buchung": "New booking", "Neu in": "New in",
   // v1.18.0: Umbuchen
   "Umbuchen": "Rebook", "Umgebucht": "Rebooked", "Prüfen": "Check", "Prüfe …": "Checking …", "Unterkunft": "Property",
   "Zeitraum oder Unterkunft nur bei": "Dates or property can only be changed at", "änderbar": "",
@@ -800,6 +804,7 @@ const CSS_VARS = (p) => `--sm-bg:${p.bg};--sm-surf:${p.surf};--sm-surf2:${p.surf
 // einen stabilen Release einzeln freigibt. Freigeben = Eintrag hier löschen (Liste der offenen Labels: docs/BETA.md).
 // Neue Funktion → hier eintragen und an der Stelle beta("<id>") ausgeben. [Version, Hinweis im Tooltip]
 const BETA = {
+  tuercode_person: ["1.21.0b10", "Persönlicher Türcode je Reinigungskraft – nur im Zeitfenster der zugewiesenen Reinigung im Schloss"],
   adresse: ["1.21.0b9", "Anschrift beim Anlegen und Ändern von Direktbuchungen – ob Smoobu Änderungen übernimmt, wird nachgelesen"],
   umsatzsteuer: ["1.20.0b1", "Umsatzsteuer: Beträge ohne USt in Finanzen, Statistik und Sensoren"],
   lexware: ["1.20.0b1", "Lexware-Anbindung ist neu und noch nicht mit einem echten Lexware-Konto bestätigt – jeden Entwurf in Lexware prüfen"],
@@ -7661,6 +7666,7 @@ class SmoobuSettingsCard extends SmoobuCard {
         ${this.fld("Gültig ab", this.numIn("door_code_before_h", 0, 48, 0.5, "h vor Check-in"), "", "door_code_before_h")}
         ${this.fld("Gültig bis", this.numIn("door_code_after_h", 0, 48, 0.5, "h nach Check-out"), "", "door_code_after_h")}
         ${this.fld("In Smoobu-Notiz schreiben", this.sw("door_code_note", "In Smoobu-Notiz schreiben"), "Eigene Zeile „Türcode: … (gültig …)“; der Rest der Notiz bleibt.", "door_code_note")}
+        ${this.fld(`${t("Türcode je Reinigungskraft")}${betaInline("tuercode_person")}`, this.sw("door_code_staff", "Türcode je Reinigungskraft"), "Jede Reinigungskraft bekommt einen festen persönlichen Code. Er steht nur während ihrer zugewiesenen Reinigung im Schloss (ab Check-out bis zur nächsten Anreise) und ist nur für sie selbst sichtbar. Nur bei Schlössern mit Code-Plätzen. Kein Protokoll, wer wann aufgeschlossen hat.", "door_code_staff")}
         ${Object.values(locks).some((l) => l.modus === "statisch") ? this.fld("Erinnerung statischer Code", this.numIn("door_code_static_remind_days", 0, 90, 1, "Tage vor Ablauf"),
           "Aufgabe und Push, wenn der statische Code bald abläuft und noch kein nächster eingetragen ist (0 = aus). Buchungen ohne gültigen Code melden sich immer.", "door_code_static_remind_days") : ""}
         ${rows}${dl("sm-schloesser", meta.schloesser)}${dl("sm-skripte", meta.skripte)}
@@ -8297,6 +8303,8 @@ class SmoobuCleaningCard extends SmoobuCard {
   `;
   async load() {
     const r = await this.store.ws("smoobu/cleaning/get", this.target, { cache: false });
+    // v1.21.0b10 (BETA): eigener Türcode (nur die Person selbst sieht ihn)
+    r._tuer = await this.store.ws("smoobu/doorcode/mine", {}, { cache: false }).catch(() => null);
     return r;
   }
   body(r) {
@@ -8376,13 +8384,30 @@ class SmoobuCleaningCard extends SmoobuCard {
         ${free ? `<span class="badge warn">${t("Nicht zugewiesen")}: ${num(free)}</span>` : ""}
         ${/* v1.20.0b4: Fokus-Benutzer (Reinigung) kommen sonst nicht ins Profil – Passwort selbst ändern (HA erzwingt das nicht) */ ""}
         ${window.__smoobuFocus?.aktiv ? `<span class="grow"></span><button class="btn" data-pw title="${esc(t("Passwort ändern"))}">🔑 ${t("Passwort ändern")}</button>` : ""}</div>
+      ${this.myCode(r._tuer)}
       <div class="seg" role="group">${CLEAN_FILTERS.filter(([k]) => k !== "fuer_mich" || r.darf_uebernehmen)
         .map(([k, l]) => `<button data-cf="${k}" aria-pressed="${filter === k}">${t(l)}</button>`).join("")}</div>
       ${html || `<div class="done" style="margin-top:14px">✓ ${t(filter === "erledigt" ? "Noch keine erledigten Reinigungen." : "Keine Reinigungen.")}</div>`}
       ${noPhone}
       <div class="sub" style="margin-top:10px">${t("Nächste")} ${this._config.days} ${t("Tage")}${list.some((x) => !x.name_voll) ? ` · ${t("Vom Gast nur der Vorname")}` : ""}</div>`;
   }
+  myCode(x) {
+    if (!x?.aktiv || !x.code) return "";
+    const tf = (v) => new Date(v).toLocaleString(locale(), { weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+    const wins = (x.fenster || []).slice(0, 4).map((f) => `<li>${f.aktiv ? `<b>${t("jetzt aktiv")}</b>` : ""} ${tf(f.von)} – ${tf(f.bis)}${f.wohnung ? ` · ${esc(f.wohnung)}` : ""}</li>`).join("");
+    return `<div class="panel" style="margin:10px 0;padding:10px 14px;display:grid;gap:4px">
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">🔑 <span>${t("Dein Türcode")}${beta("tuercode_person")}</span>
+        <b style="font-size:1.25rem;letter-spacing:.12em" data-mycode>${esc(x.code)}</b><span class="grow"></span>
+        <button class="lnk" data-mycode-neu title="${esc(t("Neuen Code erzeugen"))}">↻ ${t("Neu erzeugen")}</button></div>
+      <div class="sub">${t("Gilt nur während deiner zugewiesenen Reinigungen (ab Check-out bis zur nächsten Anreise).")}</div>
+      ${wins ? `<ul class="sub" style="margin:2px 0 0;padding-left:18px">${wins}</ul>` : `<div class="sub">${t("Zurzeit keine Reinigung zugewiesen – der Code ist nicht im Schloss.")}</div>`}</div>`;
+  }
   bind(root) {
+    root.querySelector("[data-mycode-neu]")?.addEventListener("click", async () => {
+      if (!(await confirmDialog(t("Neuen Türcode erzeugen? Der alte gilt dann nicht mehr.")))) return;
+      try { await this.store.ws("smoobu/doorcode/mine", { neu: true }, { cache: false }); toast(t("Gespeichert")); this._reload(); }
+      catch (e) { toast(`${t("Fehler")}: ${e.message || e}`); }
+    });
     root.querySelectorAll("[data-cf]").forEach((b) => b.addEventListener("click", () => this.setState({ filter: b.dataset.cf })));
     root.querySelector("[data-mytimes]")?.addEventListener("click", async () => {
       const entryId = this._data?.reinigungen?.[0]?.entry_id || this.store.info?.wohnungen?.[0]?.entry_id;

@@ -207,6 +207,7 @@ def async_register(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_guide)
     websocket_api.async_register_command(hass, ws_doorcode_get)
     websocket_api.async_register_command(hass, ws_doorcode_tasks)
+    websocket_api.async_register_command(hass, ws_doorcode_mine)
     websocket_api.async_register_command(hass, ws_doorcode_renew)
     websocket_api.async_register_command(hass, ws_bills_list)
     websocket_api.async_register_command(hass, ws_bills_analyse)
@@ -1718,6 +1719,28 @@ def ws_doorcode_tasks(hass: HomeAssistant, connection: websocket_api.ActiveConne
             rec = next((r for r in c.records_all() if r["id"] == h.get("buchung_id")), {}) if h.get("buchung_id") else {}
             out.append({**h, "entry_id": c.config_entry.entry_id, "gast": rec.get("gast"), "kuerzel": c.apartment_code(h["wohnung_id"])})
     connection.send_result(msg["id"], {"aufgaben": out})
+
+
+@websocket_api.websocket_command({vol.Required("type"): "smoobu/doorcode/mine", vol.Optional("neu", default=False): bool})
+@websocket_api.async_response
+async def ws_doorcode_mine(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """v1.21.0b10 (BETA „tuercode_person“): eigener Türcode der angemeldeten Person (Reinigungsboard) – nur für sie selbst.
+
+    neu=True erzeugt einen neuen persönlichen Code (in allen Konten mit eingeschalteter Funktion)."""
+    uid = connection.user.id
+    out: dict[str, Any] = {"aktiv": False, "code": None, "fenster": []}
+    for c in _coordinators(hass):
+        doors = getattr(c, "doorcodes", None)
+        if not doors or not doors.staff_enabled:
+            continue
+        if msg["neu"]:
+            await doors.renew_staff(uid)
+        info = doors.staff_info(uid)
+        out["aktiv"] = True
+        out["code"] = out["code"] or info["code"]
+        out["fenster"] += [{**f, "wohnung": (c.data.apartments.get(f["wohnung_id"]) or {}).get("name") if c.data else None,
+                            "kuerzel": c.apartment_code(f["wohnung_id"])} for f in info["fenster"]]
+    connection.send_result(msg["id"], out)
 
 
 @websocket_api.websocket_command({vol.Required("type"): "smoobu/doorcode/renew", **_TARGET, vol.Required("reservation_id"): vol.Coerce(int)})

@@ -72,6 +72,7 @@ from .tuercode import (
     CONF_DOOR_CODE_ENABLED,
     CONF_DOOR_CODE_NOTE,
     CONF_DOOR_CODE_REMIND,
+    CONF_DOOR_CODE_STAFF,
     CONF_DOOR_LOCKS,
     DEFAULT_AFTER_H,
     DEFAULT_BEFORE_H,
@@ -326,6 +327,7 @@ def current(entry: ConfigEntry) -> dict[str, Any]:
         CONF_DOOR_CODE_BEFORE: float(o.get(CONF_DOOR_CODE_BEFORE, DEFAULT_BEFORE_H)),
         CONF_DOOR_CODE_AFTER: float(o.get(CONF_DOOR_CODE_AFTER, DEFAULT_AFTER_H)),
         CONF_DOOR_CODE_NOTE: bool(o.get(CONF_DOOR_CODE_NOTE, True)),
+        CONF_DOOR_CODE_STAFF: bool(o.get(CONF_DOOR_CODE_STAFF, False)),  # v1.21.0b10
         CONF_DOOR_LOCKS: {str(k): dict(v) for k, v in (o.get(CONF_DOOR_LOCKS) or {}).items()},
         CONF_DOOR_CODE_REMIND: int(o.get(CONF_DOOR_CODE_REMIND, DEFAULT_REMIND_DAYS)),  # v1.20.0
         # v1.19.0: Wasser und Heizung ebenfalls konstant (Standard) oder aus Zähler
@@ -1079,6 +1081,7 @@ FIELDS: dict[str, Any] = {
     CONF_DOOR_CODE_BEFORE: _num(0, 48),
     CONF_DOOR_CODE_AFTER: _num(0, 48),
     CONF_DOOR_CODE_NOTE: bool,
+    CONF_DOOR_CODE_STAFF: bool,
     CONF_DOOR_LOCKS: _locks,
     CONF_DOOR_CODE_REMIND: _int(0, 90),  # v1.20.0: Erinnerung vor Ablauf des statischen Codes (0 = aus)
     CONF_COST_WATER_SOURCE: vol.In(POWER_SOURCES),
