@@ -72,6 +72,10 @@ def _shots(base: str, token: str, preview: str) -> list[str]:
         page.wait_for_function("() => { const e = document.querySelector('smoobu-settings-card'); const r = e && e.shadowRoot;"
                                " return r && r.textContent.includes('Testansicht öffnen'); }", timeout=20000)
         card = page.locator("smoobu-settings-card")
+        # v1.21.0b18: „Testansicht öffnen“ ist ein echter Link mit nachgeladener Adresse
+        page.wait_for_function("() => { const r = document.querySelector('smoobu-settings-card').shadowRoot;"
+                               " const a = r.querySelector('[data-gpreview]'); return a && (a.getAttribute('href') || '').includes('/api/smoobu/mappe/'); }", timeout=10000)
+        assert card.locator("a[data-gpreview]").get_attribute("target") == "_blank"
         for title in ("Gestaltung", "Haus steuern", "Rückmeldungen (Kurz an uns)"):
             card.locator("summary", has_text=title).first.click()
         page.wait_for_timeout(400)

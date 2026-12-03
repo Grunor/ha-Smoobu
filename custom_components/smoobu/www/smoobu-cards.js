@@ -22,7 +22,7 @@
  * der Ausgabe maskiert (esc), damit kein fremdes HTML ausgeführt wird.
  */
 
-const SMOOBU_CARDS_VERSION = "1.21.0b17";
+const SMOOBU_CARDS_VERSION = "1.21.0b18";
 
 // ---------------------------------------------------------------------------
 // Texte (Deutsch; Englisch für HA-Oberflächen in anderer Sprache)
@@ -3704,7 +3704,7 @@ class SmoobuBookingDialog extends HTMLElement {
       this.gpOn = !!this.gp?.einwilligung;
       // v1.21.0b12 (BETA): Link der Gästemappe (Recht „Gästedaten“)
       this.guide = await this.store.ws("smoobu/guide/get", { ...this.target, reservation_id: this.rid }, { cache: false }).catch(() => null);
-      // v1.21.0b17: Fotos vom Gast – nur angemeldet; für <img> signierte Pfade
+      // v1.21.0b18: Fotos vom Gast – nur angemeldet; für <img> signierte Pfade
       if (this.guide?.fotos?.length) {
         this.guide.fotosSigned = await Promise.all(this.guide.fotos.map((p) => this._hass.callWS({ type: "auth/sign_path", path: p, expires: 3600 })
           .then((r) => r.path).catch(() => null)));
@@ -7751,7 +7751,8 @@ class SmoobuSettingsCard extends SmoobuCard {
       const sub = (title, body) => `<details class="sprop" style="margin-top:8px"><summary><b>${t(title)}</b></summary><div style="margin-top:8px">${body}</div></details>`;
       return `<div class="sprop"><div class="gh"><b>${esc(w.name)}</b><span class="grow"></span>
           <select data-gphase="${esc(w.id)}"><option value="">${t("Phase: aktuell")}</option><option value="vor">${t("vor Anreise")}</option><option value="waehrend">${t("während des Aufenthalts")}</option><option value="abreise">${t("Abreisetag")}</option></select>
-          <button class="btn" data-gpreview="${esc(w.id)}" data-entry="${esc(w.entry_id || this._data?.entry_id || "")}">👁 ${t("Testansicht öffnen")}</button></div>
+          <a class="btn" data-gpreview="${esc(w.id)}" data-entry="${esc(w.entry_id || this._data?.entry_id || "")}" target="_blank" rel="noopener"
+            ${(this._guidePrev || {})[w.id] ? `href="${esc(this._guidePrev[w.id])}"` : ""}>👁 ${t("Testansicht öffnen")}</a></div>
         <div class="sub">${t("Testansicht mit Beispielgast und den gespeicherten Einstellungen – vorher speichern. Buttons haben dort keine Wirkung.")}</div>
         ${sub("Gestaltung", `${this.fld("Akzentfarbe", `<input type="color" data-gx="${k("farbe")}" value="${esc(c.farbe || "#2f6b55")}" style="width:56px;height:36px;padding:2px;border-radius:10px;cursor:pointer">`, "", "guide_content")}
           ${this.fld("Titelbild", img("titelbild"), "Großes Foto oben (JPG/PNG/WebP, max. 6 MB) – auch App-Symbol.", "guide_content")}
@@ -8248,7 +8249,7 @@ class SmoobuSettingsCard extends SmoobuCard {
     root.querySelectorAll("[data-fstart]").forEach((sel) => sel.addEventListener("change", () => {
       d.focus_roles = { ...(d.focus_roles || {}), [sel.dataset.fstart]: sel.value }; this.refreshFoot();
     }));
-    // v1.21.0b17: Gästemappe-Editor (Pfad „apt|a.b.c“), Listen, Bereiche, Bilder, Testansicht
+    // v1.21.0b18: Gästemappe-Editor (Pfad „apt|a.b.c“), Listen, Bereiche, Bilder, Testansicht
     root.querySelectorAll("[data-gx]").forEach((el) => el.addEventListener(el.tagName === "SELECT" || el.type === "checkbox" || el.type === "color" ? "change" : "input", () => {
       const [apt, path] = el.dataset.gx.split("|");
       const v = el.type === "checkbox" ? el.checked : el.value;
@@ -8291,17 +8292,30 @@ class SmoobuSettingsCard extends SmoobuCard {
       });
       redraw();
     }));
-    root.querySelectorAll("[data-gpreview]").forEach((b) => b.addEventListener("click", async () => {
-      const apt = b.dataset.gpreview;
+    // v1.21.0b18: Testansicht als echter Link (window.open nach await blockieren HA-App und Popup-Blocker)
+    this._guidePrev = this._guidePrev || {};
+    const prevHref = (apt) => {
+      const base = this._guidePrev[apt];
       const ph = root.querySelector(`[data-gphase="${apt}"]`)?.value || "";
-      const win = window.open("", "_blank");
-      try {
-        const r = await this._hass.callWS({ type: "smoobu/guide/preview", entry_id: b.dataset.entry, apartment_id: Number(apt) });
-        if (!r.link) { win?.close(); toast(t(r.grund === "aus" ? "Gästemappe ist aus – einschalten und speichern." : "Keine URL für Home Assistant gefunden.")); return; }
-        const url = r.link + (ph ? `?phase=${ph}` : "");
-        if (win) win.location = url; else window.open(url, "_blank");
-      } catch (e) { win?.close(); toast(`${t("Fehler")}: ${e?.message || e}`); }
-    }));
+      return base ? base + (ph ? `?phase=${ph}` : "") : null;
+    };
+    root.querySelectorAll("[data-gpreview]").forEach((a) => {
+      const apt = a.dataset.gpreview;
+      const set = () => { const h = prevHref(apt); if (h) a.setAttribute("href", h); };
+      root.querySelector(`[data-gphase="${apt}"]`)?.addEventListener("change", set);
+      if (this._guidePrev[apt]) { set(); }
+      else if (d.guide_enabled) {
+        this._hass.callWS({ type: "smoobu/guide/preview", entry_id: a.dataset.entry, apartment_id: Number(apt) })
+          .then((r) => { if (r.link) { this._guidePrev[apt] = r.link; set(); } else a.dataset.grund = r.grund || ""; })
+          .catch((e) => { a.dataset.grund = e?.message || "fehler"; });
+      }
+      a.addEventListener("click", (e) => {
+        if (a.getAttribute("href")) return; // normaler Link – öffnet direkt
+        e.preventDefault();
+        toast(t(!d.guide_enabled || a.dataset.grund === "aus" ? "Gästemappe ist aus – einschalten und speichern."
+          : a.dataset.grund === "keine_url" ? "Keine URL für Home Assistant gefunden." : "Link wird geladen – bitte gleich noch einmal tippen."));
+      });
+    });
     // v1.21.0b11: Thermostat je Wohnung (Stammgäste)
     root.querySelectorAll("[data-gclim]").forEach((el) => el.addEventListener("input", () => {
       d.guest_climate = { ...(d.guest_climate || {}), [el.dataset.gclim]: el.value.trim() }; this.refreshFoot();
