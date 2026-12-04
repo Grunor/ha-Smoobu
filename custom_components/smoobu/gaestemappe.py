@@ -5,7 +5,7 @@ Entscheidungen Betreiber (03.12.2026):
   ausliefert (ohne Anmeldung). Voraussetzung: HA ist von außen erreichbar (externe URL, z. B. Nabu Casa).
 - Die Integration schickt den Link automatisch `guide_send_days` Tage vor der Anreise per Smoobu-Nachricht
   (Text einstellbar; 0 = nicht automatisch). Platzhalter `{{ gaestemappe }}` in eigenen Antworten.
-- Gültig ab `guide_send_days` (mind. 14) Tagen vor der Anreise bis 1 Tag nach der Abreise; Storno → ungültig.
+- Gültig ab Buchung bis 7 Tage nach der Abreise (bis v1.21.0b20: ab 14 Tage vorher bis 1 Tag danach); Storno → ungültig.
 
 „Gästemappe 2.0“ (v1.21.0b15, Wunsch Betreiber 03.12.2026: „etwas Überwältigendes“):
 - Modernes, mobiles Design (Titelbild, Karten, Akzentfarbe, Hell/Dunkel), Deutsch/Englisch nach Buchungssprache.
@@ -21,7 +21,7 @@ Entscheidungen Betreiber (03.12.2026):
   (departureTime), damit gelten Wohnung, Reinigungsfenster und Türcode ab dann als frei.
 - **Verlängerung / späterer Check-out** (je Wohnung einschaltbar): nur angeboten, wenn die Wohnung danach frei ist
   (keine Anreise am Abreisetag bzw. freie Folgenächte, höchstens 7). Der Gast stellt eine **Anfrage** – sie geht
-  als Smoobu-Notiz und Push an den Betreiber, der selbst bestätigt (nichts wird automatisch gebucht).
+  als interne Smoobu-Nachricht und Push an den Betreiber, der selbst bestätigt (nichts wird automatisch gebucht).
 - **Haus steuern** (Wunsch Betreiber 03.12.2026): Heizung (Solltemperatur in ±0,5-°C-Schritten, nur im eingestellten
   Bereich, Standard 16–24 °C) und Licht/Schalter ein/aus – nur für je Wohnung **ausdrücklich freigegebene**
   Entitäten (climate, light, switch, input_boolean), nur **während des Aufenthalts** (Check-in bis Check-out),
@@ -50,9 +50,11 @@ Entscheidungen Betreiber (03.12.2026):
 - Bilder (Titelbild, Anreise-Fotos, Anleitungen) werden in HA hochgeladen (.storage/smoobu_gaestemappe) und nur
   über einen gültigen Link ausgeliefert.
 
-Sicherheit: 32 Zeichen Zufall, Sperre nach vielen Fehlversuchen je IP, `noindex`, kein Caching, keine Referrer;
-Skripte nur aus derselben Quelle (CSP 'self'); der Gast kann nichts steuern, nur „abgereist“ melden (einmal,
-nur am Abreisetag). Wer den Link hat, sieht den Türcode, solange er gilt (README-Hinweis).
+Sicherheit: 32 Zeichen Zufall, Sperre nach vielen Fehlversuchen je IP (gültige Links nie), `noindex`, kein Caching,
+keine Referrer; Skripte nur aus derselben Quelle (CSP 'self'). Der Gast kann nur ausdrücklich freigegebene Geräte
+während seines Aufenthalts bedienen und Anfragen/Rückmeldungen senden (je Art begrenzt); „abgereist“ nur am letzten
+Tag. Wer den Link hat, sieht den Türcode, solange er gilt, und das WLAN-Passwort (README-Hinweis).
+Link gültig ab Buchung bis VALID_AFTER_DAYS nach Abreise (v1.21.0b21).
 """
 
 from __future__ import annotations
@@ -90,7 +92,8 @@ CONF_GUIDE_SEND_DAYS = "guide_send_days"  # 0 = nicht automatisch senden
 CONF_GUIDE_MESSAGE = "guide_message"      # Text (DE), {vorname} und {link}
 CONF_GUIDE_MESSAGE_EN = "guide_message_en"
 DEFAULT_SEND_DAYS = 3
-MIN_VALID_DAYS = 14
+MIN_VALID_DAYS = 14  # nur noch Untergrenze (Kompatibilität)
+VALID_AFTER_DAYS = 7
 DEFAULT_MESSAGE = "Hallo {vorname},\n\nhier ist eure digitale Gästemappe mit allen Infos zur Anreise, WLAN und Hausregeln:\n{link}\n\nGute Anreise!"
 DEFAULT_MESSAGE_EN = "Hello {vorname},\n\nhere is your digital guest guide with everything about arrival, Wi-Fi and house rules:\n{link}\n\nSafe travels!"
 PLACEHOLDER_RE = re.compile(r"\{\{\s*g(?:ä|ae|a)stemappe\s*\}\}", re.IGNORECASE)
@@ -253,6 +256,8 @@ def validate_config(cfg: Any) -> dict[str, Any]:
             raise ValueError("invalid_link")
     live = []
     for row in (cfg.get("live") or [])[:12]:
+        if isinstance(row, dict) and not str(row.get("entity") or "").strip():
+            continue  # leere Zeile aus dem Editor
         if not isinstance(row, dict) or not ENTITY_RE.fullmatch(str(row.get("entity") or "")):
             raise ValueError("invalid_entity")
         live.append({"entity": str(row["entity"]), **{f: _txt(row.get(f), 80) for f in ("label", "label_en", "symbol") if _txt(row.get(f))}})
@@ -260,7 +265,9 @@ def validate_config(cfg: Any) -> dict[str, Any]:
         out["live"] = live
     ctrl = []
     for row in (cfg.get("steuerung") or [])[:12]:
-        ent = str((row or {}).get("entity") or "")
+        ent = str((row or {}).get("entity") or "").strip()
+        if not ent:
+            continue  # leere Zeile aus dem Editor
         if not ENTITY_RE.fullmatch(ent) or ent.split(".")[0] not in CONTROL_DOMAINS:
             raise ValueError("invalid_entity")
         r = {"entity": ent, **{f: _txt(row.get(f), 80) for f in ("label", "label_en", "symbol") if _txt(row.get(f))}}
@@ -324,14 +331,22 @@ def fill(text: str, link: str | None) -> str:
 
 
 def valid_range(rec: dict[str, Any], send_days: int) -> tuple[date, date]:
+    """v1.21.0b21: gültig ab Buchung (bis 1 Jahr vor Anreise) bis VALID_AFTER_DAYS nach Abreise – vorher war ein
+    früh geteilter Link (z. B. Platzhalter in der Buchungsbestätigung) bis 14 Tage vor Anreise „nicht gefunden“,
+    und „Wiederkommen“/Bewertung waren schon am Tag nach der Abreise weg. Der Türcode ist ohnehin zeitgesteuert."""
     arr, dep = date.fromisoformat(rec["anreise"]), date.fromisoformat(rec["abreise"])
-    return arr - timedelta(days=max(send_days, MIN_VALID_DAYS)), dep + timedelta(days=1)
+    return arr - timedelta(days=max(send_days, 366)), dep + timedelta(days=VALID_AFTER_DAYS)
 
 
 def blocked_ip(ip: str, now: float | None = None) -> bool:
     now = now or _time.monotonic()
     hits = [t for t in _FAILS.get(ip, []) if now - t < FAIL_WINDOW]
-    _FAILS[ip] = hits
+    if hits:
+        _FAILS[ip] = hits
+    else:
+        _FAILS.pop(ip, None)
+    if len(_FAILS) > 5000:  # Schutz vor wachsender Liste
+        _FAILS.clear()
     return len(hits) >= FAIL_LIMIT
 
 
@@ -514,22 +529,25 @@ def render(ctx: dict[str, Any]) -> str:
     tr: dict[str, str] = ctx.get("tr") or {}
     collect: set[str] | None = ctx.get("collect")
 
-    def X(src: str, raw: bool = False) -> str:
-        """v1.21.0b19: Übersetzung in die Gastsprache (nicht de/en) – Quelle sammeln bzw. aus dem Cache nehmen."""
+    def X(src: str, raw: bool = False, fallback: str | None = None) -> str:
+        """v1.21.0b19: Übersetzung in die Gastsprache (nicht de/en) – Quelle sammeln bzw. aus dem Cache nehmen.
+        v1.21.0b21: ohne Übersetzung `fallback` (englische Fassung des Inhalts), sonst die Quelle."""
         if lang in ("de", "en") or not src:
             return src
         if collect is not None:
             collect.add(src)
         out = tr.get(src)
         if out is None:
-            return src
+            return fallback or src
         if raw:
             return out
         return re.sub(r"&lt;(/?b)&gt;", r"<\1>", html.escape(out))  # nur <b> zulassen
 
     L = (lambda de, e: de if lang == "de" else (e if lang == "en" else X(e)))  # noqa: E731
-    T = (lambda k: (cfg.get(k) or "") if lang == "de" else ((cfg.get(f"{k}_en") or cfg.get(k) or "") if lang == "en" else X(cfg.get(k) or "", raw=True)))  # noqa: E731
-    pick = (lambda row, k: (row.get(k) or "") if lang == "de" else ((row.get(f"{k}_en") or row.get(k) or "") if lang == "en" else X(row.get(k) or "", raw=True)))  # noqa: E731
+    T = (lambda k: (cfg.get(k) or "") if lang == "de" else ((cfg.get(f"{k}_en") or cfg.get(k) or "") if lang == "en"
+         else X(cfg.get(k) or "", raw=True, fallback=cfg.get(f"{k}_en"))))  # noqa: E731
+    pick = (lambda row, k: (row.get(k) or "") if lang == "de" else ((row.get(f"{k}_en") or row.get(k) or "") if lang == "en"
+            else X(row.get(k) or "", raw=True, fallback=row.get(f"{k}_en"))))  # noqa: E731
     esc = html.escape
     loc = dt_util.as_local
     wd = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"]
@@ -553,13 +571,15 @@ def render(ctx: dict[str, Any]) -> str:
     if phase == "vor":
         extra = (f"<div class='count num'><b>{days}</b><span>{L('Tage bis zur Anreise' if days != 1 else 'Tag bis zur Anreise', 'days to go' if days != 1 else 'day to go')}</span></div>"
                  if days > 0 else f"<div class='count'><b>{L('Heute', 'Today')}</b><span>{L('ist Anreise', 'is arrival day')}</span></div>")
-        extra = extra.replace("<b>", f"<b aria-label='{L('Noch', 'Only')} {days}'>", 1)
+        if days > 0:
+            extra = extra.replace("<b>", f"<b aria-label='{L('Noch', 'Only')} {days}'>", 1)
     elif phase in ("waehrend", "abreise"):
         total = max(nights, 1)
         day = min(max((now.date() - start.date()).days + 1, 1), total)
         pct = min(max((now - start) / (end - start), 0), 1) if end > start else 1
+        left = L("Abreise heute", "Departure today") if phase == "abreise" else f"{L('Nacht', 'Night')} {day} {L('von', 'of')} {total}"
         extra = (f"<div class='prog'><div class='bar'><i style='--p:{pct * 100:.0f}%'></i></div>"
-                 f"<div class='t num'><span>{L('Nacht', 'Night')} {day} {L('von', 'of')} {total}</span><span>{L('Check-out', 'Check-out')} {co:%H:%M}</span></div></div>")
+                 f"<div class='t num'><span>{left}</span><span>{L('Check-out', 'Check-out')} {co:%H:%M}</span></div></div>")
     welcome = T("willkommen") or L("Hier findet ihr alles für euren Aufenthalt.", "Everything you need for your stay.")
     hero = (f"<header class='hero{' img' if hero_img else ''}' id='top'><div class='brand'><span>{apt}</span>"
             f"<span class='pill'><i></i>{pill}</span></div><div class='wrap'>"
@@ -1207,7 +1227,8 @@ class GuestGuide:
         base = URL_PATH.format(token=token)
         return {"name": apt, "short_name": apt[:12], "start_url": base, "scope": base + "/", "display": "standalone",
                 "background_color": "#f3f5f4", "theme_color": cfg.get("farbe") or "#2f6b55",
-                "icons": [{"src": f"{base}/icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any"}]}
+                "icons": [{"src": f"{base}/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+                          {"src": f"{base}/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"}]}
 
     async def extend_options(self, r: dict[str, Any], cfg: dict[str, Any], start: datetime, end: datetime, test: bool) -> dict[str, Any]:
         """Späterer Check-out / Verlängerung, nur wenn die Wohnung danach frei ist."""
@@ -1314,7 +1335,7 @@ class GuestGuide:
         return True
 
     async def request_extension(self, token: str, art: str, nights: int, now: datetime) -> bool:
-        """Anfrage des Gastes → Smoobu-Notiz an den Betreiber + Push; je Art einmal. Testansicht ohne Wirkung."""
+        """Anfrage des Gastes → interne Smoobu-Nachricht + Push; je Art einmal. Testansicht ohne Wirkung."""
         found = self.lookup(token, now)
         if not found or art not in ("spaet", "verlaengern"):
             return False
@@ -1352,8 +1373,8 @@ class GuestGuide:
 
     async def feedback(self, token: str, idx: int | None, comment: str, now: datetime,
                        photo: tuple[bytes, str] | None = None) -> bool:
-        """Schnell-Rückmeldung (idx=None: freie Nachricht mit Kommentar/Foto) → Push an den Betreiber + Zeile in der
-        Smoobu-Notiz. Testansicht ohne Wirkung."""
+        """Schnell-Rückmeldung (idx=None: freie Nachricht mit Kommentar/Foto) → Push an den Betreiber + interne
+        Nachricht im Smoobu-Verlauf. Testansicht ohne Wirkung."""
         found = self.lookup(token, now)
         if not found:
             return False
@@ -1446,9 +1467,11 @@ class GuestGuide:
             phone = board._phone(uid) if uid else None  # noqa: SLF001
             if phone:
                 phones.append(phone)
-        try:
-            await notifier.send("reinigung", "🧳 Gast ist abgereist", text, {"tag": f"smoobu_abgereist_{r['id']}"},
-                                check_enabled=False, urgent=True, **({"to": phones} if phones else {}))
+        data = {"tag": f"smoobu_abgereist_{r['id']}"}
+        try:  # v1.21.0b21: Gastgeber/Zuweisende immer, die zugewiesene Reinigungskraft zusätzlich
+            await notifier.send("reinigung", "🧳 Gast ist abgereist", text, data, check_enabled=False, urgent=True)
+            if phones:
+                await notifier.send("reinigung", "🧳 Gast ist abgereist", text, data, check_enabled=False, urgent=True, to=phones)
         except Exception as err:  # noqa: BLE001
             _LOGGER.warning("Smoobu Gästemappe: Abreise-Push fehlgeschlagen: %s", err)
 
@@ -1548,13 +1571,12 @@ def _guides(hass: HomeAssistant) -> list[GuestGuide]:
     return out
 
 
-def _icon_png(color: str) -> bytes:
-    """Einfaches App-Symbol (einfarbig, 512×512 PNG) ohne Zusatzbibliothek."""
+def _icon_png(color: str, size: int = 512) -> bytes:
+    """Einfaches App-Symbol (einfarbig, size×size PNG) ohne Zusatzbibliothek – Größe wie im Manifest angegeben."""
     import struct  # noqa: PLC0415
     import zlib  # noqa: PLC0415
 
     r, g, b = (int(color[i:i + 2], 16) for i in (1, 3, 5))
-    size = 64
     raw = b"".join(b"\x00" + bytes((r, g, b)) * size for _ in range(size))
 
     def chunk(t: bytes, d: bytes) -> bytes:
@@ -1577,9 +1599,10 @@ class GuestGuideView(HomeAssistantView):
 
     async def get(self, request: web.Request, token: str, part: str | None = None, bild: str | None = None) -> web.Response:
         ip = request.remote or "?"
-        if blocked_ip(ip):
-            return web.Response(status=429, text="Too many requests", headers=HEADERS)
         now = dt_util.now()
+        # v1.21.0b21: gültige Links nie sperren – hinter Nabu Casa/Proxy teilen sich alle Aufrufe oft eine IP
+        if blocked_ip(ip) and not any(g.lookup(token, now) for g in _guides(self.hass)):
+            return web.Response(status=429, text="Too many requests", headers=HEADERS)
         if len(token) >= 20:
             for guide in _guides(self.hass):
                 if not guide.lookup(token, now):
@@ -1597,14 +1620,15 @@ class GuestGuideView(HomeAssistantView):
                     return web.Response(text=json.dumps(guide.manifest(token, now)), content_type="application/manifest+json", headers=HEADERS)
                 if part == "app.js":
                     return web.Response(text=APP_JS, content_type="application/javascript", headers=HEADERS)
-                if part == "icon.png":
+                if part in ("icon.png", "icon-512.png", "icon-192.png"):
                     found = guide.lookup(token, now)
                     cfg = guide.cfg(found[1]["wohnung_id"]) if found else {}
-                    if cfg.get("titelbild"):
+                    if part == "icon.png" and cfg.get("titelbild"):  # Apple-Symbol: gern das Titelbild
                         img = await guide.read_image(cfg["titelbild"])
                         if img:
                             return web.Response(body=img[0], content_type=img[1], headers=HEADERS)
-                    return web.Response(body=_icon_png(cfg.get("farbe") or "#2f6b55"), content_type="image/png", headers=HEADERS)
+                    size = 192 if part == "icon-192.png" else 512
+                    return web.Response(body=_icon_png(cfg.get("farbe") or "#2f6b55", size), content_type="image/png", headers=HEADERS)
                 if part:
                     break
                 page = await guide.page(token, now, request.query.get("phase"), request.query.get("lang"))
@@ -1615,9 +1639,10 @@ class GuestGuideView(HomeAssistantView):
 
     async def post(self, request: web.Request, token: str, part: str | None = None, bild: str | None = None) -> web.Response:
         ip = request.remote or "?"
-        if blocked_ip(ip) or part not in ("abreise", "anfrage", "steuern", "rueckmeldung"):
-            return web.Response(status=429 if blocked_ip(ip) else 404, text="", headers=HEADERS)
         now = dt_util.now()
+        valid = any(g.lookup(token, now) for g in _guides(self.hass))
+        if (blocked_ip(ip) and not valid) or part not in ("abreise", "anfrage", "steuern", "rueckmeldung"):
+            return web.Response(status=429 if blocked_ip(ip) else 404, text="", headers=HEADERS)
         for guide in _guides(self.hass):
             if guide.lookup(token, now):
                 if part == "abreise":

@@ -250,3 +250,59 @@ async def test_wiederkommen_paypal_extras(hass, setup, aioclient_mock, hass_clie
     n = len([c for c in aioclient_mock.mock_calls if "send-message-to-host" in str(c[1])])
     await client.post(path + "/anfrage", data={"art": "neu", "von": "2026-11-10", "bis": "2026-11-12"}, allow_redirects=False)
     assert len([c for c in aioclient_mock.mock_calls if "send-message-to-host" in str(c[1])]) == n  # belegt → abgelehnt
+
+
+def test_review_korrekturen_logik():
+    """v1.21.0b21 (Prüfung): leere Editor-Zeilen, Gültigkeit, Fallback Englisch, Kopfzeile am Abreisetag."""
+    clean = gm.validate_config({"live": [{"entity": ""}, {"entity": "sensor.a"}], "steuerung": [{"entity": "  "}]})
+    assert clean["live"] == [{"entity": "sensor.a"}] and "steuerung" not in clean
+    rec = {"anreise": "2026-12-20", "abreise": "2026-12-23"}
+    frm, until = gm.valid_range(rec, 3)
+    assert frm.isoformat() <= "2026-11-20" and until.isoformat() == "2026-12-30"  # 30 Tage vorher gültig, 7 Tage danach
+    start = datetime.fromisoformat("2026-11-18T16:00:00+01:00")
+    end = datetime.fromisoformat("2026-11-21T11:00:00+01:00")
+    cfg = gm.validate_config({"hausregeln": "Ruhe ab 22 Uhr", "hausregeln_en": "Quiet after 10 pm"})
+    base = {"rec": {"id": 1, "anreise": "2026-11-18", "abreise": "2026-11-21", "naechte": 3}, "apt": "Demo", "cfg": cfg,
+            "start": start, "end": end, "base": "/x"}
+    nl = gm.render({**base, "rec": {**base["rec"], "sprache": "nl"}, "now": start + timedelta(days=1)})
+    assert "Quiet after 10 pm" in nl and "Ruhe ab 22 Uhr" not in nl  # ohne Übersetzung Englisch statt Deutsch
+    leave = gm.render({**base, "now": end - timedelta(hours=2)})
+    assert "Abreise heute" in leave and "Nacht 3 von 3" not in leave
+    today = gm.render({**base, "now": datetime.fromisoformat("2026-11-18T10:00:00+01:00")})
+    assert "Noch 0" not in today and "Heute" in today
+    png = gm._icon_png("#336699", 192)
+    import struct as _s
+    assert png[:8] == b"\x89PNG\r\n\x1a\n" and _s.unpack(">II", png[16:24]) == (192, 192)
+
+
+async def test_review_sperre_trifft_keine_gueltigen_links(hass, setup, hass_client_no_auth, hass_ws_client):  # noqa: F811
+    """v1.21.0b21: viele Fehlversuche derselben IP (z. B. alle über Nabu Casa) sperren gültige Links nicht."""
+    await async_process_ha_core_config(hass, {"external_url": "https://ha.example.org"})
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    hass.config_entries.async_update_entry(entry, options={**entry.options, "guide_enabled": True})
+    await hass.async_block_till_done()
+    ws = await hass_ws_client(hass)
+    await ws.send_json({"id": 1, "type": "smoobu/guide/get", "reservation_id": 2})
+    path = (await ws.receive_json())["result"]["link"].removeprefix("https://ha.example.org")
+    client = await hass_client_no_auth()
+    gm._FAILS.clear()
+    for i in range(gm.FAIL_LIMIT + 2):
+        await client.get(f"/api/smoobu/mappe/falsch-{i:030d}")
+    assert (await client.get("/api/smoobu/mappe/nochmal-falsch-000000000000000")).status == 429
+    assert (await client.get(path)).status == 200  # gültiger Link trotzdem
+    assert (await client.get(path + "/icon-512.png")).status == 200
+    gm._FAILS.clear()
+
+
+async def test_review_lesen_darf_nicht_schreiben(hass, setup, hass_ws_client, hass_read_only_user, hass_read_only_access_token):  # noqa: F811
+    """v1.21.0b21: Rolle „Lesen“ (gaeste ohne belegung) darf Adresse und Vorlieben nicht ändern."""
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    hass.config_entries.async_update_entry(entry, options={**entry.options, "user_roles": {hass_read_only_user.id: "lesen"}})
+    await hass.async_block_till_done()
+    ws = await hass_ws_client(hass, hass_read_only_access_token)
+    await ws.send_json({"id": 1, "type": "smoobu/guestprefs/get", "reservation_id": 1})
+    assert (await ws.receive_json())["success"]  # sehen ja
+    await ws.send_json({"id": 2, "type": "smoobu/guestprefs/set", "reservation_id": 1, "einwilligung": True, "vorlieben": "x"})
+    assert (await ws.receive_json())["error"]["code"] == "unauthorized"
+    await ws.send_json({"id": 3, "type": "smoobu/booking/address", "reservation_id": 2, "strasse": "Weg 1"})
+    assert (await ws.receive_json())["error"]["code"] == "unauthorized"

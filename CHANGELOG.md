@@ -13,6 +13,21 @@ Changes are collected on the `develop` branch under "Unreleased". A release is c
 - Doku: Button „Im Marketplace öffnen“ (My Home Assistant) oben in der README und bei der Installation – öffnet Smoobu direkt im Marketplace der eigenen Instanz / docs: "Open in Marketplace" button (My Home Assistant) at the top of the README and in the installation section
 - Doku: deutlicher Hinweis oben in der README, im Screenshot-Abschnitt und in `docs/screenshots/README.md`, dass alle Namen, Buchungen, Beträge und Nachrichten in Bildern, Beispielen und Tests frei erfunden sind / docs: clear notice that all names, bookings, amounts and messages in images, examples and tests are made up
 
+## 1.21.0b21
+
+Korrekturen aus einer gründlichen Prüfung der Betas / fixes from a thorough review of the betas:
+- Gästemappe: gültige Links werden nie mehr durch die Sperre nach Fehlversuchen blockiert – hinter Nabu Casa/Proxy teilen sich alle Aufrufe eine IP, ein Bot hätte die Mappe für alle Gäste sperren können
+- Gästemappe: Link gültig **ab Buchung bis 7 Tage nach Abreise** (vorher erst 14 Tage vor Anreise – ein früh geteilter Link war „nicht gefunden“ – und nur bis 1 Tag danach, „Wiederkommen“/Bewertung waren zu schnell weg)
+- Gästemappe: App-Symbol in den Größen, die das Manifest angibt (512/192 px) – vorher 64 px als 512 deklariert, Android verweigerte ggf. das Installieren
+- Gästemappe: andere Sprachen zeigen ohne (fertige) Übersetzung die **englischen** Inhalte statt der deutschen
+- Gästemappe: „Wir sind abgereist“ informiert jetzt immer euch **und** die zugewiesene Reinigungskraft (vorher nur sie)
+- Gästemappe: Kopfzeile am Abreisetag „Abreise heute“ statt „Nacht 3 von 3“; kein „Noch 0 Tage“ am Anreisetag
+- Gästemappe-Editor: leere Zeilen bei „Live-Werte“/„Haus steuern“ blockieren das Speichern nicht mehr; Entitätsfelder verlieren beim Tippen nicht mehr den Fokus
+- Stammgäste: Sollwerte aus **Automationen/Skripten** (Nachtabsenkung, Vorheizen) werden nicht mehr als Wunschtemperatur gelernt
+- Rechte: Adresse ändern und Stammgast-Vorlieben speichern brauchen zusätzlich „Belegung ändern“ – die Rolle „Lesen“ konnte bisher schreiben
+- Doku/Kommentare an den Stand angepasst
+- / guest guide: valid links never rate-limited, valid from booking until 7 days after departure, correct app icon sizes, English fallback for untranslated languages, departure push to host and cleaner, header fixes; editor fixes; returning guests ignore automation setpoints; write rights for address/preferences require "belegung"
+
 ## 1.21.0b20
 
 - Gästemappe-Übersetzung: kleinere Portionen (die KI brach bei vielen Texten mit „output token limit“ ab), fehlgeschlagene Portionen blockieren die übrigen nicht; die Seite wartet höchstens 20 s und zeigt Fehlendes so lange auf Englisch, die Übersetzung läuft im Hintergrund fertig / guest guide translation: smaller chunks, background completion

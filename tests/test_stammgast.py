@@ -55,3 +55,21 @@ async def test_vorlieben_lernen_vorheizen(hass, setup, hass_ws_client, freezer):
     # Einwilligung entfernen → alles gelöscht
     r = (await _call(ws, 4, type="smoobu/guestprefs/set", reservation_id=1, einwilligung=False))["result"]
     assert r["einwilligung"] is False and gp.prefs == {}
+
+
+async def test_automation_sollwert_wird_nicht_gelernt(hass, setup, hass_ws_client):  # noqa: F811
+    """v1.21.0b21: Sollwerte aus Automationen (Kontext mit parent_id, z. B. Nachtabsenkung) sind keine Gast-Vorliebe."""
+    from homeassistant.core import Context
+
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    ws = await hass_ws_client(hass)
+    hass.config_entries.async_update_entry(entry, options={**entry.options, "guest_climate": {"123": "climate.wohnzimmer"}})
+    await hass.async_block_till_done()
+    gp = hass.config_entries.async_entries(DOMAIN)[0].runtime_data.guestprefs
+    await _call(ws, 1, type="smoobu/guestprefs/set", reservation_id=1, einwilligung=True, vorlieben="", temperatur=21.0)
+    hass.states.async_set("climate.wohnzimmer", "heat", {"temperature": 17.0}, context=Context(parent_id="automation-run"))
+    await gp.async_run(datetime.fromisoformat("2026-11-15T12:00:00+01:00"))
+    assert gp.get(1)["temperatur"] == 21.0
+    hass.states.async_set("climate.wohnzimmer", "heat", {"temperature": 22.5}, context=Context())
+    await gp.async_run(datetime.fromisoformat("2026-11-15T12:15:00+01:00"))
+    assert gp.get(1)["temperatur"] == 22.5

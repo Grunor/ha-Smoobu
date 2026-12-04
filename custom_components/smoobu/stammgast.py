@@ -4,7 +4,8 @@ Entscheidungen Betreiber (03.12.2026):
 - Nur mit **Einwilligung** des Gastes (Schalter je Gast in den Buchungsdetails). Ohne Einwilligung wird nichts
   gespeichert; Einwilligung aus → alle Daten des Gastes sofort gelöscht.
 - Gemerkt werden **Vorlieben** (freier Text, z. B. „Babybett, extra Kissen“) und die **Wunschtemperatur**: der
-  Sollwert am Thermostat der Wohnung, solange der Gast da ist (automatisch gelernt, von Hand änderbar).
+  Sollwert am Thermostat der Wohnung, solange der Gast da ist (automatisch gelernt, von Hand änderbar). Nicht
+  gelernt werden Sollwerte, die eine Automation/ein Skript gesetzt hat (Kontext mit parent_id, v1.21.0b21).
 - Beim nächsten Aufenthalt: Vorlieben in den Buchungsdetails, im Reinigungsboard („Vorbereiten“) und in
   „Wartet auf dich“; die Wunschtemperatur wird `guest_preheat_h` Stunden vor dem Check-in gesetzt.
 - Daten nur lokal (Store), je Gast löschbar; nach RETENTION_YEARS ohne Aufenthalt automatisch gelöscht.
@@ -177,6 +178,10 @@ class GuestPrefs:
                 try:
                     target = float(st.attributes.get("temperature")) if st and st.state not in ("off", "unavailable") else None
                 except (TypeError, ValueError):
+                    target = None
+                # v1.21.0b21: Sollwerte aus Automationen/Skripten (Nachtabsenkung, Vorheizen, Sperren) sind keine
+                # Gast-Vorliebe – deren Kontext hat eine parent_id; Gerät (Drehrad) oder App haben keine.
+                if st is not None and st.context is not None and st.context.parent_id:
                     target = None
                 if target is not None and MIN_TEMP <= target <= MAX_TEMP and target != p.get("temperatur"):
                     p.update({"temperatur": round(target, 1), "temperatur_gelernt": now.isoformat(timespec="minutes")})

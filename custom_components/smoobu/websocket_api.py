@@ -1334,7 +1334,8 @@ async def ws_booking_address(hass: HomeAssistant, connection: websocket_api.Acti
     except vol.Invalid as err:
         connection.send_error(msg["id"], "not_found", str(err))
         return
-    if not _guard(connection, msg, [c], "gaeste"):
+    # v1.21.0b21: schreibt in Smoobu → zusätzlich „belegung“ (Rolle „Lesen“ hat nur „gaeste“)
+    if not _guard(connection, msg, [c], "gaeste") or not _guard(connection, msg, [c], "belegung"):
         return
     rid = msg["reservation_id"]
     record = next((r for r in c.records_all() if r["id"] == rid), None)
@@ -1755,13 +1756,14 @@ def ws_guestprefs_get(hass: HomeAssistant, connection: websocket_api.ActiveConne
 )
 @websocket_api.async_response
 async def ws_guestprefs_set(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
-    """v1.21.0b11: speichern (nur mit Einwilligung); einwilligung=False löscht alle Daten dieses Gastes."""
+    """v1.21.0b11: speichern (nur mit Einwilligung); einwilligung=False löscht alle Daten dieses Gastes.
+    v1.21.0b21: Schreiben zusätzlich mit „belegung“ (Rolle „Lesen“ darf nur sehen)."""
     try:
         c, _apt = _resolve(hass, msg)
     except vol.Invalid as err:
         connection.send_error(msg["id"], "not_found", str(err))
         return
-    if not _guard(connection, msg, [c], "gaeste"):
+    if not _guard(connection, msg, [c], "gaeste") or not _guard(connection, msg, [c], "belegung"):
         return
     try:
         res = await c.guestprefs.set(msg["reservation_id"], msg["einwilligung"], msg.get("vorlieben"), msg.get("temperatur"))
