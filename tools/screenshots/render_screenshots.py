@@ -154,15 +154,17 @@ def _shots(base: str, token: str, set_options) -> list[str]:
         done.append("datenschutz_probelauf.png")
         page.get_by_text("Schließen").click()
         page.set_viewport_size({"width": 1212, "height": 1000})
-        card("buchungsdetails", "smoobu-bookings-card",
+        # Zeitraum „Nächste 12 Monate“: Demo-Buchungen liegen bis ~5 Wochen in der Zukunft – im Dezember sonst
+        # außerhalb des Standard-Zeitraums „Jahr“ (Screenshot scheiterte datumsabhängig)
+        card("buchungsdetails", "smoobu-bookings-card", {"period": "gesamt"},
              prepare=lambda el: el.locator("tr[data-id]", has_text="Lukas Berg").first.click(), dialog=True)
         # v1.17.0: Buchung mit offener Zahlung + offener Anzahlung → Buttons „Zahlung/Anzahlung erhalten“
-        card("buchungsdetails_zahlung", "smoobu-bookings-card",
+        card("buchungsdetails_zahlung", "smoobu-bookings-card", {"period": "gesamt"},
              prepare=lambda el: el.locator("tr[data-id]", has_text="Lea Kraus").first.click(), dialog=True)
 
         # v1.18.0: Umbuchen (Beta) an einer Direktbuchung – Zeitraum um einen Tag verschieben und prüfen
         page.set_viewport_size({"width": 1212, "height": 1300})
-        page.evaluate("([t, c, w]) => showCard(t, c, w)", ["smoobu-bookings-card", {}, 1180])
+        page.evaluate("([t, c, w]) => showCard(t, c, w)", ["smoobu-bookings-card", {"period": "gesamt"}, 1180])
         page.wait_for_function("() => { const r = document.querySelector('smoobu-bookings-card')?.shadowRoot;"
                                " return r && r.querySelector('tr[data-id]'); }", timeout=20000)
         # Sophie Sommer (Direktbuchung, heute + 5) statt Paul Hoffmann (heute + 38): die Buchungsliste zeigt

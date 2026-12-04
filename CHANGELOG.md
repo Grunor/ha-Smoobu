@@ -8,6 +8,40 @@ Changes are collected on the `develop` branch under "Unreleased". A release is c
 
 ## Unveröffentlicht / Unreleased
 
+## 1.21.0 – 2026-12-04
+
+**Deutsch**
+- Stabiler Release mit allen Änderungen der Betas 1.21.0b1–1.21.0b21 (Einzelheiten in den Abschnitten unten). Die wichtigsten Neuerungen:
+  - **Digitale Gästemappe (BETA, #1):** je Buchung ein persönlicher Link auf eine moderne, mobile Seite – Aufenthalt, Türcode (erst ab Gültigkeit), Anreise mit Fotos, WLAN mit QR-Code, Wetter, Live-Werte, **Haus steuern** (freigegebene Heizung/Licht), Anleitungen, Umgebung, **Häufige Fragen**, **Rückmeldungen mit Foto**, **„Wir sind abgereist“** (setzt die Abreisezeit in Smoobu), Verlängerung/später Check-out, **Extras** (z. B. Wallbox), **Wiederkommen**, **PayPal**; passt sich der Phase an; in der **Sprache des Gastes** (andere Sprachen per KI); als App auf dem Startbildschirm; Editor mit Testansicht im neuen Reiter **„Gäste“**
+  - **Stammgäste (BETA, #18):** mit Einwilligung Vorlieben und Wunschtemperatur merken, „Vorbereiten“ auf dem Reinigungsboard, Vorheizen vor der Anreise
+  - **Türcode je Reinigungskraft (BETA, #21):** fester persönlicher Code, nur im Fenster der zugewiesenen Reinigung im Schloss
+  - **Reinigung:** offene Reinigungen per Push anbieten („Übernehmen“), Arbeitszeiten und Abwesenheiten je Reinigungskraft (BETA)
+  - **Direktbuchung über „＋“:** Preisberechnung (Nächte, Endreinigung, Aufpreis ab 2. Person, Zusatzoptionen), Stammgast-Vorschlag, Hundeanzahl, **Anschrift** (auch nachträglich in den Buchungsdetails)
+  - **Sperrzeiten** ohne Uhrzeit (optional angebbar), Reinigungs-Sperren mit Titel; Auswertung zeigt Sperrnächte wegen Reinigung gesondert
+  - **„Wartet auf dich“:** neue Buchungen als Hinweis (3 Tage, abhakbar)
+  - **Lexware:** Rechnungsentwurf auch für Kontakte ohne Rechnungsadresse (#25)
+  - BETA-Kennzeichnung entfernt für Umbuchen, Reinigung nachtragen, Person nach Frist anonymisieren, Reinigungszeit je Person, Netzanteil der Stromkosten
+  - Button „Im Marketplace öffnen“ in der README, Manifest-Kategorien
+- **Korrektur gegenüber b21:** der Reiter „Benutzer & Rechte“ zeigte seit b12 statt der Zugangs-Anleitung den Gästemappe-Editor (zwei Funktionen gleichen Namens) – behoben
+- **Hinweise beim Umstieg von 1.20.x**
+  - Keine geänderten Entitäts-IDs
+  - Neue Abhängigkeit `segno` (QR-Code, wird automatisch installiert); nach dem Update Home Assistant neu starten
+  - Gästemappe, Türcode je Reinigungskraft und Stammgäste sind standardmäßig aus; die Gästemappe braucht eine externe URL
+
+**English**
+- Stable release with all changes of betas 1.21.0b1–1.21.0b21 (details below). Main changes:
+  - **Digital guest guide (BETA, #1):** personal link per booking to a modern mobile page – stay, door code (once valid), arrival photos, Wi-Fi QR code, weather, live values, **home control** (approved heating/lights), how-tos, surroundings, **FAQ**, **feedback with photos**, **"we have left"** (sets departure time in Smoobu), extension/late check-out, **extras**, **come back**, **PayPal**; adapts to the stay phase; in the **guest's language** (AI for other languages); installable as an app; editor with preview in the new **"Guests"** tab
+  - **Returning guests (BETA, #18):** with consent remember preferences and preferred temperature, "prepare" hint, pre-heating
+  - **Door code per cleaner (BETA, #21)**
+  - **Cleaning:** offer open cleanings via push, working hours and absences per cleaner (BETA)
+  - **Direct booking via "＋":** price calculation, extras, returning-guest suggestion, number of dogs, **address** (also editable later)
+  - **Blocks** without times (optional), cleaning blocks with a title; blocked nights for cleaning shown separately
+  - **"Waiting for you":** new bookings as a hint
+  - **Lexware:** invoice draft also for contacts without billing address (#25)
+  - BETA labels removed for features up to 1.19; "Open in Marketplace" button; manifest categories
+- **Fix compared to b21:** the "Users & rights" tab showed the guest guide editor instead of the access guide since b12 – fixed
+- **Upgrading from 1.20.x:** no entity ID changes; new dependency `segno` (installed automatically); restart Home Assistant; new features are off by default; the guest guide needs an external URL
+
 - Wartung: Kategorien im Manifest (Kalender & To-dos, Chat-Apps) für Integrationsseite und Marketplace; GitHub-Actions auf Node 24 (checkout v5, setup-python v6) / maintenance: manifest categories; GitHub Actions on Node 24
 - BETA-Kennzeichnung entfernt (freigegeben): Umbuchen, Reinigung nachtragen, Person nach Frist anonymisieren, Reinigungszeit je Person, Netzanteil der Stromkosten / BETA label removed (approved): rebooking, record past cleaning, anonymise cleaner after retention, cleaning time per person, grid share of power costs
 - Doku: Button „Im Marketplace öffnen“ (My Home Assistant) oben in der README und bei der Installation – öffnet Smoobu direkt im Marketplace der eigenen Instanz / docs: "Open in Marketplace" button (My Home Assistant) at the top of the README and in the installation section

@@ -22,7 +22,7 @@
  * der Ausgabe maskiert (esc), damit kein fremdes HTML ausgeführt wird.
  */
 
-const SMOOBU_CARDS_VERSION = "1.21.0b21";
+const SMOOBU_CARDS_VERSION = "1.21.0";
 
 // ---------------------------------------------------------------------------
 // Texte (Deutsch; Englisch für HA-Oberflächen in anderer Sprache)
@@ -3704,7 +3704,7 @@ class SmoobuBookingDialog extends HTMLElement {
       this.gpOn = !!this.gp?.einwilligung;
       // v1.21.0b12 (BETA): Link der Gästemappe (Recht „Gästedaten“)
       this.guide = await this.store.ws("smoobu/guide/get", { ...this.target, reservation_id: this.rid }, { cache: false }).catch(() => null);
-      // v1.21.0b21: Fotos vom Gast – nur angemeldet; für <img> signierte Pfade
+      // v1.21.0b22: Fotos vom Gast – nur angemeldet; für <img> signierte Pfade
       if (this.guide?.fotos?.length) {
         this.guide.fotosSigned = await Promise.all(this.guide.fotos.map((p) => this._hass.callWS({ type: "auth/sign_path", path: p, expires: 3600 })
           .then((r) => r.path).catch(() => null)));
@@ -7711,10 +7711,10 @@ class SmoobuSettingsCard extends SmoobuCard {
   // Schloss-Adapter je Wohnung (kein Schloss, Matter, Z-Wave JS, ZHA, Zigbee2MQTT, eigenes Skript).
   // v1.21.0b13: Reiter „Gäste“ – Gästemappe und Stammgäste
   tabGuests(meta) {
-    return `${this.guideBlock(meta)}${this.guestBlock(meta)}`;
+    return `${this.guestGuideBlock(meta)}${this.guestBlock(meta)}`;
   }
   // v1.21.0b12/b15 (BETA): Gästemappe 2.0 – Schalter, Versand, Gestaltung je Wohnung, Testansicht
-  guideBlock(meta) {
+  guestGuideBlock(meta) { // v1.21.0b22: eigener Name – „guideBlock“ ist die Zugangs-Anleitung (Benutzer & Rechte)
     const d = this._draft;
     const on = d.guide_enabled;
     const all = d.guide_content || {};
@@ -8258,14 +8258,14 @@ class SmoobuSettingsCard extends SmoobuCard {
     root.querySelectorAll("[data-fstart]").forEach((sel) => sel.addEventListener("change", () => {
       d.focus_roles = { ...(d.focus_roles || {}), [sel.dataset.fstart]: sel.value }; this.refreshFoot();
     }));
-    // v1.21.0b21: Gästemappe-Editor (Pfad „apt|a.b.c“), Listen, Bereiche, Bilder, Testansicht
+    // v1.21.0b22: Gästemappe-Editor (Pfad „apt|a.b.c“), Listen, Bereiche, Bilder, Testansicht
     root.querySelectorAll("[data-gx]").forEach((el) => {
       const [apt, path] = el.dataset.gx.split("|");
       const store = () => {
         const v = el.type === "checkbox" ? el.checked : el.value;
         this.guidePatch(apt, (c) => { const ps = path.split("."); let o = c; ps.slice(0, -1).forEach((p) => { o = o[p] = o[p] ?? {}; }); o[ps[ps.length - 1]] = v; });
       };
-      // v1.21.0b21: Text sofort merken, neu zeichnen (z. B. Min/Max bei Heizung) erst beim Verlassen des Feldes –
+      // v1.21.0b22: Text sofort merken, neu zeichnen (z. B. Min/Max bei Heizung) erst beim Verlassen des Feldes –
       // vorher verlor das Entitätsfeld nach jedem Zeichen den Fokus
       el.addEventListener("input", () => { store(); this.refreshFoot(); });
       el.addEventListener("change", () => { store(); path.endsWith(".entity") || el.type === "checkbox" ? redraw() : this.refreshFoot(); });
@@ -8306,7 +8306,7 @@ class SmoobuSettingsCard extends SmoobuCard {
       });
       redraw();
     }));
-    // v1.21.0b21: Testansicht als echter Link (window.open nach await blockieren HA-App und Popup-Blocker)
+    // v1.21.0b22: Testansicht als echter Link (window.open nach await blockieren HA-App und Popup-Blocker)
     this._guidePrev = this._guidePrev || {};
     const prevHref = (apt) => {
       const base = this._guidePrev[apt];

@@ -15,15 +15,16 @@ Alle Roadmap-Issues / all roadmap issues: [Label `roadmap`](https://github.com/G
 | Issue | Funktion / Feature | Stand / Status | Aufwand / Effort |
 |---|---|---|---|
 | [#22](https://github.com/Grunor/ha-Smoobu/issues/22) | Lexware Office: Rechnungen und Zahlungen / Lexware Office: invoices and payments | **Beta** seit 1.20.0b1, im Release 1.20.0 enthalten (Modul unter Allgemein → Module, Testmodus ohne XL-Tarif); offen: Test mit echtem Lexware-XL-Konto / **beta** since 1.20.0b1; open: test with a real Lexware XL account | L |
+| [#1](https://github.com/Grunor/ha-Smoobu/issues/1) | Digitale Gästemappe per Link / Digital guest guide via link | **Beta** im Release 1.21.0 (Haus steuern, Rückmeldungen mit Foto, Abreise, Extras, Wiederkommen, PayPal, FAQ, Sprache des Gastes per KI); offen: Erfahrungen mit echten Gästen / **beta** in 1.21.0 | M |
+| [#18](https://github.com/Grunor/ha-Smoobu/issues/18) | Das Haus erinnert sich an Stammgäste / The house remembers returning guests | **Beta** im Release 1.21.0 (Vorlieben + Wunschtemperatur mit Einwilligung) / **beta** in 1.21.0 | M |
+| [#21](https://github.com/Grunor/ha-Smoobu/issues/21) | Türcode je Reinigungskraft / Door code per cleaner | **Beta** im Release 1.21.0; offen: Test an einem echten Schloss mit Code-Plätzen / **beta** in 1.21.0 | M |
 
 ## Als Nächstes / Next
 
 | Issue | Funktion / Feature | Bereich / Area | Aufwand / Effort |
 |---|---|---|---|
-| [#1](https://github.com/Grunor/ha-Smoobu/issues/1) | Digitale Gästemappe per Link / Digital guest guide via link | Gäste | M |
 | [#4](https://github.com/Grunor/ha-Smoobu/issues/4) | Haus-Automatik je Buchungsphase / Home automation per booking phase | Betrieb | M |
 | [#5](https://github.com/Grunor/ha-Smoobu/issues/5) | Reinigungs-App mit Checkliste und Fotos / Cleaning app with checklist and photos | Betrieb | M |
-| [#21](https://github.com/Grunor/ha-Smoobu/issues/21) | Türcode je Reinigungskraft / Door code per cleaner | Betrieb | M |
 
 ## Später / Later
 
@@ -52,13 +53,21 @@ What makes this integration unique: booking data from Smoobu meets real sensor d
 | [#15](https://github.com/Grunor/ha-Smoobu/issues/15) | „Gast ist wirklich weg“ – Reinigung früher / "Guest has really left" – earlier cleaning | Betrieb | S |
 | [#16](https://github.com/Grunor/ha-Smoobu/issues/16) | Automatisches Übergabeprotokoll beim Check-out / Automatic handover report at check-out | Betrieb | M |
 | [#17](https://github.com/Grunor/ha-Smoobu/issues/17) | Was kostet welcher Gast wirklich? – datenbasierte Gebühren / What does each guest really cost? – data-based fees | Auswertung | M |
-| [#18](https://github.com/Grunor/ha-Smoobu/issues/18) | Das Haus erinnert sich an Stammgäste / The house remembers returning guests | Gäste | M |
 | [#19](https://github.com/Grunor/ha-Smoobu/issues/19) | Vorheizen zum günstigsten Zeitpunkt / Pre-heating at the cheapest time | Betrieb | M |
 | [#20](https://github.com/Grunor/ha-Smoobu/issues/20) | Wartung automatisch in Belegungslücken / Maintenance automatically in occupancy gaps | Betrieb | S |
 
 ## Schon umgesetzt / Already done
 
 Siehe / see [CHANGELOG.md](CHANGELOG.md).
+
+**1.21.0 (2026-12-04):**
+- Digitale Gästemappe (Beta, #1) mit neuem Reiter „Gäste“ / digital guest guide (beta) with new "Guests" tab
+- Stammgäste: Vorlieben und Wunschtemperatur (Beta, #18) / returning guests (beta)
+- Türcode je Reinigungskraft (Beta, #21) / door code per cleaner (beta)
+- Offene Reinigungen anbieten, Arbeitszeiten und Abwesenheiten (Beta) / offer open cleanings, working hours (beta)
+- Direktbuchung über „＋“: Preisberechnung, Zusatzoptionen, Stammgast-Vorschlag, Anschrift / direct booking: price calculation, extras, known guests, address
+- Sperrzeiten ohne Uhrzeit, „Neue Buchungen“ in „Wartet auf dich“, Auswertung Sperren wegen Reinigung / blocks without times, new bookings hint, cleaning blocks in statistics
+- Lexware: Kontakte ohne Rechnungsadresse (#25) / Lexware: contacts without billing address
 
 **1.20.0 (2026-11-29):**
 - Umsatzsteuer optional (Regelbesteuerung/Kleinunternehmer, „USt-pflichtig seit“, Steuerart je Preisbestandteil, Kosten ohne Vorsteuer, Umschalter inkl./ohne USt) / optional VAT

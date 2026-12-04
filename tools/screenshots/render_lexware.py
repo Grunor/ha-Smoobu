@@ -69,7 +69,8 @@ def _shots(base: str, token: str, names: dict[str, str]) -> list[str]:
                                    " return r && r.querySelector('ha-card') && !r.textContent.includes('Laden …'); }", arg=type_, timeout=20000)
 
         def dialog(guest: str) -> None:
-            page.evaluate("([t, c, w]) => showCard(t, c, w)", ["smoobu-bookings-card", {}, 1180])
+            # Zeitraum „gesamt“: Demo-Buchungen bis ~5 Wochen voraus liegen im Dezember sonst außerhalb von „Jahr“
+            page.evaluate("([t, c, w]) => showCard(t, c, w)", ["smoobu-bookings-card", {"period": "gesamt"}, 1180])
             wait_card("smoobu-bookings-card")
             page.locator("smoobu-bookings-card").locator("tr[data-id]", has_text=guest).first.click()
             page.wait_for_function("() => { const d = document.querySelector('smoobu-booking-dialog');"

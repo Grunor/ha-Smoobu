@@ -43,6 +43,7 @@ Sie verbindet Home Assistant direkt mit der Smoobu-API und stellt Buchungen, Gä
 - [Dashboard-Vorlage](#dashboard-vorlage)
 - [KI-Assistent und KI-Sperre](#ki-assistent-ab-1100)
 - [Lexware Office (Beta)](#lexware-office-beta-ab-1200)
+- [Gästemappe (Beta)](#gästemappe-beta-ab-1210)
 - [Events](#events)
 - [Beispiele](#beispiele)
 - [Webhook](#webhook)
@@ -97,6 +98,12 @@ Damit das trotzdem verlässlich bleibt:
 - 🔑 **Türcodes:** Zufallscode je Buchung (Stellen einstellbar, keine trivialen Codes) oder statischer Code je Wohnung, z. B. für einen Schlüsseltresor (ab 1.20.0 mit „gültig ab/bis“ und nächstem Code, der am Starttag nachrückt; maßgeblich ist der Anreisetag, Erinnerung vor Ablauf), Gültigkeit Check-in − 2 h bis Check-out + 1 h (einstellbar), in der Smoobu-Notiz, in den Buchungsdetails, als Entität und optional direkt im Schloss (Matter, Z-Wave JS, ZHA, Zigbee2MQTT oder eigenes Skript); in Antworten als Platzhalter `{{ turcode }}`, der erst beim Senden lokal ersetzt wird
 - 🧹 **Reinigungsboard:** Reinigung je Abreise mit Check-out, nächster Anreise und Gästewechsel; **zuweisen**, selbst übernehmen und abhaken, Push an die zugewiesene Person (bei Zuweisung und am Vorabend); **Reinigung später planen** (BETA) mit automatischer Sperre in Smoobu, **Reinigung nachtragen** (auch „Unbekannt“ und gesammelt), Reinigungszeit je Person, Person nach Frist anonymisieren
 - ⚙️ **Einstellungen im Dashboard** mit **Rollenkonfigurator** (Rechte je Rolle per Häkchen, eigene Rollen, Rolle **Reinigung** – sieht vom Gast nur den Vornamen), **Fokus-Modus** je Rolle und **Zugangs-Anleitung** für Reinigungskräfte (fertiger Text in 5 Sprachen mit App-Links, Adresse und Benutzername – nie mit Passwort – zum Kopieren oder per WhatsApp); neue Optionen erscheinen unter „Wartet auf dich“ → Einrichtung, Neuerungen unter **„✨ Neu“** in der Kopfzeile
+- 📖 **Digitale Gästemappe (BETA, ab 1.21.0):** je Buchung ein eigener Link auf eine moderne, mobile Seite – Aufenthalt, Türcode (erst ab Gültigkeit), Anreise mit Fotos, WLAN mit QR-Code, Wetter, Live-Werte, **Haus steuern** (freigegebene Heizung/Licht), Anleitungen, Umgebung, Häufige Fragen, **Rückmeldungen mit Foto**, **„Wir sind abgereist“**, Verlängerung/später Check-out, Extras (z. B. Wallbox), Wiederkommen, PayPal; in der **Sprache des Gastes** (andere Sprachen per KI), als App auf dem Startbildschirm – [Details](#gästemappe-beta-ab-1210)
+- ⭐ **Stammgäste (BETA):** mit Einwilligung merkt sich das Haus Vorlieben und Wunschtemperatur und bereitet den nächsten Aufenthalt vor (Hinweis „Vorbereiten“, Vorheizen)
+- 🔑 **Türcode je Reinigungskraft (BETA):** fester persönlicher Code, nur im Zeitfenster der zugewiesenen Reinigung im Schloss
+- 🧹 **Offene Reinigungen anbieten** per Push mit „Übernehmen“ und **Arbeitszeiten/Abwesenheiten** je Reinigungskraft (BETA)
+- ➕ **Direktbuchung über „＋“:** Preisberechnung (Nächte, Endreinigung, Aufpreis ab 2. Person, Zusatzoptionen), Stammgast-Vorschlag, **Anschrift** (auch nachträglich in den Details); Sperren ohne Uhrzeit (optional angebbar)
+- 🆕 **„Wartet auf dich“:** neue Buchungen als Hinweis (3 Tage, abhakbar); Auswertung zeigt Sperrnächte **wegen Reinigung** gesondert
 - 🏷️ Neue Funktionen tragen in der Oberfläche das Label **BETA**, bis sie einzeln freigegeben sind (Liste: [docs/BETA.md](docs/BETA.md))
 - 🎨 Hell/Dunkel/System, mehrere Wohnungen mit Gesamtansicht, Handy-Ansicht
 
@@ -112,7 +119,7 @@ Damit das trotzdem verlässlich bleibt:
 
 ### Screenshots
 
-Alle Bilder zeigen eine **erfundene Demo-Ferienwohnung**. Die Bilder stammen aus der echten Integration (Stand 1.20.0), aber mit Demodaten (`tools/screenshots/`). Echte Gäste- oder Umsatzdaten kommen darin nicht vor: **Alle Namen, Buchungen, Beträge und Nachrichten sind frei erfunden**, Ähnlichkeiten mit echten Personen oder Unterkünften sind zufällig.
+Alle Bilder zeigen eine **erfundene Demo-Ferienwohnung**. Die Bilder stammen aus der echten Integration (Stand 1.21.0), aber mit Demodaten (`tools/screenshots/`). Echte Gäste- oder Umsatzdaten kommen darin nicht vor: **Alle Namen, Buchungen, Beträge und Nachrichten sind frei erfunden**, Ähnlichkeiten mit echten Personen oder Unterkünften sind zufällig.
 
 **Übersicht, hell und dunkel:** Status heute in einem Satz, aktueller und nächster Gast, Belegung der nächsten 6 Wochen mit Preisen, Kennzahlen mit 12-Monats-Verlauf, nächste Anreisen, freie Zeiträume und das Aufgaben-Board „Wartet auf dich“ mit Reitern und Zählern (Antworten, Zahlungen als erhalten markieren, Preise übernehmen, Lücken anpassen, Einrichtung)
 ![Übersicht hell](https://raw.githubusercontent.com/Grunor/ha-Smoobu/main/docs/screenshots/seite_uebersicht_hell.png)
@@ -603,6 +610,19 @@ Optionales Modul für die [Lexware Office Public API](https://developers.lexware
 
 ![Lexware: Rechnung in den Buchungsdetails](docs/screenshots/lexware_rechnung.png) ![Lexware: Vorschau](docs/screenshots/lexware_vorschau.png)
 
+### Gästemappe (Beta, ab 1.21.0)
+
+> **BETA.** Einschalten unter Einstellungen → Reiter **„Gäste“** → Gästemappe. Voraussetzung: Home Assistant ist **von außen erreichbar** (externe URL, z. B. Nabu Casa) – die Seite liefert HA selbst aus, ohne Anmeldung, nur mit dem persönlichen Link.
+
+- **Link je Buchung** (32 Zeichen Zufall), gültig ab Buchung bis 7 Tage nach Abreise; automatisch per Smoobu-Nachricht X Tage vor Anreise (0 = aus) oder Platzhalter `{{ gaestemappe }}` in eigenen Antworten. Link und Versandstatus stehen in den Buchungsdetails.
+- **Inhalte je Wohnung** im Editor: Farbe, Titelbild, Begrüßung, Bereiche ein/aus und Reihenfolge, Anreise mit Fotos, WLAN (QR-Code), Wetter-Entität, Live-Werte (nur lesend), **Geräte zum Steuern** (nur während des Aufenthalts, Heizung nur im Bereich), Anleitungen, Hausregeln, Umgebung nach Kategorien, eigene Bereiche, Häufige Fragen, Extras, PayPal.me-Name, Direktbuchungs-Link, Kontakt/Notfall. **Testansicht** je Wohnung mit Beispielgast und wählbarer Phase.
+- **Phasen:** vor der Anreise (Countdown, Anreise, Zugang), während des Aufenthalts (Zugang, Haus steuern, WLAN), am Abreisetag (Checkliste, „Wir sind abgereist“, Bezahlen, Wiederkommen).
+- **Was beim Gast-Tipp passiert:** Rückmeldungen und Anfragen kommen als **interne Nachricht** in den Smoobu-Verlauf (für den Gast unsichtbar) und als Push; Fotos nur in HA. „Wir sind abgereist“ setzt die Abreisezeit in Smoobu und informiert euch und die Reinigung. Nichts wird automatisch gebucht.
+- **Sprache:** Deutsch/Englisch aus euren Texten, jede andere Buchungssprache übersetzt eure KI (einmal, gespeichert).
+
+![Gästemappe vor der Anreise](https://raw.githubusercontent.com/Grunor/ha-Smoobu/main/docs/screenshots/gaestemappe_vor.png) ![Gästemappe während des Aufenthalts](https://raw.githubusercontent.com/Grunor/ha-Smoobu/main/docs/screenshots/gaestemappe_aufenthalt.png) ![Gästemappe am Abreisetag](https://raw.githubusercontent.com/Grunor/ha-Smoobu/main/docs/screenshots/gaestemappe_abreise.png)
+![Editor der Gästemappe](https://raw.githubusercontent.com/Grunor/ha-Smoobu/main/docs/screenshots/einstellungen_gaestemappe.png)
+
 ### Events
 
 Jedes Webhook-Ereignis wird als Event **`smoobu_event`** auf den Home-Assistant-Eventbus gelegt.
@@ -619,6 +639,8 @@ Jedes Webhook-Ereignis wird als Event **`smoobu_event`** auf den Home-Assistant-
 | `config_entry_id` | Smoobu-Konto in Home Assistant |
 
 Nach jedem Ereignis (außer `updateRates`) aktualisiert die Integration sofort alle Entitäten.
+
+**Gästemappe (ab 1.21.0):** `smoobu_gast_abgereist` (`buchung_id`, `wohnung_id`, `zeit`), `smoobu_gast_steuerung` (`buchung_id`, `wohnung_id`, `entity_id`, `wert`), `smoobu_gast_rueckmeldung` (`buchung_id`, `wohnung_id`, `art`, `text`, `kommentar`) – z. B. um bei „abgereist“ die Heizung abzusenken.
 
 ---
 
@@ -769,6 +791,8 @@ Wird der Webhook in den Optionen abgeschaltet oder die Integration gelöscht, en
 - **Reinigungsdaten (Beschäftigte):** Das Reinigungsboard speichert je erledigter Reinigung, **wer** gereinigt hat und wer abgehakt hat, dazu Tag, Wohnung und Dauer – keine Gastnamen. Bei angestellten Reinigungskräften sind das Beschäftigtendaten: Informiert die Personen, dass und wofür (Einsatzplanung, Abrechnung, Kosten je Aufenthalt) das erfasst wird (Art. 13 DSGVO). Nach der Frist **„Person aufbewahren“** (Einstellungen → Reinigung & Zugang → Datenschutz, Standard **10 Jahre** = steuerliche Aufbewahrung) wird die Person automatisch zu **„Unbekannt“**; die Statistik bleibt. Offene, nicht erledigte Einträge verfallen nach 60 Tagen.
 - **Verantwortlich** für die Verarbeitung (DSGVO) bist du als Betreiber der Home-Assistant-Installation. Die Integration speichert alles lokal in Home Assistant; an Dritte gehen Daten nur an Smoobu selbst und – wenn eingeschaltet – an den gewählten KI-Anbieter (siehe Datenschutz-Stufe).
 - **Lexware (Beta):** Für Rechnungen gehen Name, Adresse, E-Mail, Telefon, Zeitraum und Preis des Gastes an Lexware Office – nur auf Knopfdruck. Rechnungsdaten gehen nie an die KI. Der API-Key liegt in den Optionen und wird nie an die Dashboard-Karten geschickt.
+- **Gästemappe (Beta):** Die Seite ist ohne Anmeldung über den persönlichen Link erreichbar. Wer den Link hat, sieht während der Gültigkeit den **Türcode** und das **WLAN-Passwort** – Link nicht öffentlich teilen; die **Testansicht** gilt dauerhaft und nur für euch. Fotos vom Gast liegen nur in HA (Zugriff mit Recht „Gästedaten“) und werden nach 90 Tagen gelöscht. Für andere Sprachen gehen **eure Texte** (nicht Passwort, Türcode, Gastnamen) an die KI.
+- **Stammgäste (Beta):** Vorlieben/Wunschtemperatur nur mit Einwilligung des Gastes, nur lokal, löschbar, nach 3 Jahren ohne Aufenthalt automatisch gelöscht.
 - Smoobu signiert Webhooks nicht. Die Integration schützt sich deshalb über die geheime, zufällige Webhook-URL und nimmt nur Ereignisse an, deren Smoobu-Benutzer-ID zum eingerichteten Konto passt. Bei abweichender ID wird mit `403` abgelehnt.
 - Die Webhook-URL nicht weitergeben. Bei Verdacht: Webhook in den Optionen aus- und wieder einschalten, dann wird eine neue URL erzeugt.
 
@@ -850,6 +874,7 @@ It connects Home Assistant directly to the Smoobu API and provides bookings, gue
 - [Dashboard template](#dashboard-template)
 - [AI assistant and AI lock](#ai-assistant-since-1100)
 - [Lexware Office (beta)](#lexware-office-beta-since-1200)
+- [Guest guide (beta)](#guest-guide-beta-since-1210)
 - [Events](#events-1)
 - [Examples](#examples)
 - [Webhook](#webhook-1)
@@ -904,6 +929,12 @@ To keep it reliable anyway:
 - 🔑 **Door codes:** random code per booking (digits configurable, no trivial codes) or a static code per property, e.g. for a key safe (since 1.20.0 with "valid from/until" and a next code that moves up on its start day; the arrival day decides, reminder before expiry), valid from check-in − 2 h to check-out + 1 h (configurable), in the Smoobu note, in the booking details, as an entity and optionally written to the lock (Matter, Z-Wave JS, ZHA, Zigbee2MQTT or own script); in replies as placeholder `{{ turcode }}`, replaced locally only when sending
 - 🧹 **Cleaning board:** one cleaning per departure with check-out, next arrival and same-day changeover; **assign**, take over and tick off, push to the assigned person (on assignment and the evening before); **plan cleaning later** (BETA) with automatic block in Smoobu, **record past cleanings** (also "Unknown" and in bulk), cleaning time per person, anonymise person after a retention period
 - ⚙️ **Settings in the dashboard** with a **role configurator** (permissions per role via checkboxes, custom roles, role **Cleaning** – sees only the guest's first name), **focus mode** per role and an **access guide** for cleaners (ready-made text in 5 languages with app links, address and username – never the password – to copy or send via WhatsApp); new options appear under "Waiting for you" → Setup, changes under **"✨ New"** in the header
+- 📖 **Digital guest guide (BETA, since 1.21.0):** a personal link per booking to a modern mobile page – stay, door code (only once valid), arrival with photos, Wi-Fi with QR code, weather, live values, **home control** (approved heating/lights), how-tos, surroundings, FAQ, **feedback with photos**, **"we have left"**, extension/late check-out, extras (e.g. EV charging), come back, PayPal; in the **guest's language** (other languages via AI), installable on the home screen – [details](#guest-guide-beta-since-1210)
+- ⭐ **Returning guests (BETA):** with consent the house remembers preferences and preferred temperature and prepares the next stay
+- 🔑 **Door code per cleaner (BETA):** fixed personal code, only in the lock during the assigned cleaning
+- 🧹 **Offer open cleanings** via push with "Take over" and **working hours/absences** per cleaner (BETA)
+- ➕ **Direct booking via "＋":** price calculation (nights, final cleaning, extra guests, extras), returning-guest suggestion, **address** (also editable later); blocks without times (optional)
+- 🆕 **"Waiting for you":** new bookings as a hint (3 days, can be ticked off); statistics show blocked nights **for cleaning** separately
 - 🏷️ New features carry a **BETA** label in the UI until they are approved individually (list: [docs/BETA.md](docs/BETA.md))
 - 🎨 Light/dark/system, several properties with a combined view, mobile view
 
@@ -1389,6 +1420,16 @@ Optional module for the [Lexware Office Public API](https://developers.lexware.i
 
 ![Lexware: invoice in the booking details](docs/screenshots/lexware_rechnung.png) ![Lexware: preview](docs/screenshots/lexware_vorschau.png)
 
+### Guest guide (beta, since 1.21.0)
+
+> **BETA.** Enable under Settings → tab **"Guests"** → guest guide. Requirement: Home Assistant must be **reachable from outside** (external URL, e.g. Nabu Casa) – HA serves the page itself, without login, only via the personal link.
+
+- **Link per booking** (32 random characters), valid from booking until 7 days after departure; sent automatically via Smoobu message X days before arrival (0 = off) or placeholder `{{ gaestemappe }}` in your replies. Link and sending status are shown in the booking details.
+- **Content per property** in the editor: colour, cover photo, welcome, sections on/off and order, arrival with photos, Wi-Fi (QR code), weather entity, live values (read-only), **devices the guest may control** (only during the stay, heating only within range), how-tos, house rules, surroundings by category, custom sections, FAQ, extras, PayPal.me name, direct booking link, contact/emergency. **Preview** per property with a sample guest and selectable phase.
+- **Phases:** before arrival (countdown, arrival, access), during the stay (access, home control, Wi-Fi), departure day (checklist, "we have left", payment, come back).
+- **When the guest taps:** feedback and requests arrive as an **internal message** in the Smoobu conversation (invisible to the guest) plus a push; photos stay in HA. "We have left" sets the departure time in Smoobu and notifies you and the cleaner. Nothing is booked automatically.
+- **Language:** German/English from your texts, every other booking language is translated by your AI (once, cached).
+
 ### Events
 
 Every webhook event is fired on the Home Assistant event bus as **`smoobu_event`**.
@@ -1405,6 +1446,8 @@ Every webhook event is fired on the Home Assistant event bus as **`smoobu_event`
 | `config_entry_id` | Smoobu account in Home Assistant |
 
 After every event (except `updateRates`) the integration refreshes all entities immediately.
+
+**Guest guide (since 1.21.0):** `smoobu_gast_abgereist` (`buchung_id`, `wohnung_id`, `zeit`), `smoobu_gast_steuerung` (`buchung_id`, `wohnung_id`, `entity_id`, `wert`), `smoobu_gast_rueckmeldung` (`buchung_id`, `wohnung_id`, `art`, `text`, `kommentar`) – e.g. to lower the heating when guests have left.
 
 ---
 
@@ -1555,6 +1598,8 @@ If the webhook is turned off in the options or the integration is deleted, the r
 - **Cleaning data (staff):** for each completed cleaning the cleaning board stores **who** cleaned and who checked it off, plus date, property and duration – no guest names. For employed cleaners this is employee data: tell them that and why it is recorded (scheduling, payroll, cost per stay; Art. 13 GDPR). After the **"Keep person for"** period (Settings → Cleaning & access → Privacy, default **10 years** = tax retention), the person automatically becomes **"Unknown"**; statistics stay. Open, unfinished entries expire after 60 days.
 - You, as operator of the Home Assistant installation, are the **controller** under GDPR. The integration stores everything locally in Home Assistant; data only goes to Smoobu itself and – if enabled – to the chosen AI provider (see privacy level).
 - **Lexware (beta):** for invoices the guest's name, address, e-mail, phone, period and price are sent to Lexware Office – only on button press. Invoice data never goes to the AI. The API key is stored in the options and never sent to the dashboard cards.
+- **Guest guide (beta):** the page is reachable without login via the personal link. Anyone with the link sees the **door code** (while valid) and the **Wi-Fi password** – do not share it publicly; the **preview link** is permanent and for you only. Guest photos stay in HA (access with "see guest data") and are deleted after 90 days. For other languages **your texts** (not password, door code, guest names) are sent to the AI.
+- **Returning guests (beta):** preferences/preferred temperature only with the guest's consent, stored locally, deletable, deleted automatically after 3 years without a stay.
 - Smoobu does not sign webhooks. The integration therefore relies on the secret, random webhook URL and only accepts events whose Smoobu user ID matches the configured account. Other IDs are rejected with `403`.
 - Do not share the webhook URL. If in doubt: turn the webhook off and on again in the options, which creates a new URL.
 
