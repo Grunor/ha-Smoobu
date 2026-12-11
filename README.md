@@ -22,7 +22,7 @@
 Custom-Integration für [Smoobu](https://www.smoobu.com/), den Channel Manager für Ferienwohnungen.
 Sie verbindet Home Assistant direkt mit der Smoobu-API und stellt Buchungen, Gästedaten, Belegung und Statistik als Entitäten bereit. Über einen Webhook kommen Änderungen in Echtzeit an.
 
-> Nicht offiziell. Dieses Projekt steht in keiner Verbindung zu Smoobu GmbH.
+> Nicht offiziell. Dieses Projekt steht in keiner Verbindung zu den Anbietern von Smoobu oder Lexware Office. „Smoobu“ und „Lexware“ sind Marken ihrer Inhaber und werden nur zur Beschreibung der Kompatibilität genannt.
 
 ---
 
@@ -102,7 +102,7 @@ Damit das trotzdem verlässlich bleibt:
 - ⭐ **Stammgäste (BETA):** mit Einwilligung merkt sich das Haus Vorlieben und Wunschtemperatur und bereitet den nächsten Aufenthalt vor (Hinweis „Vorbereiten“, Vorheizen)
 - 🔑 **Türcode je Reinigungskraft (BETA):** fester persönlicher Code, nur im Zeitfenster der zugewiesenen Reinigung im Schloss
 - 🧹 **Offene Reinigungen anbieten** per Push mit „Übernehmen“ und **Arbeitszeiten/Abwesenheiten** je Reinigungskraft (BETA)
-- ➕ **Direktbuchung über „＋“:** Preisberechnung (Nächte, Endreinigung, Aufpreis ab 2. Person, Zusatzoptionen), Stammgast-Vorschlag, **Anschrift** (auch nachträglich in den Details); Sperren ohne Uhrzeit (optional angebbar)
+- ➕ **Direktbuchung über „＋“:** Preisberechnung (Nächte, Endreinigung, Aufpreis ab 2. Person, Zusatzoptionen), Stammgast-Vorschlag, **Anschrift** mit Autovervollständigung (PLZ/Ort offline, Straßen optional online; auch nachträglich in den Details); Sperren ohne Uhrzeit (optional angebbar); **Preis ändern** in den Buchungsdetails (ab 1.22.0b1)
 - 🆕 **„Wartet auf dich“:** neue Buchungen als Hinweis (3 Tage, abhakbar); Auswertung zeigt Sperrnächte **wegen Reinigung** gesondert
 - 🏷️ Neue Funktionen tragen in der Oberfläche das Label **BETA**, bis sie einzeln freigegeben sind (Liste: [docs/BETA.md](docs/BETA.md))
 - 🎨 Hell/Dunkel/System, mehrere Wohnungen mit Gesamtansicht, Handy-Ansicht
@@ -607,8 +607,42 @@ Optionales Modul für die [Lexware Office Public API](https://developers.lexware
 - **Zahlungen:** Abgleich per Webhook (öffentliche HTTPS-URL, z. B. Nabu Casa) und stündlich. Soll-Anzahlung = Anzahlung aus Smoobu, sonst 50 % (einstellbar). Hinweise in „Wartet auf dich“ und Push „Rechnungen & Zahlungen“: Anzahlung nach n Tagen nicht da (Storno möglich – die Integration storniert nie selbst), Rest am Anreisetag offen, Entwurf nicht finalisiert, Rechnung fehlt.
 - **Bedeutung „bezahlt“** (auch ohne Lexware): je Kanalgruppe „Zahlung erhalten“ oder „Rechnung gestellt“ von Hand – mit Lexware automatisch „Zahlung laut Lexware“ bzw. „Rechnung gestellt laut Lexware“ (nur Lexware → Smoobu).
 - **Recht:** „Rechnungen erstellen (Lexware)“; den Zahlungsstand sieht, wer „Finanzen“ sehen darf.
+- **Rechnungen aus Lexware (ab 1.22.0b1):** Rechnungen, die ihr direkt in Lexware schreibt, ordnet die Integration selbst der Buchung zu (Kontaktname = Gastname, Rechnungsdatum passt zum Aufenthalt, bei mehreren der mit dem Smoobu-Betrag) und verfolgt ihren Stand wie bei eigenen Entwürfen. Ist die Zuordnung nicht eindeutig (z. B. Firmenrechnung), in den Buchungsdetails **„Rechnung aus Lexware zuordnen“**.
+- **Anschrift (ab 1.22.0b1):** kommt aus dem Gast-Datensatz in Smoobu (die Buchung selbst enthält keine). Fehlt sie, in den Buchungsdetails beim Gast eintragen – sie wird in Home Assistant gespeichert (Smoobu lässt das Ändern über die Schnittstelle nicht zu). Kontakte, die nur ein Land als Rechnungsadresse haben, werden vervollständigt; vorhandene Anschriften in Lexware werden nie überschrieben.
+
+#### Einrichtung Schritt für Schritt
+1. **API-Key:** in Lexware unter Erweiterungen → Public API erzeugen (Tarif XL), in den Einstellungen eintragen, Modul einschalten (Allgemein & Abruf → Module).
+2. **Artikel in Lexware anlegen** (Artikel → Neuer Artikel, Typ Dienstleistung; Steuersätze mit eurer Steuerberatung klären):
+   - **Übernachtung** – Einheit „Nacht“. Der Preis ist egal, wenn die Zeile „Rest aus Smoobu-Preis“ bekommt.
+   - **Endreinigung** – Einheit „Pauschal“ (ggf. Kurz- und Langzeit getrennt, per Bedingung „bis/ab n Nächte“).
+   - Optional: **Aufpreis Zusatzperson** (je Nacht), **Kind**, **Sonderreinigung Hund**, **Ladestrom Wallbox** (kWh).
+   - Für **Portal-Buchungen** eine Pauschale, z. B. „Übernachtung [n] Person(en) über [Portal]“ – Platzhalter im Artikelnamen werden ersetzt.
+3. **„Verbindung testen & Artikel laden“.**
+4. **Positionen zuordnen:** „Vorlage übernehmen“, je Zeile den Artikel wählen. **Preis je Zeile:** „Artikelpreis“ nimmt immer den Preis aus Lexware, egal was die Buchung in Smoobu kostet. „Rest aus Smoobu-Preis“ nimmt den Buchungspreis minus alle anderen Zeilen – Beispiel: Smoobu 131 € für 2 Nächte, Endreinigung 15 € → Übernachtung 2 × 58 €. Genau eine Zeile (meist die Übernachtung) sollte „Rest“ sein, sonst kann die Summe von Smoobu abweichen; die Vorschau zeigt die Abweichung rot.
+5. **„Bedeutung bezahlt“** auf „… laut Lexware (automatisch)“ stellen – dann kommt der Haken in Smoobu aus Lexware.
 
 ![Lexware: Rechnung in den Buchungsdetails](docs/screenshots/lexware_rechnung.png) ![Lexware: Vorschau](docs/screenshots/lexware_vorschau.png)
+
+### Foto-Dokumentation Reinigung (Beta, ab 1.22.0)
+
+Einstellungen → Reinigung & Zugang → Foto-Dokumentation. Beide Teile sind einzeln einschaltbar (Standard aus).
+
+- **Auffälligkeiten:** Im Reinigungsboard über 📸 Schaden, starke Verschmutzung, Fehlendes/Diebstahl, Defekt oder Sonstiges mit Fotos und Text melden. Verwaltung/Betrieb bekommen einen Push und geben in „Wartet auf dich“ frei oder verwerfen. Freigegeben → interne Notiz an der Buchung in Smoobu (für den Gast unsichtbar, ohne Fotos) und Vermerk beim Gast in der Integration, der bei künftigen Buchungen in den Buchungsdetails erscheint. (Smoobu-Gäste lassen sich per API nicht ändern, deshalb lokal.)
+- **Reinigung dokumentieren:** Prüfpunkte je Wohnung (z. B. „Bad komplett“), optional mit Referenzfoto „so soll es aussehen“; je Wohnung wählbar, ob die Fotos Pflicht vor „Erledigt“ sind.
+- **Fotos** werden am Handy verkleinert und nur in Home Assistant gespeichert (`/config/smoobu_fotos/`). Sehen dürfen sie, wer Reinigungen zuweisen darf, und die Person, die sie gemacht hat. Aufbewahrung einstellbar (Standard: Auffälligkeiten 12 Monate nach Abschluss, Reinigungsfotos 30 Tage).
+- **KI (optional, Standard aus):** kurze Einschätzung zu gemeldeten Auffälligkeiten; Vergleich der Reinigungsfotos mit dem Referenzfoto, Abweichungen als Aufgabe. Die Fotos gehen dafür an euren KI-Anbieter.
+
+### Auslastungsoptimierer (Beta, ab 1.22.0)
+
+Für mehrere **gleichwertige** Unterkünfte (gleicher Preis, gleiche Größe und Ausstattung). Einstellungen → Allgemein & Abruf → Auslastungsoptimierer: Gruppen bilden, Ziel und Modus wählen.
+
+- **Ziel „Lücken vermeiden“:** verschiebt Direktbuchungen so, dass keine unverkäuflichen Nächte zwischen zwei Buchungen bleiben (kürzer als „Lücke unverkäuflich unter“, meist der Mindestaufenthalt).
+- **Ziel „Verdichten“:** füllt die gewählte Unterkunft zuerst, die anderen bleiben möglichst lange frei (lange Aufenthalte, Last-Minute, Eigennutzung, weniger Heizen/Reinigen). Kurze Lücken nimmt es nur bis „Lücke als Kompromiss bis“ (Standard 1 Nacht) in Kauf.
+- **Wochentage berücksichtigen** (zuschaltbar): eine freie Nacht zählt nach eurer Belegung je Wochentag der letzten 12 Monate – eine Lücke am schwach gebuchten Dienstag wiegt weniger als am Samstag.
+- **Regeln:** gleicher Zeitraum, gleicher Preis, nur Direktbuchungen (Portalbuchungen lassen sich per API nicht verschieben), nie innerhalb von „Nicht umbuchen ab … Tagen vor Anreise“. Smoobu dokumentiert das Ändern der Unterkunft nicht – die Integration liest nach und meldet, wenn Smoobu nicht übernimmt.
+- **Modus:** „Vorschläge“ in „Wartet auf dich“ (Umbuchen/Ignorieren) oder „Automatisch“ (täglich und nach neuen Buchungen, jede Umbuchung als Push). Optional Nachricht an den Gast.
+- **KI prüft die Regeln** (optional, Standard aus; jeden Monat oder alle 3 Monate, oder „Jetzt prüfen“): Die KI greift nicht ein. Sie bekommt nur Zahlen (Belegung je Wochentag, Aufenthaltslängen, Vorlauf, Lücken nach Länge – keine Gastdaten) und legt Regel-Vorschläge und Hinweise in „Wartet auf dich“. Geändert wird nur, was ihr dort übernehmt.
+- Umbuchen von Hand (Zeitraum/Unterkunft) weiter in den Buchungsdetails.
 
 ### Gästemappe (Beta, ab 1.21.0)
 
@@ -619,6 +653,10 @@ Optionales Modul für die [Lexware Office Public API](https://developers.lexware
 - **Phasen:** vor der Anreise (Countdown, Anreise, Zugang), während des Aufenthalts (Zugang, Haus steuern, WLAN), am Abreisetag (Checkliste, „Wir sind abgereist“, Bezahlen, Wiederkommen).
 - **Was beim Gast-Tipp passiert:** Rückmeldungen und Anfragen kommen als **interne Nachricht** in den Smoobu-Verlauf (für den Gast unsichtbar) und als Push; Fotos nur in HA. „Wir sind abgereist“ setzt die Abreisezeit in Smoobu und informiert euch und die Reinigung. Nichts wird automatisch gebucht.
 - **Sprache:** Deutsch/Englisch aus euren Texten, jede andere Buchungssprache übersetzt eure KI (einmal, gespeichert).
+- **Eigene Domain (ab 1.22.0b1):** Unter „Eigene Adresse“ z. B. `https://gaeste.meine-ferienwohnung.de` eintragen – alle Links zeigen dann diese Adresse statt der Home-Assistant-URL. Die Domain muss auf Home Assistant zeigen:
+  - **Mit Nabu Casa (Home Assistant Cloud):** Einstellungen → Home Assistant Cloud → Fernzugriff → **Eigene Domain** hinzufügen. HA nennt die DNS-Einträge (ein `CNAME` und ein `TXT`); diese beim Domain-Anbieter anlegen (z. B. Hetzner: DNS-Konsole → Zone → Eintrag hinzufügen). Nach der Prüfung ist Home Assistant auch unter der Domain erreichbar (Anmeldung bleibt geschützt).
+  - **Mit eigenem Reverse-Proxy:** nur den Pfad `/api/smoobu/mappe/` an Home Assistant weiterleiten.
+  - Hinweis: Mit der Nabu-Casa-Domain ist das ganze Home Assistant (Anmeldeseite) unter der Domain erreichbar, nur die Adresse ist eine andere. Wer nur die Gästemappe freigeben will, nimmt den Reverse-Proxy.
 
 ![Gästemappe vor der Anreise](https://raw.githubusercontent.com/Grunor/ha-Smoobu/main/docs/screenshots/gaestemappe_vor.png) ![Gästemappe während des Aufenthalts](https://raw.githubusercontent.com/Grunor/ha-Smoobu/main/docs/screenshots/gaestemappe_aufenthalt.png) ![Gästemappe am Abreisetag](https://raw.githubusercontent.com/Grunor/ha-Smoobu/main/docs/screenshots/gaestemappe_abreise.png)
 ![Editor der Gästemappe](https://raw.githubusercontent.com/Grunor/ha-Smoobu/main/docs/screenshots/einstellungen_gaestemappe.png)
@@ -793,6 +831,8 @@ Wird der Webhook in den Optionen abgeschaltet oder die Integration gelöscht, en
 - **Lexware (Beta):** Für Rechnungen gehen Name, Adresse, E-Mail, Telefon, Zeitraum und Preis des Gastes an Lexware Office – nur auf Knopfdruck. Rechnungsdaten gehen nie an die KI. Der API-Key liegt in den Optionen und wird nie an die Dashboard-Karten geschickt.
 - **Gästemappe (Beta):** Die Seite ist ohne Anmeldung über den persönlichen Link erreichbar. Wer den Link hat, sieht während der Gültigkeit den **Türcode** und das **WLAN-Passwort** – Link nicht öffentlich teilen; die **Testansicht** gilt dauerhaft und nur für euch. Fotos vom Gast liegen nur in HA (Zugriff mit Recht „Gästedaten“) und werden nach 90 Tagen gelöscht. Für andere Sprachen gehen **eure Texte** (nicht Passwort, Türcode, Gastnamen) an die KI.
 - **Stammgäste (Beta):** Vorlieben/Wunschtemperatur nur mit Einwilligung des Gastes, nur lokal, löschbar, nach 3 Jahren ohne Aufenthalt automatisch gelöscht.
+- **Foto-Dokumentation (ab 1.22.0b1):** Fotos und Meldungen nur lokal in Home Assistant, Zugriff mit Rechteprüfung, Löschung nach der eingestellten Frist. Bei Beschäftigten gilt auch hier die Informationspflicht (Art. 13 DSGVO). Fotos gehen nur mit eingeschalteter KI-Auswertung an den KI-Anbieter.
+- **Anschriften (ab 1.22.0b1):** Die Integration liest die Anschrift aus dem Smoobu-Gast und speichert selbst eingetragene Anschriften lokal in Home Assistant. Die **Online-Adresssuche** ist standardmäßig aus; eingeschaltet gehen die getippten Adressteile (ohne Namen) von Home Assistant an photon.komoot.io (OpenStreetMap).
 - Smoobu signiert Webhooks nicht. Die Integration schützt sich deshalb über die geheime, zufällige Webhook-URL und nimmt nur Ereignisse an, deren Smoobu-Benutzer-ID zum eingerichteten Konto passt. Bei abweichender ID wird mit `403` abgelehnt.
 - Die Webhook-URL nicht weitergeben. Bei Verdacht: Webhook in den Optionen aus- und wieder einschalten, dann wird eine neue URL erzeugt.
 
@@ -853,7 +893,7 @@ Alle Änderungen stehen in [CHANGELOG.md](CHANGELOG.md) und bei den [Releases](h
 Custom integration for [Smoobu](https://www.smoobu.com/), the channel manager for vacation rentals.
 It connects Home Assistant directly to the Smoobu API and provides bookings, guest data, occupancy and statistics as entities. A webhook delivers changes in real time.
 
-> Unofficial. This project is not affiliated with Smoobu GmbH.
+> Unofficial. This project is not affiliated with the providers of Smoobu or Lexware Office. "Smoobu" and "Lexware" are trademarks of their respective owners and are only used to describe compatibility.
 
 ---
 
@@ -933,7 +973,7 @@ To keep it reliable anyway:
 - ⭐ **Returning guests (BETA):** with consent the house remembers preferences and preferred temperature and prepares the next stay
 - 🔑 **Door code per cleaner (BETA):** fixed personal code, only in the lock during the assigned cleaning
 - 🧹 **Offer open cleanings** via push with "Take over" and **working hours/absences** per cleaner (BETA)
-- ➕ **Direct booking via "＋":** price calculation (nights, final cleaning, extra guests, extras), returning-guest suggestion, **address** (also editable later); blocks without times (optional)
+- ➕ **Direct booking via "＋":** price calculation (nights, final cleaning, extra guests, extras), returning-guest suggestion, **address** with autocomplete (postal code/place offline, streets optionally online; also editable later); blocks without times (optional); **change price** in the booking details (since 1.22.0b1)
 - 🆕 **"Waiting for you":** new bookings as a hint (3 days, can be ticked off); statistics show blocked nights **for cleaning** separately
 - 🏷️ New features carry a **BETA** label in the UI until they are approved individually (list: [docs/BETA.md](docs/BETA.md))
 - 🎨 Light/dark/system, several properties with a combined view, mobile view
@@ -1417,8 +1457,29 @@ Optional module for the [Lexware Office Public API](https://developers.lexware.i
 - **Payments:** sync via webhook (public HTTPS URL, e.g. Nabu Casa) and hourly. Due deposit = deposit from Smoobu, otherwise 50 % (configurable). Notices in "Waiting for you" and push "Invoices & payments": deposit missing after n days (cancellation possible – the integration never cancels on its own), balance open on arrival day, draft not finalised, invoice missing.
 - **Meaning of "paid"** (also without Lexware): per channel group "payment received" or "invoice issued" by hand – with Lexware automatically "payment according to Lexware" or "invoice issued according to Lexware" (Lexware → Smoobu only).
 - **Permission:** "Create invoices (Lexware)"; the payment status is visible to everyone who may see "Finances".
+- **Invoices written in Lexware (since 1.22.0b1):** invoices you write directly in Lexware are matched to the booking automatically (contact name = guest name, invoice date fits the stay, with several candidates the one with the Smoobu amount) and tracked like your own drafts. If the match is not unique (e.g. company invoice), use **"Link invoice from Lexware"** in the booking details.
+- **Address (since 1.22.0b1):** taken from the guest record in Smoobu (the booking itself has none). If missing, enter it in the booking details – it is stored in Home Assistant (Smoobu does not allow changing it via the API). Contacts whose billing address only has a country are completed; existing addresses in Lexware are never overwritten.
+
+#### Setup step by step
+1. **API key:** create it in Lexware under Extensions → Public API (XL plan), enter it in the settings, switch the module on (General & polling → Modules).
+2. **Create articles in Lexware** (Articles → New article, type service; clarify tax rates with your tax advisor):
+   - **Overnight stay** – unit "night". The price does not matter if the line gets "remainder of Smoobu price".
+   - **Final cleaning** – unit "flat rate" (short/long stay separately via condition "up to/from n nights" if needed).
+   - Optional: **extra person** (per night), **child**, **dog cleaning**, **wall box charging** (kWh).
+   - For **portal bookings** a flat rate, e.g. "Overnight stay [n] person(s) via [Portal]" – placeholders in the article name are replaced.
+3. **"Test connection & load articles".**
+4. **Assign lines:** "Apply template", pick the article per line. **Price per line:** "article price" always uses the Lexware price, whatever the booking costs in Smoobu. "Remainder of Smoobu price" uses the booking price minus all other lines – example: Smoobu €131 for 2 nights, cleaning €15 → stay 2 × €58. Exactly one line (usually the stay) should be "remainder", otherwise the total may differ from Smoobu; the preview shows the difference in red.
+5. Set **"Meaning of paid"** to "… according to Lexware (automatic)" – the tick in Smoobu then comes from Lexware.
 
 ![Lexware: invoice in the booking details](docs/screenshots/lexware_rechnung.png) ![Lexware: preview](docs/screenshots/lexware_vorschau.png)
+
+### Photo documentation for cleaning (beta, since 1.22.0)
+
+Settings → Cleaning & access → Photo documentation; both parts can be switched on separately (off by default). **Issues:** report damage, dirt, missing items/theft, defects with photos from the cleaning board; management approves in "Waiting for you" → internal note on the Smoobu booking and a note on the guest shown at future bookings. **Cleaning checkpoints** per unit, optionally with a reference photo and optionally mandatory before "done". Photos are downsized and stored only in Home Assistant, visible to those who may assign cleanings and to the person who took them; retention adjustable. Optional AI assessment / comparison with the reference photo (off by default).
+
+### Occupancy optimizer (beta, since 1.22.0)
+
+For several **equivalent** units. Settings → General & polling → Occupancy optimizer: build groups, pick goal and mode. Goal "avoid gaps" moves direct bookings so no unsellable nights remain between bookings; goal "compact" fills the chosen unit first and keeps the others free as long as possible (accepting short gaps only up to "gap as compromise up to", default 1 night); optionally gaps are weighted by your occupancy per weekday (last 12 months). Same dates, same price, direct bookings only, never shortly before arrival; the integration re-reads Smoobu to verify. Mode "suggestions" (in "Waiting for you") or "automatic" (daily and after new bookings, push per move), optional guest message. Optionally the AI **reviews the rules** monthly or quarterly from figures only (no guest data) and puts suggestions into "Waiting for you" – nothing changes unless you accept it.
 
 ### Guest guide (beta, since 1.21.0)
 
@@ -1429,6 +1490,7 @@ Optional module for the [Lexware Office Public API](https://developers.lexware.i
 - **Phases:** before arrival (countdown, arrival, access), during the stay (access, home control, Wi-Fi), departure day (checklist, "we have left", payment, come back).
 - **When the guest taps:** feedback and requests arrive as an **internal message** in the Smoobu conversation (invisible to the guest) plus a push; photos stay in HA. "We have left" sets the departure time in Smoobu and notifies you and the cleaner. Nothing is booked automatically.
 - **Language:** German/English from your texts, every other booking language is translated by your AI (once, cached).
+- **Own domain (since 1.22.0b1):** enter e.g. `https://guests.my-holiday-flat.com` under "Own address" – all links then show it instead of the Home Assistant URL. The domain must point to Home Assistant: with **Nabu Casa** add a **custom domain** (Settings → Home Assistant Cloud → Remote access) and create the `CNAME`/`TXT` records it shows at your domain provider; with your own **reverse proxy** forward only `/api/smoobu/mappe/`. Note: with the Nabu Casa domain the whole Home Assistant (login page) is reachable under it – use a reverse proxy to expose only the guest guide.
 
 ### Events
 
@@ -1600,6 +1662,7 @@ If the webhook is turned off in the options or the integration is deleted, the r
 - **Lexware (beta):** for invoices the guest's name, address, e-mail, phone, period and price are sent to Lexware Office – only on button press. Invoice data never goes to the AI. The API key is stored in the options and never sent to the dashboard cards.
 - **Guest guide (beta):** the page is reachable without login via the personal link. Anyone with the link sees the **door code** (while valid) and the **Wi-Fi password** – do not share it publicly; the **preview link** is permanent and for you only. Guest photos stay in HA (access with "see guest data") and are deleted after 90 days. For other languages **your texts** (not password, door code, guest names) are sent to the AI.
 - **Returning guests (beta):** preferences/preferred temperature only with the guest's consent, stored locally, deletable, deleted automatically after 3 years without a stay.
+- **Addresses (since 1.22.0b1):** the integration reads the address from the Smoobu guest record and stores addresses you enter locally in Home Assistant. The **online address search** is off by default; when on, the typed address parts (no names) are sent from Home Assistant to photon.komoot.io (OpenStreetMap).
 - Smoobu does not sign webhooks. The integration therefore relies on the secret, random webhook URL and only accepts events whose Smoobu user ID matches the configured account. Other IDs are rejected with `403`.
 - Do not share the webhook URL. If in doubt: turn the webhook off and on again in the options, which creates a new URL.
 
@@ -1666,4 +1729,10 @@ All changes are listed in [CHANGELOG.md](CHANGELOG.md) and under [Releases](http
 
 ## Lizenz / License
 
-MIT
+MIT – siehe / see [LICENSE](LICENSE).
+
+**Fremde Bestandteile / Third-party components**
+- [segno](https://github.com/heuer/segno) (QR-Codes / QR codes) – BSD-3-Clause, wird von Home Assistant installiert / installed by Home Assistant
+- Schrift / font [Schibsted Grotesk](https://github.com/schibsted/schibsted-grotesk) (`www/fonts/`) – SIL Open Font License 1.1, Lizenztext / license text: `www/fonts/OFL.txt`
+- Postleitzahlen / postal codes (`custom_components/smoobu/data/plz.json.gz`): [GeoNames](https://www.geonames.org/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) – gekürzt auf PLZ und Ort / reduced to postal code and place
+- Optionale Straßensuche / optional street search: [Photon](https://photon.komoot.io/) von / by komoot, Daten / data © [OpenStreetMap](https://www.openstreetmap.org/copyright)-Mitwirkende / contributors (ODbL) – nur abgefragt, nicht mitgeliefert / queried only, not bundled

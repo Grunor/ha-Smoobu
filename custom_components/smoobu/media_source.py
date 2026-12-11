@@ -31,6 +31,12 @@ class SmoobuBelege(MediaSource):
     async def async_resolve_media(self, item: MediaSourceItem) -> PlayMedia:
         entry_id, _, file = (item.identifier or "").partition("/")
         entry = self.hass.config_entries.async_get_entry(entry_id)
+        if file.startswith("foto/"):  # v1.22.0b1: Fotos der Reinigungs-Dokumentation (nur für die KI, optional)
+            docs = getattr(getattr(entry, "runtime_data", None), "fotos", None) if entry else None
+            p = docs.path(file[5:]) if docs else None
+            if p is None:
+                raise Unresolvable("Foto nicht gefunden")
+            return PlayMedia(url="", mime_type={".jpg": "image/jpeg", ".png": "image/png", ".webp": "image/webp"}[p.suffix], path=p)
         bills = getattr(getattr(entry, "runtime_data", None), "bills", None) if entry else None
         path = bills.path(file) if bills else None
         if path is None:

@@ -72,12 +72,15 @@ from .gaestemappe import (
     CONF_GUIDE_ENABLED,
     CONF_GUIDE_MESSAGE,
     CONF_GUIDE_MESSAGE_EN,
+    CONF_GUIDE_BASE_URL,
     CONF_GUIDE_SEND_DAYS,
     DEFAULT_MESSAGE as GUIDE_DEFAULT_MESSAGE,
     DEFAULT_MESSAGE_EN as GUIDE_DEFAULT_MESSAGE_EN,
     DEFAULT_SEND_DAYS as GUIDE_DEFAULT_SEND_DAYS,
+    validate_base_url as guide_validate_base_url,
     validate_config as guide_validate_config,
 )
+from .optimierer import DEFAULT_GUEST_TEXT as OPT_GUEST_TEXT
 from .stammgast import CONF_GUEST_CLIMATE, CONF_GUEST_PREHEAT_H, DEFAULT_PREHEAT_H
 from .tuercode import (
     CONF_DOOR_CODE_AFTER,
@@ -301,6 +304,28 @@ def current(entry: ConfigEntry) -> dict[str, Any]:
         CONF_CLEANING_PHONES: {str(k): str(v) for k, v in (o.get(CONF_CLEANING_PHONES) or {}).items() if v},
         # v1.20.0b7 (BETA): offene Reinigungen den Reinigungskräften per Push anbieten
         CONF_CLEANING_OFFER: bool(o.get(CONF_CLEANING_OFFER, False)),
+        "address_lookup_online": bool(o.get("address_lookup_online", False)),  # v1.22.0b1 (#30)
+        "ai_profile_auto": bool(o.get("ai_profile_auto", False)),  # v1.22.0b1: Stilprofil alle 3 Monate
+        # v1.22.0b1 (#5): Foto-Dokumentation Reinigung
+        "foto_auffaelligkeiten": bool(o.get("foto_auffaelligkeiten", False)),
+        "foto_reinigung": bool(o.get("foto_reinigung", False)),
+        "foto_pruefpunkte": {str(k): {"pflicht": bool(v.get("pflicht")), "punkte": [dict(p) for p in v.get("punkte") or []]}
+                             for k, v in (o.get("foto_pruefpunkte") or {}).items()},
+        "foto_keep_a_monate": int(o.get("foto_keep_a_monate", 12)),
+        "foto_keep_b_tage": int(o.get("foto_keep_b_tage", 30)),
+        "foto_ki": bool(o.get("foto_ki", False)),
+        # v1.22.0b1 (#29): Auslastungsoptimierer
+        "optimizer_mode": o.get("optimizer_mode") or "aus",
+        "optimizer_goal": o.get("optimizer_goal") or "luecken",
+        "optimizer_gap_tolerance": int(o.get("optimizer_gap_tolerance", 1)),
+        "optimizer_ai_review": bool(o.get("optimizer_ai_review", False)),
+        "optimizer_ai_interval": o.get("optimizer_ai_interval") or "quartal",
+        "optimizer_weekdays": bool(o.get("optimizer_weekdays", False)),
+        "optimizer_groups": [list(g) for g in (o.get("optimizer_groups") or [])],
+        "optimizer_lead_days": int(o.get("optimizer_lead_days", 7)),
+        "optimizer_min_nights": int(o.get("optimizer_min_nights", 2)),
+        "optimizer_notify_guest": bool(o.get("optimizer_notify_guest", False)),
+        "optimizer_guest_text": o.get("optimizer_guest_text") or OPT_GUEST_TEXT,
         CONF_CLEANING_OFFER_DAYS: int(o.get(CONF_CLEANING_OFFER_DAYS, DEFAULT_OFFER_DAYS)),
         # v1.19.1b3: Datenschutz – Person in erledigten Reinigungen nach N Jahren anonymisieren
         CONF_CLEANING_KEEP_YEARS: int(o.get(CONF_CLEANING_KEEP_YEARS, DEFAULT_CLEANING_KEEP_YEARS)),
@@ -349,6 +374,7 @@ def current(entry: ConfigEntry) -> dict[str, Any]:
         CONF_GUIDE_ENABLED: bool(o.get(CONF_GUIDE_ENABLED, False)),
         CONF_GUIDE_CONTENT: {str(k): json.loads(json.dumps(v)) for k, v in (o.get(CONF_GUIDE_CONTENT) or {}).items()},
         CONF_GUIDE_SEND_DAYS: int(o.get(CONF_GUIDE_SEND_DAYS, GUIDE_DEFAULT_SEND_DAYS)),
+        CONF_GUIDE_BASE_URL: str(o.get(CONF_GUIDE_BASE_URL) or ""),  # v1.22.0b1 (#31)
         CONF_GUIDE_MESSAGE: o.get(CONF_GUIDE_MESSAGE) or GUIDE_DEFAULT_MESSAGE,
         CONF_GUIDE_MESSAGE_EN: o.get(CONF_GUIDE_MESSAGE_EN) or GUIDE_DEFAULT_MESSAGE_EN,
         CONF_DOOR_LOCKS: {str(k): dict(v) for k, v in (o.get(CONF_DOOR_LOCKS) or {}).items()},
@@ -626,6 +652,31 @@ def energy_meta(hass: HomeAssistant, coordinator: Any) -> dict[str, Any]:
 # ---------------------------------------------------------------------------
 # Schreiben: prüfen, zusammenführen, speichern
 # ---------------------------------------------------------------------------
+def _foto_points(value: Any) -> dict[str, dict[str, Any]]:
+    from .fotodoku import validate_points  # noqa: PLC0415
+
+    try:
+        return validate_points(value)
+    except (TypeError, ValueError) as err:
+        raise vol.Invalid("invalid") from err
+
+
+def _opt_groups(value: Any) -> list[list[int]]:
+    from .auslastung import clean_groups  # noqa: PLC0415
+
+    try:
+        return clean_groups(value)
+    except (TypeError, ValueError) as err:
+        raise vol.Invalid("invalid_list") from err
+
+
+def _guide_base_url(value: Any) -> str:
+    try:
+        return guide_validate_base_url(value)
+    except ValueError as err:
+        raise vol.Invalid("invalid_url") from err
+
+
 def _hhmm(value: Any) -> str:
     text = str(value or "")[:5]
     if not _HHMM_RE.match(text):
@@ -1113,6 +1164,25 @@ FIELDS: dict[str, Any] = {
     CONF_CLEANING_REMIND_TIME: _hhmm,
     CONF_CLEANING_PHONES: _phones,
     CONF_CLEANING_OFFER: bool,
+    "address_lookup_online": bool,
+    "ai_profile_auto": bool,
+    "foto_auffaelligkeiten": bool,
+    "foto_reinigung": bool,
+    "foto_pruefpunkte": _foto_points,
+    "foto_keep_a_monate": _int(1, 60),
+    "foto_keep_b_tage": _int(1, 365),
+    "foto_ki": bool,
+    "optimizer_mode": vol.In(["aus", "vorschlag", "automatisch"]),
+    "optimizer_goal": vol.In(["luecken", "verdichten"]),
+    "optimizer_gap_tolerance": _int(0, 7),
+    "optimizer_ai_review": bool,
+    "optimizer_ai_interval": vol.In(["monat", "quartal"]),
+    "optimizer_weekdays": bool,
+    "optimizer_groups": _opt_groups,
+    "optimizer_lead_days": _int(1, 90),
+    "optimizer_min_nights": _int(2, 14),
+    "optimizer_notify_guest": bool,
+    "optimizer_guest_text": vol.All(vol.Coerce(str), vol.Length(max=1000)),
     CONF_CLEANING_OFFER_DAYS: _int(1, 60),
     CONF_CLEANING_KEEP_YEARS: _int(1, 30),
     zugang.CONF_GUIDE_LANGS: _guide_langs,
@@ -1153,6 +1223,7 @@ FIELDS: dict[str, Any] = {
     CONF_GUIDE_ENABLED: bool,
     CONF_GUIDE_CONTENT: _guide_content,
     CONF_GUIDE_SEND_DAYS: _int(0, 30),
+    CONF_GUIDE_BASE_URL: _guide_base_url,
     CONF_GUIDE_MESSAGE: vol.All(str, vol.Length(max=2000)),
     CONF_GUIDE_MESSAGE_EN: vol.All(str, vol.Length(max=2000)),
     CONF_DOOR_LOCKS: _locks,

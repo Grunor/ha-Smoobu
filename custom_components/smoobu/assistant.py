@@ -80,6 +80,7 @@ _LOGGER = logging.getLogger(__name__)
 STORE_VERSION = 1
 AI_TIMEOUT = 120  # Sekunden; Gemini braucht teils > 20 s
 ACTION_PREFIX = "SMOOBU_"
+CONF_AI_PROFILE = "ai_profile_auto"  # v1.22.0b1: Stil- und Entscheidungsprofil alle 3 Monate (Standard AUS, Wunsch Betreiber)
 MAX_EXAMPLES = 400
 AI_LOCKED = "KI ist in den Integrationsoptionen deaktiviert (Smoobu → Konfigurieren → KI-Assistent)"
 INTENTS = [
@@ -285,6 +286,8 @@ class SmoobuAssistant:
             self._unsubs.append(
                 async_track_time_change(self.hass, self._gap_check, hour=int(hh), minute=int(mm), second=0)
             )
+        # v1.22.0b1: Auswertung eigener Nachrichten (Stil- und Entscheidungsprofil) – sonntags geprüft, läuft alle 3 Monate
+        self._unsubs.append(async_track_time_change(self.hass, self._profile_tick, hour=3, minute=47, second=0))
 
     async def async_unload(self) -> None:
         for u in self._unsubs:
@@ -301,6 +304,122 @@ class SmoobuAssistant:
         self.store.async_delay_save(lambda: self.data, 5)
         for cb in list(self._listeners):
             cb()
+
+    # --- Stil- und Entscheidungsprofil (v1.22.0b1, Wunsch Betreiber 11.12.2026) ----------------
+    # Alle 3 Monate (Schalter CONF_AI_PROFILE, Standard aus – Wunsch Betreiber: „alle 3 Monate oder manuell optional“)
+    # oder per Button werden die seit dem letzten Lauf gesendeten eigenen
+    # Antworten (pseudonymisiert/geschwärzt wie überall) mit dem bisherigen Profil an die KI gegeben. Ergebnis:
+    # ein überarbeitetes Profil (Stil, Entscheidungen, Zusammenhänge) als VORSCHLAG – erst nach Bestätigung nutzt
+    # der Assistent es – plus neue Fakten als Wissens-Vorschläge. Ohne neue Antworten kein Lauf (keine Kosten).
+    # Kosten: Zeichen ein/aus werden gezählt (≈ Tokens = Zeichen / 4) und im Assistenten angezeigt.
+    PROFILE_MIN_NEW = 3
+    PROFILE_MAX_EXAMPLES = 150
+    PROFILE_FIRST_EXAMPLES = 150
+    PROFILE_EVERY_DAYS = 90
+
+    @property
+    def profile(self) -> dict[str, Any]:
+        return self.data.setdefault("profil", {"aktiv": "", "vorschlag": None, "stand": None, "laeufe": [], "ausgewertet": []})
+
+    async def _profile_tick(self, now: Any) -> None:
+        if now.weekday() != 6 or not self.opts.get(CONF_AI_PROFILE, False) or not self.ai_allowed or not self.opts.get(CONF_AI_ENTITY):
+            return
+        last = next((r["zeit"] for r in reversed(self.profile.get("laeufe") or []) if not r.get("uebersprungen")), None)
+        if last and (now.date() - date.fromisoformat(last[:10])).days < self.PROFILE_EVERY_DAYS:
+            return
+        try:
+            await self.build_profile()
+        except SmoobuError as err:
+            _LOGGER.info("Smoobu-Assistent: Stilprofil nicht erstellt: %s", err)
+
+    def _profile_examples(self) -> list[dict[str, Any]]:
+        done = set(self.profile.get("ausgewertet") or [])
+        own = [b for b in self.data["beispiele"] if b.get("quelle") in ("smoobu", "gesendet", "bearbeitet", "verlauf")
+               and b.get("id") not in done]
+        return own[-(self.PROFILE_MAX_EXAMPLES if done else self.PROFILE_FIRST_EXAMPLES):]
+
+    async def build_profile(self, force: bool = False) -> dict[str, Any]:
+        """Profil aus neuen eigenen Antworten überarbeiten (Ergebnis = Vorschlag). Rückgabe: Lauf-Eintrag."""
+        self._require_ai()
+        p = self.privacy_flags
+        if not p[privacy.CONF_AI_EXAMPLES]:
+            raise SmoobuError("Eigene Antworten dürfen laut Datenschutz-Stufe nicht an die KI")
+        ex = self._profile_examples()
+        if len(ex) < (1 if force else self.PROFILE_MIN_NEW):
+            return {"zeit": dt_util.now().isoformat(timespec="minutes"), "beispiele": len(ex), "uebersprungen": True}
+        cur = self.profile.get("aktiv") or "(noch kein Profil)"
+        texts = "\n---\n".join(
+            f"Gast: {self.protect((b.get('gast') or '(keine Gastnachricht)')[:500], self._record(b.get('buchung_id')), p=p)}\n"
+            f"Gastgeber: {self.protect(b['antwort'][:900], self._record(b.get('buchung_id')), p=p)}"
+            for b in ex)
+        prompt = (
+            "Du pflegst das Stil- und Entscheidungsprofil der Gastgeber einer Ferienwohnung, damit ein Assistent "
+            "Antworten in ihrem Sinn vorschlagen kann. Überarbeite das BISHERIGE PROFIL anhand der NEUEN ANTWORTEN. "
+            "Behalte Bestätigtes, ergänze Neues, streiche nur, was die neuen Antworten klar widerlegen. "
+            "Gliedere in: STIL (Anrede du/Sie je Situation, Ton, Länge, Begrüßung und Gruß, Emojis, Sprachen), "
+            "ENTSCHEIDUNGEN (erkennbare Regeln: wann sagen die Gastgeber ja/nein, unter welchen Bedingungen, z. B. "
+            "früher Check-in, später Check-out, Hunde, Rabatte, Ausnahmen), ZUSAMMENHÄNGE (wiederkehrende Abläufe und "
+            "Hinweise). Höchstens 25 kurze Stichpunkte, nur was die Antworten belegen, keine Namen, keine Codes, "
+            "keine Preise erfinden. Zusätzlich: neue Fakten für die Wissensdatenbank als 'Thema | Fakt' (nur neue, "
+            "keine Gastdaten) und eine kurze Zusammenfassung der Änderungen.\n\n"
+            f"BISHERIGES PROFIL:\n{cur}\n\nNEUE ANTWORTEN ({len(ex)}):\n{texts[:40000]}"
+        )
+        result = await self._ai(prompt, {
+            "profil": {"description": "überarbeitetes Profil (Stichpunkte, Abschnitte STIL/ENTSCHEIDUNGEN/ZUSAMMENHÄNGE)",
+                       "required": True, "selector": {"text": {"multiline": True}}},
+            "fakten": {"description": "neue Fakten, eine Zeile je Fakt: Thema | Fakt (sonst leer)",
+                       "required": False, "selector": {"text": {"multiline": True}}},
+            "aenderungen": {"description": "kurze Zusammenfassung, was sich gegenüber dem bisherigen Profil ändert",
+                            "required": False, "selector": {"text": None}},
+        }, "smoobu_profil")
+        profile = privacy.restore(str(result.get("profil") or "").strip(), None, generic=True)[:6000]
+        new_facts = 0
+        existing = {w["thema"].casefold() for w in self.data["wissen"]}
+        for line in str(result.get("fakten") or "").splitlines():
+            thema, sep, fakt = line.strip(" -•").partition("|")
+            if sep and fakt.strip() and thema.strip().casefold() not in existing:
+                self.save_knowledge({"thema": privacy.restore(thema, None, generic=True).strip()[:80],
+                                     "text": privacy.restore(fakt, None, generic=True).strip(), "status": "vorschlag",
+                                     "quelle": "profil"})
+                existing.add(thema.strip().casefold())
+                new_facts += 1
+        run = {"zeit": dt_util.now().isoformat(timespec="minutes"), "beispiele": len(ex), "fakten": new_facts,
+               "zeichen_ein": len(prompt), "zeichen_aus": sum(len(str(v or "")) for v in result.values()),
+               "aenderungen": str(result.get("aenderungen") or "")[:500]}
+        prof = self.profile
+        if profile:
+            prof["vorschlag"] = {"text": profile, "zeit": run["zeit"], "aenderungen": run["aenderungen"]}
+        prof["stand"] = run["zeit"]
+        prof["ausgewertet"] = [*(prof.get("ausgewertet") or []), *(b["id"] for b in ex)][-2000:]
+        prof["laeufe"] = [*prof.get("laeufe", []), run][-26:]
+        self._changed()
+        if profile:
+            n = getattr(self.c, "notifier", None)
+            if n:
+                await n.send("vorschlag", "🧠 Neues Stilprofil des Assistenten",
+                             (run["aenderungen"] or "Überarbeitet aus euren neuen Antworten.") + " – bitte bestätigen.",
+                             {"tag": "smoobu_profil", "group": "smoobu_assistent"})
+        return run
+
+    def profile_decide(self, accept: bool, text: str | None = None) -> dict[str, Any]:
+        """Vorschlag übernehmen (ggf. bearbeitet) oder verwerfen; text ohne Vorschlag = Profil direkt bearbeiten."""
+        prof = self.profile
+        if text is not None:
+            prof["aktiv"] = str(text).strip()[:6000]
+            prof["vorschlag"] = None
+        elif accept and prof.get("vorschlag"):
+            prof["aktiv"] = prof["vorschlag"]["text"]
+            prof["vorschlag"] = None
+        elif not accept:
+            prof["vorschlag"] = None
+        self._changed()
+        return self.profile_public()
+
+    def profile_public(self) -> dict[str, Any]:
+        return {k: v for k, v in self.profile.items() if k != "ausgewertet"}
+
+    def _profile_text(self) -> str:
+        return (self.profile.get("aktiv") or "").strip()
 
     # --- Wissensdatenbank -------------------------------------------------
     def save_knowledge(self, item: dict[str, Any]) -> dict[str, Any]:
@@ -516,7 +635,7 @@ BELEGUNG:
 {chr(10).join(self._neighbours(rec, p))}
 STATUS (Home Assistant):
 {chr(10).join(self._status_lines(rec, p)) or '- (keine Angaben)'}
-BEISPIELE früherer Antworten der Gastgeber:
+{('PROFIL DER GASTGEBER (Stil und Entscheidungen, von ihnen bestätigt – befolgen, Fakten nur aus WISSEN):' + chr(10) + self._profile_text() + chr(10)) if self._profile_text() and p[privacy.CONF_AI_EXAMPLES] else ''}BEISPIELE früherer Antworten der Gastgeber:
 {self._examples_text(guest_text or occasion, p=p)}
 BISHERIGER VERLAUF (älteste zuerst, gekürzt):
 {self._history(msgs or [], p[privacy.CONF_AI_HISTORY], rec, p) or '(keiner)'}
@@ -1087,6 +1206,8 @@ GÄSTENACHRICHT: {guest or '(keine – Nachricht aus Anlass oben schreiben)'}
             "import": {k: v for k, v in (self.data.get("import") or {}).items() if k != "vorlagen"},
             "vorlagen": list(((self.data.get("import") or {}).get("vorlagen") or {}).keys()),
             "luecken": self.gap_suggestions(),
+            "profil": {**{k: v for k, v in self.profile.items() if k != "ausgewertet"},
+                       "an": bool(self.opts.get(CONF_AI_PROFILE, False))},  # v1.22.0b1
         }
 
 

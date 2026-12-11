@@ -28,6 +28,7 @@ from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
+from . import lexware_abgleich as abgleich
 from . import lexware_kontakt as kontakt
 from . import lexware_regeln as regeln
 from . import lexware_zahlung as zahlung
@@ -61,7 +62,7 @@ DEFAULTS: dict[str, Any] = {
     CONF_LEX_MISSING_DAYS: 14, CONF_LEX_SEARCH: "name", CONF_LEX_COUNTRY: "DE", CONF_LEX_WEBHOOK: True, CONF_LEX_SYNC: True,
 }
 POLL_EVERY = timedelta(hours=1)
-WEBHOOK_EVENTS = ("invoice.status.changed", "payment.changed")
+WEBHOOK_EVENTS = ("invoice.created", "invoice.status.changed", "payment.changed")  # created: v1.22.0b1 (#27)
 BACK_DAYS = 60   # „Rechnung fehlt“ höchstens so weit zurück (Abreise)
 KEEP_DAYS = 400
 
@@ -235,8 +236,11 @@ class LexwareModule:
             invoice_date=opt(o, CONF_LEX_INVOICE_DATE), payment_text=o.get(CONF_LEX_PAYMENT_TEXT), deposit=deposit,
             overrides=ov, tz_suffix=dt_util.now().strftime("%z")[:3] + ":" + dt_util.now().strftime("%z")[3:],
         )
-        g = kontakt.guest(b)
+        g, addr = await self._guest_data(b)
         out["gast"] = {k: g[k] for k in ("vorname", "nachname", "name", "strasse", "plz", "ort", "land")}
+        out["adresse_quelle"] = addr.get("quelle")  # v1.22.0b1: eigene | smoobu | None
+        if not addr.get("vollstaendig"):
+            out["warnungen"] = sorted({*out.get("warnungen", []), "adresse_fehlt"})
         out["anrede"] = ov.get("anrede") or ""
         out["kontakt"] = await self._contact_candidates(g, company)
         if ov.get("ist_firma") and not company:  # Firma gewählt, aber ohne Namen (Pflicht, Entscheidung Betreiber 27.11.2026)
@@ -246,6 +250,18 @@ class LexwareModule:
         out["testmodus"] = self.mock
         out.pop("payload", None)
         return out
+
+    async def _guest_data(self, b: dict[str, Any]) -> tuple[dict[str, str], dict[str, Any]]:
+        """Gastdaten für Kontakt/Rechnung. v1.22.0b1 (#26): Anschrift aus dem Smoobu-Gast bzw. der in den
+        Buchungsdetails eingetragenen – die Buchung selbst enthält keine."""
+        g = kontakt.guest(b)
+        ad = getattr(self.c, "addresses", None)
+        if ad is None:
+            return g, {"quelle": None, "vollstaendig": bool(g["strasse"] and g["ort"])}
+        info = await ad.async_for_booking(b)
+        if info.get("quelle"):
+            g.update({k: info["adresse"].get(k, "") for k in ("strasse", "plz", "ort", "land")})
+        return g, info
 
     async def _contact_candidates(self, g: dict[str, str], company: str) -> dict[str, Any]:
         mode = opt(self.opts, CONF_LEX_SEARCH)
@@ -286,7 +302,7 @@ class LexwareModule:
             )
             if out["fehler"]:
                 raise ValueError("Rechnung nicht möglich: " + ", ".join(out["fehler"]))
-            g = kontakt.guest(b)
+            g, _addr = await self._guest_data(b)
             salutation = str(ov.get("anrede") or "")
             try:
                 cid, note, linkable = await self._ensure_contact(g, company, contact_id, salutation)
@@ -357,6 +373,8 @@ class LexwareModule:
             return
         changed = False
         today = dt_util.now().date()
+        if not only:
+            changed = await self.async_discover(today) or changed
         for key, rec in list(self.data["rechnungen"].items()):
             if only and rec.get("rechnung_id") != only and key != only:
                 continue
@@ -398,6 +416,89 @@ class LexwareModule:
             await self._save()
             self.c.async_update_listeners()
 
+    # --- In Lexware angelegte Rechnungen (v1.22.0b1, #27) -----------------
+    def _open_records(self, today: date) -> list[dict[str, Any]]:
+        """Buchungen ohne zugeordnete Rechnung, für die eine Rechnung in Lexware stehen könnte."""
+        since = date.fromisoformat(self.data.get("aktiv_seit") or today.isoformat()) - timedelta(days=BACK_DAYS)
+        return [r for r in self.c.records_all()
+                if not r.get("storniert") and not r.get("blockiert") and r.get("anreise")
+                and str(r["id"]) not in self.data["rechnungen"] and r.get("abreise", "") >= since.isoformat()]
+
+    async def _vouchers(self, today: date) -> list[dict[str, Any]]:
+        since = date.fromisoformat(self.data.get("aktiv_seit") or today.isoformat()) - timedelta(days=BACK_DAYS)
+        return await self.client.vouchers(since=since)
+
+    def _link(self, booking_id: int, v: dict[str, Any], how: str) -> dict[str, Any]:
+        r = self._record(booking_id) or {}
+        rec = {"rechnung_id": v["id"], "status": str(v.get("voucherStatus") or "open"), "erstellt": str(v.get("voucherDate") or "")[:10],
+               "summe": float(v.get("totalAmount") or 0), "faellig": None,
+               "gruppe": "direkt" if r.get("gruppe") == "Direkt" else "portal", "kontakt_id": v.get("contactId"),
+               "firma": None, "netto": None, "nummer": v.get("voucherNumber"), "gemeldet": [], "zuordnung": how}
+        self.data["rechnungen"][str(booking_id)] = rec
+        return rec
+
+    async def async_discover(self, today: date) -> bool:
+        """Rechnungen aus Lexware eindeutig zuordnen (Name + Zeitraum, ggf. Betrag). True = etwas zugeordnet."""
+        todo = self._open_records(today)
+        if not todo:
+            return False
+        try:
+            vouchers = await self._vouchers(today)
+        except LexwareError as err:
+            _LOGGER.debug("Lexware: Belegliste nicht abrufbar: %s", err)
+            return False
+        linked = {rec.get("rechnung_id") for rec in self.data["rechnungen"].values()}
+        found = False
+        for r in sorted(todo, key=lambda x: x["anreise"]):
+            v = abgleich.match(r, vouchers, linked)
+            if v:
+                self._link(r["id"], v, "automatisch")
+                linked.add(v["id"])
+                found = True
+                _LOGGER.info("Lexware: Rechnung %s der Buchung %s zugeordnet", v.get("voucherNumber") or v["id"], r["id"])
+        return found
+
+    async def candidates(self, booking_id: int) -> list[dict[str, Any]]:
+        """Auswahl für „Rechnung aus Lexware zuordnen“: erst passende (Name), dann alle offenen im Zeitfenster."""
+        if not self.enabled or not self.client:
+            raise ValueError("Lexware ist aus")
+        r = self._record(booking_id)
+        if r is None:
+            raise ValueError(f"Buchung {booking_id} nicht gefunden")
+        today = dt_util.now().date()
+        try:
+            vouchers = await self._vouchers(today)
+        except LexwareError as err:
+            raise ValueError(f"Lexware: {err.message}") from err
+        linked = {rec.get("rechnung_id") for k, rec in self.data["rechnungen"].items() if k != str(booking_id)}
+        best = abgleich.candidates(r, vouchers, linked)
+        ids = {v["id"] for v in best}
+        rest = [v for v in vouchers if v.get("id") not in linked and v.get("id") not in ids][:40]
+        return [abgleich.summary(v) for v in best] + [abgleich.summary(v) for v in rest]
+
+    async def link(self, booking_id: int, invoice_id: str | None) -> dict[str, Any]:
+        """Rechnung von Hand zuordnen (invoice_id) oder Zuordnung lösen (None, Rechnung bleibt in Lexware)."""
+        async with self._lock:
+            key = str(booking_id)
+            if invoice_id is None:
+                self.data["rechnungen"].pop(key, None)
+            else:
+                if any(rec.get("rechnung_id") == invoice_id for k, rec in self.data["rechnungen"].items() if k != key):
+                    raise ValueError("Diese Rechnung gehört schon zu einer anderen Buchung")
+                try:
+                    inv = await self.client.invoice(invoice_id)
+                except LexwareError as err:
+                    raise ValueError(f"Lexware: {err.message}") from err
+                total = (inv.get("totalPrice") or {}).get("totalGrossAmount")
+                self._link(booking_id, {"id": invoice_id, "voucherStatus": inv.get("voucherStatus"), "voucherNumber": inv.get("voucherNumber"),
+                                        "voucherDate": inv.get("voucherDate"), "totalAmount": total,
+                                        "contactId": (inv.get("address") or {}).get("contactId")}, "von_hand")
+            await self._save()
+        if invoice_id:
+            await self.async_poll(only=invoice_id)
+        self.c.async_update_listeners()
+        return self.evaluate(booking_id)
+
     def invoice_nets(self) -> dict[int, float]:
         """v1.20.0: Nettobetrag je Buchung aus (nicht stornierten) Lexware-Rechnungen – für ust.py."""
         if not self.enabled:
@@ -425,6 +526,7 @@ class LexwareModule:
             ev["rechnung_id"] = rec["rechnung_id"]
             ev["erstellt"] = rec.get("erstellt")
             ev["firma"] = rec.get("firma")
+            ev["zuordnung"] = rec.get("zuordnung")  # v1.22.0b1 (#27): automatisch | von_hand | None (per Button erstellt)
             ev["zahlungen"] = rec.get("zahlungen") or []
         return ev
 
@@ -559,4 +661,6 @@ class LexwareModule:
         known = {rec.get("rechnung_id") for rec in self.data["rechnungen"].values()}
         if rid and rid in known:
             hass.async_create_task(self.async_poll(only=rid))
+        elif rid:  # v1.22.0b1 (#27): unbekannte Rechnung – vielleicht in Lexware selbst angelegt → zuordnen und nachlesen
+            hass.async_create_task(self.async_poll())
         return web.Response(status=200)

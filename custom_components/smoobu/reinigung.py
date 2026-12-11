@@ -670,6 +670,10 @@ class CleaningBoard:
         else:  # erledigt / offen
             if not can_assign and before not in (None, me):
                 raise CleaningError("not_yours")
+            # v1.22.0b1 (#5): Pflicht-Fotos der Prüfpunkte (je Wohnung einstellbar) vor „Erledigt“
+            docs = getattr(self.c, "fotos", None)
+            if action == "erledigt" and docs is not None and docs.missing(key, item.get("wohnung_id")):
+                raise CleaningError("fotos_fehlen")
             cur["status"] = action
             if action == "erledigt":
                 cur["erledigt_von"] = getattr(user, "name", None)
@@ -698,6 +702,8 @@ class CleaningBoard:
         cur["geaendert"] = dt_util.now().isoformat(timespec="seconds")
         state[key] = cur
         await self.store.async_save(state)
+        if action == "erledigt" and getattr(self.c, "fotos", None) is not None:
+            await self.c.fotos.on_done(key, item.get("wohnung_id"))
         after = cur.get("zugewiesen")
         if after != before and action != "nachtragen":  # v1.19.1: Nachtragen ohne Push
             if after and after != me:  # sich selbst eintragen braucht keinen Push

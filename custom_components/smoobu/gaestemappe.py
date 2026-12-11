@@ -89,6 +89,7 @@ _LOGGER = logging.getLogger(__name__)
 CONF_GUIDE_ENABLED = "guide_enabled"
 CONF_GUIDE_CONTENT = "guide_content"      # {Wohnungs-ID: Konfiguration (siehe validate_config)}
 CONF_GUIDE_SEND_DAYS = "guide_send_days"  # 0 = nicht automatisch senden
+CONF_GUIDE_BASE_URL = "guide_base_url"    # v1.22.0b1 (#31): eigene Adresse für Links, z. B. https://gaeste.example.de
 CONF_GUIDE_MESSAGE = "guide_message"      # Text (DE), {vorname} und {link}
 CONF_GUIDE_MESSAGE_EN = "guide_message_en"
 DEFAULT_SEND_DAYS = 3
@@ -904,6 +905,10 @@ class GuestGuide:
         await self._save()
 
     def base_url(self, internal_ok: bool = False) -> str | None:
+        # v1.22.0b1 (#31): eigene Domain (Nabu-Casa-Custom-Domain oder Reverse-Proxy) hat Vorrang
+        own = str(self.c.config_entry.options.get(CONF_GUIDE_BASE_URL) or "").strip()
+        if own:
+            return own
         try:
             return get_url(self.hass, allow_internal=internal_ok, prefer_external=True)
         except NoURLAvailableError:
@@ -1736,3 +1741,18 @@ class GuestPhotoView(HomeAssistantView):
         if not img:
             return web.Response(status=404)
         return web.Response(body=img[0], content_type=img[1], headers={"Cache-Control": "private, max-age=3600"})
+
+
+def validate_base_url(value: Any) -> str:
+    """v1.22.0b1 (#31): leer oder https://host[:port][/pfad] – ohne Abfrage/Anker, ohne Schrägstrich am Ende."""
+    import re  # noqa: PLC0415
+    from urllib.parse import urlsplit  # noqa: PLC0415
+
+    v = str(value or "").strip().rstrip("/")
+    if not v:
+        return ""
+    u = urlsplit(v)
+    if u.scheme != "https" or not u.hostname or u.query or u.fragment or u.username or len(v) > 200 \
+            or not re.fullmatch(r"[a-z0-9.-]+", u.hostname or ""):
+        raise ValueError("invalid_url")
+    return v

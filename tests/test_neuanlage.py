@@ -95,20 +95,20 @@ def test_anschrift_helfer():
 
 
 async def test_anschrift_aendern(hass, setup, aioclient_mock, hass_ws_client):  # noqa: F811
-    """v1.21.0b9: smoobu/booking/address – nur Direktbuchungen, mit Prüfung, ob Smoobu übernimmt."""
+    """v1.22.0b1 (#26): smoobu/booking/address speichert lokal (Smoobu nimmt beim Ändern keine Anschrift an) –
+    auch bei Portalbuchungen (für die Rechnung), nicht bei Sperren; leer = wieder die aus Smoobu."""
     ws = await hass_ws_client(hass)
-    aioclient_mock.put(f"{BASE}/api/reservations/2", json={})
-    # Portalbuchung (1, Airbnb) → abgelehnt
-    r = await _call(ws, 1, type="smoobu/booking/address", reservation_id=1, strasse="Weg 1")
-    assert not r["success"] and r["error"]["code"] == "not_supported"
-    # Smoobu übernimmt nicht (Fixture-Buchung 2 ohne Adresse) → klare Rückmeldung
-    r = (await _call(ws, 2, type="smoobu/booking/address", reservation_id=2, strasse="Weg 1", plz="12345", ort="Ort"))["result"]
-    assert r["gespeichert"] is False and r["nicht_uebernommen"] is True
-    put = [c for c in aioclient_mock.mock_calls if c[0] == "PUT"][-1]
-    assert _body(put) == {"address": {"street": "Weg 1", "postalCode": "12345", "location": "Ort"}}
-    # Smoobu übernimmt → gespeichert
     aioclient_mock.clear_requests()
-    aioclient_mock.put(f"{BASE}/api/reservations/2", json={})
-    aioclient_mock.get(f"{BASE}/api/reservations/2", json={"id": 2, "address": {"street": "Weg 1", "postalCode": "12345", "location": "Ort"}})
-    r = (await _call(ws, 3, type="smoobu/booking/address", reservation_id=2, strasse="Weg 1", plz="12345", ort="Ort"))["result"]
-    assert r["gespeichert"] is True and r["adresse"]["ort"] == "Ort"
+    r = (await _call(ws, 1, type="smoobu/booking/address", reservation_id=2, strasse="Weg 1", plz="12345", ort="Ort"))["result"]
+    assert r["gespeichert"] is True and r["quelle"] == "eigene" and r["adresse"]["ort"] == "Ort"
+    assert not [c for c in aioclient_mock.mock_calls if c[0] == "PUT"]  # nichts an Smoobu
+    r = (await _call(ws, 2, type="smoobu/booking/address", reservation_id=1, strasse="Gasse 2", ort="Stadt"))["result"]
+    assert r["gespeichert"] is True  # Portalbuchung: lokal erlaubt
+    r = await _call(ws, 3, type="smoobu/booking/address", reservation_id=3, strasse="X")
+    assert r["error"]["code"] == "not_supported"  # Sperre
+    aioclient_mock.get(f"{BASE}/api/reservations/2", json={"id": 2, "guest-name": "Max Mustermann"})
+    aioclient_mock.get(f"{BASE}/api/reservations/2/messages", json={"messages": [], "page_count": 1})
+    d = (await _call(ws, 4, type="smoobu/booking", reservation_id=2))["result"]
+    assert d["adresse"]["quelle"] == "eigene" and d["adresse"]["adresse"]["strasse"] == "Weg 1" and d["adresse"]["vollstaendig"]
+    r = (await _call(ws, 5, type="smoobu/booking/address", reservation_id=2))["result"]
+    assert r["quelle"] is None and not any(r["adresse"].values())

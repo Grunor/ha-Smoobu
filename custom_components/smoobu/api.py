@@ -293,6 +293,10 @@ class SmoobuClient:
         """Einzelbuchung inkl. firstname/lastname, Kurtaxe, Preisdetails."""
         return await self.request("GET", f"/api/reservations/{reservation_id}") or {}
 
+    async def get_guest(self, guest_id: int | str) -> dict[str, Any]:
+        """v1.22.0b1: Gast-Datensatz (Anschrift steht nur hier, nicht in der Buchung – Issue #26)."""
+        return await self.request("GET", f"/api/guests/{guest_id}") or {}
+
     async def get_messages(
         self, reservation_id: int, only_related_to_guest: bool = True
     ) -> list[dict[str, Any]]:

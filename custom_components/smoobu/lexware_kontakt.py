@@ -129,9 +129,17 @@ def billing_count(c: dict[str, Any]) -> int:
 
 
 def with_billing_address(c: dict[str, Any], g: dict[str, str], default_country: str = "DE") -> dict[str, Any] | None:
-    """Kontakt ohne Rechnungsadresse um eine ergänzen (Nutzlast für PUT). None = nicht nötig oder gesperrt."""
-    if billing_count(c) or multi_entries(c):
+    """Kontakt ohne Rechnungsadresse um eine ergänzen (Nutzlast für PUT). None = nicht nötig oder gesperrt.
+
+    v1.22.0b1 (#26): Auch eine Rechnungsadresse **nur mit Land** (so legte die Integration Kontakte an, solange sie
+    die Anschrift aus Smoobu nicht bekam) wird vervollständigt – aber nur, wenn jetzt Straße und Ort bekannt sind.
+    Vorhandene Anschriften mit Straße oder Ort werden nie überschrieben."""
+    if multi_entries(c):
         return None
+    if billing_count(c):
+        cur = ((c.get("addresses") or {}).get("billing") or [{}])[0] or {}
+        if cur.get("street") or cur.get("city") or not (g["strasse"] and g["ort"]):
+            return None
     data = {k: v for k, v in c.items() if k not in ("id", "organizationId", "archived")}
     data["addresses"] = {**(c.get("addresses") or {}), "billing": [billing_address(g, default_country)]}
     return data

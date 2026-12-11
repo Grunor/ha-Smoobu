@@ -97,6 +97,9 @@ from .reinigung import CleaningBoard
 from .nebenkosten import UtilityBills
 from .gaestemappe import GuestGuide, GuestGuideImageView, GuestGuideView, GuestPhotoView, fill as fill_guide
 from .stammgast import GuestPrefs
+from .adressen import Addresses
+from .optimierer import Optimizer
+from .fotodoku import PhotoDocs, PhotoUploadView, PhotoView
 from .tuercode import DoorCodes, fill as fill_door_code
 from .lexware import LexwareModule
 from .websocket_api import NebenkostenUploadView
@@ -127,6 +130,8 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     hass.http.register_view(GuestGuideView(hass))  # v1.21.0b12 (BETA): öffentliche Gästemappe (nur mit Token)
     hass.http.register_view(GuestGuideImageView())  # v1.21.0b15: Bilder der Gästemappe hochladen
     hass.http.register_view(GuestPhotoView())  # v1.21.0b15: Fotos vom Gast (nur angemeldet)
+    hass.http.register_view(PhotoUploadView())  # v1.22.0b1: Foto-Dokumentation Reinigung
+    hass.http.register_view(PhotoView())
     await async_register_frontend(hass)
     # v1.19.0b8: neue HA-Benutzer erkennen und melden (Rechte dringend prüfen)
     from .benutzer import async_setup_user_watch
@@ -206,6 +211,15 @@ async def async_setup_entry(hass: HomeAssistant, entry: SmoobuConfigEntry) -> bo
     # v1.21.0b11 (BETA): Vorlieben/Wunschtemperatur von Stammgästen (nur mit Einwilligung)
     coordinator.guestprefs = GuestPrefs(hass, coordinator)
     await coordinator.guestprefs.async_setup()
+    # v1.22.0b1: Gast-Anschriften (aus dem Smoobu-Gast, eigene je Buchung) – vor Lexware
+    coordinator.addresses = Addresses(hass, coordinator)
+    await coordinator.addresses.async_setup()
+    # v1.22.0b1 (BETA, #29): Auslastungsoptimierer (ohne Gruppen/Modus „aus“ inaktiv)
+    coordinator.optimizer = Optimizer(hass, coordinator)
+    await coordinator.optimizer.async_setup()
+    # v1.22.0b1 (BETA, #5): Foto-Dokumentation Reinigung (Auffälligkeiten / Prüfpunkte), Schalter Standard aus
+    coordinator.fotos = PhotoDocs(hass, coordinator)
+    await coordinator.fotos.async_setup()
     # v1.21.0b12 (BETA): digitale Gästemappe per Link (ohne Schalter inaktiv)
     coordinator.guide = GuestGuide(hass, coordinator)
     await coordinator.guide.async_setup()
@@ -251,6 +265,12 @@ async def async_unload_entry(hass: HomeAssistant, entry: SmoobuConfigEntry) -> b
         await entry.runtime_data.lexware.async_unload()
     if getattr(entry, "runtime_data", None) and getattr(entry.runtime_data, "guestprefs", None):
         await entry.runtime_data.guestprefs.async_unload()
+    if getattr(entry, "runtime_data", None) and getattr(entry.runtime_data, "addresses", None):
+        await entry.runtime_data.addresses.async_unload()
+    if getattr(entry, "runtime_data", None) and getattr(entry.runtime_data, "optimizer", None):
+        await entry.runtime_data.optimizer.async_unload()
+    if getattr(entry, "runtime_data", None) and getattr(entry.runtime_data, "fotos", None):
+        await entry.runtime_data.fotos.async_unload()
     if getattr(entry, "runtime_data", None) and getattr(entry.runtime_data, "guide", None):
         await entry.runtime_data.guide.async_unload()
     if webhook_id := entry.data.get(CONF_WEBHOOK_ID):

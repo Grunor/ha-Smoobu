@@ -89,6 +89,7 @@ def build(today: date, apt: dict[str, Any] | None = None, seed: int = 2026, rid0
             "apartment": dict(APT),
             "channel": {"id": CHANNELS[channel], "name": channel},
             "guest-name": f"{fn} {ln}",
+            "guestId": 7000 + sum(map(ord, f"{fn}{ln}")) % 900,  # v1.22.0b1: Anschrift über get_guest (erfunden)
             "firstname": fn,
             "lastname": ln,
             "email": f"{fn.lower()}.{ln.lower()}@example.com".replace("ü", "ue"),
@@ -250,6 +251,11 @@ class DemoClient:
 
     async def get_reservation(self, reservation_id: int) -> dict[str, Any]:
         return dict(next(b for b in self.bookings if b["id"] == int(reservation_id)))
+
+    async def get_guest(self, guest_id: Any) -> dict[str, Any]:
+        """v1.22.0b1: Gast-Datensatz – erfundene Anschrift (Musterstraße/Musterstadt)."""
+        return {"id": guest_id, "address": {"street": f"Musterstraße {int(str(guest_id)[-2:] or 1) % 40 + 1}",
+                                           "postalCode": "12345", "city": "Musterstadt", "country": "Deutschland"}}
 
     async def get_messages(self, reservation_id: int, only_related_to_guest: bool = True) -> list[dict[str, Any]]:
         return [dict(m) for m in self.msgs.get(int(reservation_id), [])]

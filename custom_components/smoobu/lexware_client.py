@@ -147,6 +147,20 @@ class LexwareClient:
     async def invoice(self, invoice_id: str) -> dict[str, Any]:
         return await self._req("GET", f"/v1/invoices/{quote(invoice_id)}")
 
+    async def vouchers(self, since: date | None = None, statuses: str = "draft,open,overdue,paid,paidoff,voided") -> list[dict[str, Any]]:
+        """v1.22.0b1 (#27): Rechnungsliste (Belegliste) – auch in Lexware selbst angelegte Rechnungen."""
+        out, page = [], 0
+        while True:
+            params: dict[str, Any] = {"voucherType": "invoice", "voucherStatus": statuses, "page": page, "size": 250,
+                                      "sort": "voucherDate,DESC"}
+            if since:
+                params["voucherDateFrom"] = since.isoformat()
+            res = await self._req("GET", "/v1/voucherlist", params=params)
+            out += (res or {}).get("content") or []
+            if (res or {}).get("last", True) or page > 10:
+                return out
+            page += 1
+
     async def payments(self, voucher_id: str) -> dict[str, Any] | None:
         """Zahlungsstand; Entwürfe haben laut Doku keine Zahlungsinformation (Fehler → None)."""
         try:
@@ -264,6 +278,32 @@ class MockLexware:
         if invoice_id not in self.invoices_data:
             raise LexwareError(404, "not found")
         return copy.deepcopy(self.invoices_data[invoice_id])
+
+    async def vouchers(self, since: date | None = None, statuses: str = "") -> list[dict[str, Any]]:
+        out = []
+        for iid, inv in self.invoices_data.items():
+            d = str(inv.get("voucherDate") or inv.get("createdDate") or "")[:10]
+            if since and d < since.isoformat():
+                continue
+            cid = (inv.get("address") or {}).get("contactId")
+            c = self.contacts_data.get(cid) or {}
+            name = (inv.get("address") or {}).get("name") or str((c.get("company") or {}).get("name") or "") or " ".join(
+                filter(None, [(c.get("person") or {}).get("firstName"), (c.get("person") or {}).get("lastName")]))
+            total = float(inv.get("_total") or 0)
+            paid = sum(p["amount"] for p in self.payments_data.get(iid, []))
+            out.append({"id": iid, "voucherType": "invoice", "voucherStatus": inv["voucherStatus"], "voucherNumber": inv.get("voucherNumber"),
+                        "voucherDate": d, "contactId": cid, "contactName": name, "totalAmount": total,
+                        "openAmount": round(max(total - paid, 0), 2), "currency": "EUR", "archived": False})
+        return sorted(out, key=lambda v: v["voucherDate"], reverse=True)
+
+    def add_invoice(self, name: str, total: float, day: date, status: str = "open") -> str:
+        """Testhelfer: Rechnung, die der Betreiber direkt in Lexware schreibt (ohne die Integration)."""
+        iid = str(uuid.uuid4())
+        self._no += 1
+        self.invoices_data[iid] = {"id": iid, "voucherStatus": status, "voucherNumber": f"RE-DEMO-{self._no:03d}",
+                                   "voucherDate": f"{day.isoformat()}T00:00:00.000+01:00", "address": {"name": name},
+                                   "_total": total, "totalPrice": {"totalGrossAmount": total, "totalNetAmount": round(total / 1.07, 2)}}
+        return iid
 
     async def payments(self, voucher_id: str) -> dict[str, Any] | None:
         inv = self.invoices_data.get(voucher_id)

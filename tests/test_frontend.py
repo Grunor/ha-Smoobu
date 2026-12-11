@@ -28,3 +28,25 @@ async def test_auslieferung(hass, hass_client):
     assert resp.headers.get("Content-Encoding") == "gzip"
     assert "max-age" in resp.headers.get("Cache-Control", "")
     assert "SMOOBU-CARDS" in await resp.text()
+
+
+def test_beta_nicht_im_feldtitel():
+    """v1.22.0b1: Feldtitel werden escaped – ein BETA-Label im Titel erschiene als Rohtext."""
+    import re
+    from pathlib import Path
+
+    js = (Path(__file__).parents[1] / "custom_components" / "smoobu" / "www" / "smoobu-cards.js").read_text(encoding="utf-8")
+    assert not re.findall(r"this\.fld\(`[^`]*\$\{beta\(", js)
+
+
+def test_keine_doppelten_methoden_in_klassen():
+    """v1.21.0: zwei gleichnamige Methoden in einer Klasse überschreiben sich still (guideBlock-Fehler)."""
+    import re
+    from collections import Counter
+    from pathlib import Path
+
+    js = (Path(__file__).parents[1] / "custom_components" / "smoobu" / "www" / "smoobu-cards.js").read_text(encoding="utf-8")
+    for body in re.split(r"\nclass \w+", js)[1:]:
+        body = body.split("\n}\n")[0]
+        names = Counter(re.findall(r"\n  (?:async )?([a-zA-Z_]\w*)\([^)]*\) \{", body))
+        assert not [n for n, c in names.items() if c > 1 and n not in ("if", "for", "while", "switch")], names

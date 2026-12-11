@@ -22,7 +22,7 @@
  * der Ausgabe maskiert (esc), damit kein fremdes HTML ausgeführt wird.
  */
 
-const SMOOBU_CARDS_VERSION = "1.21.0";
+const SMOOBU_CARDS_VERSION = "1.22.0b1";
 
 // ---------------------------------------------------------------------------
 // Texte (Deutsch; Englisch für HA-Oberflächen in anderer Sprache)
@@ -812,10 +812,18 @@ const CSS_VARS = (p) => `--sm-bg:${p.bg};--sm-surf:${p.surf};--sm-surf2:${p.surf
 // einen stabilen Release einzeln freigibt. Freigeben = Eintrag hier löschen (Liste der offenen Labels: docs/BETA.md).
 // Neue Funktion → hier eintragen und an der Stelle beta("<id>") ausgeben. [Version, Hinweis im Tooltip]
 const BETA = {
+  fotodoku: ["1.22.0b1", "Foto-Dokumentation der Reinigung: Auffälligkeiten melden, Prüfpunkte fotografieren"],
+  stilprofil: ["1.22.0b1", "Stil- und Entscheidungsprofil des Assistenten (manuell oder alle 3 Monate, mit Bestätigung)"],
+  optimierer_ki: ["1.22.0b1", "KI prüft die Regeln des Auslastungsoptimierers und schlägt Änderungen vor (optional)"],
+  optimierer: ["1.22.0b1", "Auslastungsoptimierer: Direktbuchungen auf gleichwertige Unterkünfte verteilen"],
+  anschrift_fehlt: ["1.22.0b1", "Hinweis „Anschrift fehlt“ für Direktbuchungen (Anschrift aus dem Smoobu-Gast)"],
+  adresssuche: ["1.22.0b1", "Autovervollständigung für Anschriften (PLZ/Ort offline, Straßen optional online)"],
+  preis_aendern: ["1.22.0b1", "Preis einer Direktbuchung in Smoobu ändern"],
+  gaestemappe_domain: ["1.22.0b1", "Eigene Adresse (Domain) für die Links der Gästemappe"],
   gaestemappe: ["1.21.0b12", "Digitale Gästemappe per Link – öffentliche Seite in Home Assistant (externe URL nötig)"],
   stammgast_vorlieben: ["1.21.0b11", "Vorlieben und Wunschtemperatur von Stammgästen (nur mit Einwilligung, nur lokal)"],
   tuercode_person: ["1.21.0b10", "Persönlicher Türcode je Reinigungskraft – nur im Zeitfenster der zugewiesenen Reinigung im Schloss"],
-  adresse: ["1.21.0b9", "Anschrift beim Anlegen und Ändern von Direktbuchungen – ob Smoobu Änderungen übernimmt, wird nachgelesen"],
+  adresse: ["1.21.0b9", "Anschrift aus dem Smoobu-Gast; Änderungen werden in Home Assistant gespeichert (ab 1.22.0b1), nicht in Smoobu"],
   umsatzsteuer: ["1.20.0b1", "Umsatzsteuer: Beträge ohne USt in Finanzen, Statistik und Sensoren"],
   lexware: ["1.20.0b1", "Lexware-Anbindung ist neu und noch nicht mit einem echten Lexware-Konto bestätigt – jeden Entwurf in Lexware prüfen"],
   bedeutung_bezahlt: ["1.20.0b1", "Bedeutung des Hakens „bezahlt“ je Kanalgruppe"],
@@ -840,7 +848,8 @@ const LEX_MSG = { hunde_unbekannt: "Hund erkannt – Anzahl eintragen", keine_re
   keine_artikel: "Keinem Regelposten ist ein Lexware-Artikel zugeordnet (Einstellungen → Lexware)", mehrere_rest: "Mehrere Zeilen mit „Rest aus Buchungspreis“",
   artikel_fehlt: "Ein zugeordneter Artikel fehlt in Lexware", rest_negativ: "Rest-Position wäre negativ – Mengen/Preise prüfen",
   keine_positionen: "Keine Positionen", firmenname_fehlt: "Firmenname fehlt", rest_abweichung: "Rest-Preis weicht deutlich vom Artikelpreis ab (Rabatt/Saisonpreis?)",
-  summe_abweichung: "Summe weicht vom Smoobu-Preis ab", rechnungsdatum_zukunft: "Rechnungsdatum liegt in der Zukunft (vordatiert)" };
+  summe_abweichung: "Summe weicht vom Smoobu-Preis ab – bei der Übernachtung „Preis: Rest aus Smoobu-Preis“ wählen (Einstellungen → Lexware)",
+  adresse_fehlt: "Anschrift fehlt – in den Buchungsdetails beim Gast eintragen, sonst steht nur das Land auf der Rechnung", rechnungsdatum_zukunft: "Rechnungsdatum liegt in der Zukunft (vordatiert)" };
 // Bedeutung des Smoobu-Hakens „bezahlt“ (Einstellung je Kanalgruppe): lexware_* = automatisch aus Lexware, von Hand gesperrt
 const paidLocked = (m) => String(m || "").startsWith("lexware_");
 const paidIsInvoice = (m) => m === "rechnung" || m === "lexware_rechnung";
@@ -1726,7 +1735,15 @@ class SmoobuOverviewCard extends SmoobuCard {
     const portalOpen = portalList.filter((b) => !b.storniert && !b.blockiert && portalPay(b) && !b.bezahlt && b.anreise <= today);
     // v1.21.0b11 (BETA): Stammgast-Vorlieben der nächsten Anreisen („Vorbereiten“)
     const prepT = await this.store.ws("smoobu/guestprefs/upcoming", tg, { cache: false }).catch(() => null);
-    return { apt, apts, info, today, month, ytd, last12, prevYear, bookings, status, ratesBy, portalOpen, taskState, emp, fin, cleaning, lexT, doorT, prepT };
+    // v1.22.0b1 (#26): Direktbuchungen ohne Anschrift
+    const addrT = can("gaeste", tg.apartment_id) ? await this.store.ws("smoobu/address/missing", tg, { cache: false }).catch(() => null) : null;
+    // v1.22.0b1 (#29): Vorschläge des Auslastungsoptimierers
+    const optT = can("belegung", tg.apartment_id) ? await this.store.ws("smoobu/optimizer/get", tg, { cache: false }).catch(() => null) : null;
+    // v1.22.0b1 (BETA, #5): Auffälligkeiten zur Freigabe + KI-Hinweise zur Reinigung
+    const fotoT = (can("reinigung_zuweisen", tg.apartment_id) || can("gaeste", tg.apartment_id)) ? await this.store.ws("smoobu/fotos/get", tg, { cache: false }).catch(() => null) : null;
+    const entryOf = (aptId) => (this.store.info?.wohnungen || []).find((w) => w.apartment_id === aptId)?.entry_id;
+    if (fotoT) for (const m of fotoT.offen || []) m._urls = await photoUrls(this._hass, entryOf(m.wohnung_id), m.fotos);
+    return { apt, apts, info, today, month, ytd, last12, prevYear, bookings, status, ratesBy, portalOpen, taskState, emp, fin, cleaning, lexT, doorT, prepT, addrT, optT, fotoT };
   }
 
   // ---- Kopf ----------------------------------------------------------------
@@ -1914,7 +1931,7 @@ class SmoobuOverviewCard extends SmoobuCard {
 
   // ---- Listen --------------------------------------------------------------
   lists(d) {
-    const { apt, apts, today, bookings, status, ratesBy, portalOpen = [], lexT = null, prepT = null } = d;
+    const { apt, apts, today, bookings, status, ratesBy, portalOpen = [], lexT = null, prepT = null, addrT = null, optT = null, fotoT = null } = d;
     // v1.20.0: Bedeutung des Hakens „bezahlt“ je Kanalgruppe (Einstellungen) – automatisch aus Lexware = keine Buttons
     const mean = lexT?.bedeutung || {};
     const lexOn = !!lexT?.aktiv;
@@ -1977,6 +1994,48 @@ class SmoobuOverviewCard extends SmoobuCard {
       add("reinigung", `prep:${x.buchung_id}:${x.vorlieben.length}:${x.vorlieben.slice(0, 20)}`, `<div class="tt">🛏 ${t("Vorbereiten")}${beta("stammgast_vorlieben")}${this.code(b)}
           <button class="lnk" style="margin-left:auto" data-id="${x.buchung_id}">${t("Buchung öffnen")}</button></div>
         <p>${esc(x.vorlieben)}</p><div class="ta"><span class="ago">${t("Anreise")} ${fdowLong(x.anreise)}</span>`, `2${x.anreise}`);
+    }
+    // v1.22.0b1 (#26, Wunsch Betreiber 11.12.2026): Direktbuchung ohne Anschrift (für die Rechnung)
+    for (const x of addrT?.aufgaben || []) {
+      const b = { id: x.buchung_id, wohnung_id: x.wohnung_id, anreise: x.anreise };
+      add("buchungen", `adresse:${x.buchung_id}`, `<div class="tt">📮 ${t("Anschrift fehlt")}${beta("anschrift_fehlt")}${this.code(b)}
+          <button class="lnk" style="margin-left:auto" data-id="${x.buchung_id}">${t("Buchung öffnen")}</button></div>
+        <p>${esc(x.gast || "")}, ${fdowLong(x.anreise)} – ${fdowLong(x.abreise)} · <span class="dot" style="background:${colorOf(apt, x.kanal)}"></span> ${esc(chn(x.kanal))}</p>
+        <div class="ta"><button class="btn" data-id="${x.buchung_id}">✎ ${t("Anschrift eintragen")}</button>`, `3${x.anreise}`);
+    }
+    // v1.22.0b1 (#29): Auslastungsoptimierer – Umbuchen / Ignorieren (Kategorie „Lücken“)
+    // v1.22.0b1 (BETA, #5): Auffälligkeit aus der Reinigung – Freigabe durch Verwaltung/Betrieb
+    for (const m of fotoT?.offen || []) {
+      const b = { id: m.buchung_id, wohnung_id: m.wohnung_id };
+      add("reinigung", `foto:${m.id}`, `<div class="tt">⚠️ ${esc(t(fotoT.kategorien?.[m.kategorie] || m.kategorie))} ${t("gemeldet")}${beta("fotodoku")}${this.code(b)}
+          <button class="lnk" style="margin-left:auto" data-id="${m.buchung_id}">${t("Buchung öffnen")}</button></div>
+        <p>${esc(m.text || "")}${m.von ? ` – ${esc(m.von)}` : ""}</p>
+        ${m._urls?.length ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin:4px 0">${thumbs(m._urls)}</div>` : ""}
+        ${m.ki?.text ? `<p class="sub">🤖 ${esc(m.ki.text)}${m.ki.schwere ? ` (${esc(m.ki.schwere)})` : ""}</p>` : ""}
+        <div class="ta"><span class="ago">${ago(m.zeit)}</span>
+          ${fotoT.freigeben ? `<button class="btn flat" data-fotono="${esc(m.id)}">${t("Verwerfen")}</button>
+          <button class="btn" data-fotook="${esc(m.id)}" title="${esc(t("Interne Notiz an der Buchung in Smoobu und Vermerk beim Gast"))}">✓ ${t("Freigeben")}</button>` : ""}`, `0${m.zeit}`);
+    }
+    for (const f of fotoT?.ki_auffaellig || []) {
+      add("reinigung", `fotoki:${f.reinigung}`, `<div class="tt">🤖 ${t("Reinigung prüfen")}${beta("fotodoku")}</div>
+        <p>${f.auffaellig.map((x) => `${esc(x.punkt)}: ${esc(x.hinweis)}`).join("<br>")}</p>
+        <div class="ta"><span class="ago">${ago(f.zeit)}</span><button class="btn flat" data-fotokidone="${esc(f.reinigung)}">✓ ${t("Erledigt")}</button>`, `1${f.zeit}`);
+    }
+    // v1.22.0b1: KI-Prüfung der Regeln – nur Vorschläge, Übernehmen ändert die Einstellung
+    for (const v of optT?.ki || []) {
+      add("luecken", `optki:${v.id}`, `<div class="tt">🤖 ${t(v.art === "regel" ? "KI schlägt Regeländerung vor" : "Hinweis der KI zur Auslastung")}${beta("optimierer_ki")}</div>
+        <p>${v.art === "regel" ? `<b>${esc(t(v.bezeichnung || v.schluessel))}</b>: ${esc(String(v.alt ?? "–"))} → <b>${esc(String(v.neu))}</b>${v.text ? ` – ${esc(v.text)}` : ""}` : esc(v.text)}</p>
+        <div class="ta"><span class="ago">${ago(v.zeit)}</span>
+          <button class="btn flat" data-optkino="${esc(v.id)}|${esc(v.entry_id || "")}">${t(v.art === "regel" ? "Ablehnen" : "Erledigt")}</button>
+          ${v.art === "regel" && can("einstellungen", apt?.apartment_id) ? `<button class="btn" data-optkiok="${esc(v.id)}|${esc(v.entry_id || "")}">✓ ${t("Übernehmen")}</button>` : ""}`, `4${v.zeit}`);
+    }
+    for (const x of optT?.schritte || []) {
+      const b = { id: x.buchung_id, wohnung_id: x.von, anreise: x.anreise };
+      add("luecken", `opt:${x.buchung_id}:${x.nach}`, `<div class="tt">🔀 ${x.spart ? `${t("Umbuchen spart")} ${plural(x.spart, t("Nacht"), t("Nächte"))}` : `${t("Umbuchen hält frei")}: ${esc(x.von_name || "")}`}${beta("optimierer")}${this.code(b)}
+          <button class="lnk" style="margin-left:auto" data-id="${x.buchung_id}">${t("Buchung öffnen")}</button></div>
+        <p>${esc(x.gast || "")}, ${fdowLong(x.anreise)} – ${fdowLong(x.abreise)}: ${esc(x.von_name || "")} → <b>${esc(x.nach_name || "")}</b>${x.neue_luecke ? ` · ${t("Kompromiss")}: ${plural(x.neue_luecke, t("Nacht"), t("Nächte"))} ${t("Lücke")}` : ""}</p>
+        <div class="ta"><button class="btn flat" data-optign="${x.buchung_id}|${x.nach}|${esc(x.entry_id || "")}">${t("Ignorieren")}</button>
+          <button class="btn" data-optgo="${x.buchung_id}|${x.nach}|${esc(x.entry_id || "")}">🔀 ${t("Umbuchen")}</button>`, `2${x.anreise}`);
     }
     const newSince = Date.now() - NEW_BOOKING_DAYS * 86400000;
     bookings.filter((b) => !b.blockiert && !b.eigene && b.erstellt && new Date(String(b.erstellt).replace(" ", "T")).getTime() >= newSince)
@@ -2155,6 +2214,39 @@ class SmoobuOverviewCard extends SmoobuCard {
       el.disabled = true;
       if (!(await markPayment(this.store, b, el.dataset.pay, true, this._payCur))) el.disabled = false;
     }));
+    // v1.22.0b1 (#29): Vorschlag des Auslastungsoptimierers umsetzen / ignorieren
+    const optAct = async (el, ignore) => {
+      const [rid, apt, entry] = (ignore ? el.dataset.optign : el.dataset.optgo).split("|");
+      if (!ignore && !(await confirmDialog(t("Buchung in die andere Unterkunft umbuchen? Zeitraum und Preis bleiben gleich.")))) return;
+      el.disabled = true;
+      try {
+        await this.store.ws("smoobu/optimizer/apply", { ...(entry ? { entry_id: entry } : this.target), reservation_id: Number(rid),
+          wohnung_id: Number(apt), ignorieren: ignore }, { cache: false });
+        toast(ignore ? t("Ignoriert") : `🔀 ${t("Umgebucht")}`); this.store.invalidate(); this._reload();
+      } catch (e) { el.disabled = false; toast(`${t("Fehler")}: ${e?.message || e}`); }
+    };
+    const optKi = async (el, ok) => {
+      const [vid, entry] = (ok ? el.dataset.optkiok : el.dataset.optkino).split("|");
+      if (ok && !(await confirmDialog(t("Regel übernehmen? Die Einstellung wird sofort geändert.")))) return;
+      el.disabled = true;
+      try {
+        await this.store.ws("smoobu/optimizer/ai", { ...(entry ? { entry_id: entry } : this.target), aktion: ok ? "uebernehmen" : "ablehnen", vorschlag_id: vid }, { cache: false });
+        toast(ok ? t("Übernommen") : t("Erledigt")); this.store.invalidate(); this._reload();
+      } catch (e) { el.disabled = false; toast(`${t("Fehler")}: ${e?.message || e}`); }
+    };
+    const fotoAct = async (el, aktion, extra) => {
+      if (aktion === "freigeben" && !(await confirmDialog(t("Freigeben? Es wird eine interne Notiz an der Buchung in Smoobu geschrieben und beim Gast vermerkt.")))) return;
+      el.disabled = true;
+      try { await this.store.ws("smoobu/fotos/set", { ...this.target, aktion, ...extra }, { cache: false }); toast(t("Gespeichert")); this._reload(); }
+      catch (e) { el.disabled = false; toast(`${t("Fehler")}: ${e?.message || e}`); }
+    };
+    root.querySelectorAll("[data-fotook]").forEach((el) => el.addEventListener("click", (e) => { e.stopPropagation(); fotoAct(el, "freigeben", { meldung_id: el.dataset.fotook }); }));
+    root.querySelectorAll("[data-fotono]").forEach((el) => el.addEventListener("click", (e) => { e.stopPropagation(); fotoAct(el, "verwerfen", { meldung_id: el.dataset.fotono }); }));
+    root.querySelectorAll("[data-fotokidone]").forEach((el) => el.addEventListener("click", (e) => { e.stopPropagation(); fotoAct(el, "ki_erledigt", { reinigung: el.dataset.fotokidone }); }));
+    root.querySelectorAll("[data-optkiok]").forEach((el) => el.addEventListener("click", (e) => { e.stopPropagation(); optKi(el, true); }));
+    root.querySelectorAll("[data-optkino]").forEach((el) => el.addEventListener("click", (e) => { e.stopPropagation(); optKi(el, false); }));
+    root.querySelectorAll("[data-optgo]").forEach((el) => el.addEventListener("click", (e) => { e.stopPropagation(); optAct(el, false); }));
+    root.querySelectorAll("[data-optign]").forEach((el) => el.addEventListener("click", (e) => { e.stopPropagation(); optAct(el, true); }));
     root.querySelectorAll("[data-apt]").forEach((el) => el.addEventListener("click", () => { AptSel.value = Number(el.dataset.apt); }));
     // v1.17.1: nicht buchbare Lücke → Belegungsplan mit markierten Tagen und vorausgefülltem Mindestaufenthalt
     root.querySelectorAll("[data-fix]").forEach((el) => el.addEventListener("click", () => {
@@ -2519,6 +2611,64 @@ function priceDialog(card, d) {
 const NEW_WHY = { zeitraum: "Abreise muss nach der Anreise liegen", anreise_vergangen: "Anreise liegt in der Vergangenheit",
   zu_lang: "Höchstens 365 Nächte", belegt: "Zeitraum ist schon belegt" };
 const LANGS = [["de", "Deutsch"], ["en", "English"], ["nl", "Nederlands"], ["fr", "Français"], ["it", "Italiano"], ["pl", "Polski"], ["es", "Español"]];
+// v1.22.0b1 (#30): Autovervollständigung für Anschriften – PLZ ↔ Ort offline (eingebaute Tabelle DE/AT/CH),
+// Straßen nur mit Schalter „Online-Adresssuche“ (OpenStreetMap/Photon, läuft über Home Assistant).
+// q(name) liefert das Eingabefeld (strasse, plz, ort, land); target = entry_id/apartment_id.
+let ADDR_SEQ = 0;
+function addrAssist(root, store, target, q) {
+  const f = { strasse: q("strasse"), plz: q("plz"), ort: q("ort"), land: q("land") };
+  if (!f.plz || !f.ort) return;
+  const id = `sm-addr-${++ADDR_SEQ}`;
+  const lists = {};
+  for (const k of ["strasse", "plz", "ort"]) {
+    if (!f[k]) continue;
+    const dl = document.createElement("datalist");
+    dl.id = `${id}-${k}`;
+    f[k].insertAdjacentElement("afterend", dl);
+    f[k].setAttribute("list", dl.id);
+    lists[k] = dl;
+  }
+  let hits = { vorschlaege: [], strassen: [] }, timer = null, seq = 0;
+  const fill = (dl, vals) => { dl.innerHTML = [...new Set(vals)].map((x) => `<option value="${esc(x)}"></option>`).join(""); };
+  const ask = (field) => {
+    clearTimeout(timer);
+    timer = setTimeout(async () => {
+      const my = ++seq;
+      const body = { ...target, land: f.land?.value || "DE", plz: f.plz.value.trim(), ort: field === "strasse" ? f.ort.value.trim() : (field === "ort" ? f.ort.value.trim() : ""),
+        ...(field === "strasse" ? { strasse: f.strasse.value.trim() } : {}) };
+      if (field === "ort") body.plz = "";
+      let r;
+      try { r = await store.ws("smoobu/address/suggest", body, { cache: false }); } catch (e) { return; }
+      if (my !== seq) return;
+      hits = { vorschlaege: r.vorschlaege || [], strassen: r.strassen || [] };
+      if (field === "plz") {
+        if (r.orte?.length === 1 && !f.ort.value.trim()) f.ort.value = r.orte[0];
+        fill(lists.ort, r.orte?.length ? r.orte : hits.vorschlaege.map((x) => x.ort));
+        fill(lists.plz, hits.vorschlaege.map((x) => x.plz));
+      } else if (field === "ort") {
+        fill(lists.ort, hits.vorschlaege.map((x) => x.ort));
+      } else if (lists.strasse) {
+        fill(lists.strasse, hits.strassen.map((x) => x.strasse));
+      }
+    }, 250);
+  };
+  f.plz.addEventListener("input", () => ask("plz"));
+  f.ort.addEventListener("input", () => { if (!f.plz.value.trim()) ask("ort"); });
+  f.ort.addEventListener("change", () => {
+    const m = hits.vorschlaege.filter((x) => x.ort === f.ort.value);
+    if (m.length === 1 && !f.plz.value.trim()) f.plz.value = m[0].plz;
+  });
+  if (f.strasse) {
+    f.strasse.addEventListener("input", () => { if (f.strasse.value.trim().length >= 3) ask("strasse"); });
+    f.strasse.addEventListener("change", () => {
+      const m = hits.strassen.find((x) => x.strasse === f.strasse.value);
+      if (!m) return;
+      if (m.plz && !f.plz.value.trim()) f.plz.value = m.plz;
+      if (m.ort && !f.ort.value.trim()) f.ort.value = m.ort;
+      if (m.land && f.land && !f.land.value.trim()) f.land.value = m.land;
+    });
+  }
+}
 function newEntryDialog(card, pre = {}) {
   return new Promise((resolve) => {
     const p = PAL[DARK ? "dark" : "light"];
@@ -2610,6 +2760,7 @@ function newEntryDialog(card, pre = {}) {
           <button data-a="abbrechen" style="${btn(false)}">${t("Abbrechen")}</button>
           <button data-a="ok" style="${btn(true)}">${t(book ? "Buchung anlegen" : "Sperren")}</button></div></div>`;
       showCheck();
+      if (book) addrAssist(wrap, card.store, tg(), (k) => wrap.querySelector(`[data-f="${k}"]`)); // v1.22.0b1 (#30)
       showHits();
     };
     const showHits = () => {
@@ -3680,7 +3831,7 @@ class SmoobuBookingDialog extends HTMLElement {
   // v1.16.0: Antwortstatus (st), KI-Vorschlag (sug), Assistent vorhanden/erlaubt, Entwurf bleibt beim Neuzeichnen erhalten
   constructor() { super(); this.attachShadow({ mode: "open" }); this.data = null; this.err = null;
     this.st = null; this.sug = null; this.ai = false; this.aiAllowed = false; this.aiReason = ""; this.thinking = false; this.draft = null;
-    this.addrEdit = false; } // v1.21.0b9
+    this.addrEdit = false; this.lexPick = null; this.priceEdit = false; } // v1.21.0b9, lexPick/priceEdit v1.22.0b1
   connectedCallback() {
     this._esc = (e) => e.key === "Escape" && this.remove();
     window.addEventListener("keydown", this._esc);
@@ -3697,6 +3848,15 @@ class SmoobuBookingDialog extends HTMLElement {
         this.store.ws("smoobu/assistant/state", this.target, { cache: false }).catch(() => null)]);
       // v1.20.0 (BETA): Rechnungs-/Zahlungsstand aus Lexware + Bedeutung „bezahlt“ (nur mit Recht „Finanzen“)
       this.lex = await this.store.ws("smoobu/lexware/status", { ...this.target, reservation_id: this.rid }, { cache: false }).catch(() => null);
+      // v1.22.0b1 (BETA, #5): Foto-Dokumentation (Meldungen, Reinigungsfotos) und Vermerke früherer Aufenthalte
+      this.foto = await this.store.ws("smoobu/fotos/get", { ...this.target, reservation_id: this.rid }, { cache: false }).catch(() => null);
+      if (this.foto) {
+        const eid = (this.store.info?.wohnungen || []).find((w) => w.apartment_id === this.data?.buchung?.wohnung_id)?.entry_id || this.target.entry_id;
+        this.foto._eid = eid;
+        for (const m of this.foto.meldungen || []) m._urls = await photoUrls(this._hass, eid, m.fotos);
+        this.foto._docs = await Promise.all(Object.values(this.foto.reinigung_docs || {}).map(async (d) =>
+          ({ zeit: d.zeit, urls: await photoUrls(this._hass, eid, Object.values(d.fotos || {}).flat()) })));
+      }
       // v1.19.0: Türcode dieser Buchung (nur mit Recht „Gästedaten“, sonst ohne)
       this.door = await this.store.ws("smoobu/doorcode/get", { ...this.target, reservation_id: this.rid }, { cache: false }).catch(() => null);
       // v1.21.0b11 (BETA): Stammgast-Vorlieben (Recht „Gästedaten“, sonst ohne)
@@ -3844,8 +4004,15 @@ class SmoobuBookingDialog extends HTMLElement {
     const cur = this.apt?.currency || "EUR";
     const color = colorOf(this.apt, b.kanal, b.blockiert);
     // v1.21.0b9 (BETA): Anschrift nur bei Direktbuchungen änderbar (Portale überschreiben sie)
-    const addrBtn = !b.blockiert && !b.storniert && b.gruppe === "Direkt" && can("gaeste", b.wohnung_id) && !this.addrEdit
+    // v1.22.0b1 (#26): Anschrift aus dem Smoobu-Gast bzw. in HA eingetragen – bei allen Buchungen (für die Rechnung)
+    const A = d.adresse || null, av = A?.adresse || {};
+    const addrBtn = !b.blockiert && A && can("gaeste", b.wohnung_id) && can("belegung", b.wohnung_id) && !this.addrEdit
       ? ` <button class="lnk" data-act="addr" title="${t("Adresse bearbeiten")}">✎</button>${beta("adresse")}` : "";
+    const addrTxt = [av.strasse, [av.plz, av.ort].filter(Boolean).join(" "), av.land].filter(Boolean).join(", ");
+    // v1.22.0b1 (#28): Preis einer Direktbuchung ändern
+    const priceBtn = !b.blockiert && !b.storniert && b.gruppe === "Direkt" && can("belegung", b.wohnung_id) && can("finanzen", b.wohnung_id) && !this.priceEdit
+      ? ` <button class="lnk" data-act="price" title="${t("Preis ändern")}">✎</button>${beta("preis_aendern")}` : "";
+    const addrSrc = A?.quelle === "eigene" ? ` <span class="sub">· ${t("in Home Assistant eingetragen")}</span>` : A?.quelle === "smoobu" ? ` <span class="sub">· ${t("aus Smoobu")}</span>` : "";
     const kv = (rows) => `<dl class="kv">${rows.filter(Boolean).map(([k, v]) => `<dt>${t(k)}</dt><dd>${v}</dd>`).join("")}</dl>`;
     const positions = (b.positionen || []).filter((p) => Number(p.betrag) !== 0 || p.typ === "basePrice").map((p) => `<div class="row"><span class="grow">${esc(priceName(p))}</span><span>${money(p.betrag, cur, 2)}</span></div>`).join("");
     const msgs = newestFirst(d.nachrichten).map((m) => `<div class="msg ${Number(m.typ) === 2 ? "out" : ""}"><div class="h">${dirLabel(m)}${m.zeit ? " · " + esc(fdate(m.zeit, DT_FMT)) : ""}${m.betreff ? " · " + esc(m.betreff) : ""}</div>${msgHtml(m.text)}</div>`).join("");
@@ -3884,18 +4051,18 @@ class SmoobuBookingDialog extends HTMLElement {
           b.email && ["E-Mail", `<a href="mailto:${esc(b.email)}">${esc(b.email)}</a>`],
           b.telefon && ["Telefon", `<a href="tel:${esc(b.telefon)}">${esc(b.telefon)}</a>`],
           b.sprache && ["Sprache", esc(b.sprache)],
-          raw.address && (raw.address.street || raw.address.city) && ["Adresse", `${esc([raw.address.street, raw.address.postalCode, raw.address.location || raw.address.city, raw.address.country || raw.country].filter(Boolean).join(", "))}${addrBtn}`],
-          !(raw.address && (raw.address.street || raw.address.city)) && addrBtn && ["Adresse", `<span class="muted">–</span>${addrBtn}`],
-        ])}${this.addrEdit ? this.addrForm(raw) : ""}${!b.blockiert && !b.storniert ? this.prefsHtml() : ""}</div>${this.doorHtml()}${this.guideHtml()}${this.cleanHtml()}
+          A && ["Adresse", `${addrTxt ? esc(addrTxt) : `<span class="muted">${t("fehlt")}</span>`}${addrSrc}${addrBtn}`],
+        ])}${this.addrEdit ? this.addrForm(A) : ""}${(this.foto?.gast_vermerke || []).length ? `<div class="err" style="margin-top:8px">⚠️ ${t("Vermerk aus früherem Aufenthalt")}${beta("fotodoku")}:
+          ${this.foto.gast_vermerke.slice(0, 3).map((v) => `<div>${fdate(v.datum)} · ${esc(t(this.foto.kategorien?.[v.kategorie] || v.kategorie))}: ${esc(v.text || "")}</div>`).join("")}</div>` : ""}${!b.blockiert && !b.storniert ? this.prefsHtml() : ""}</div>${this.doorHtml()}${this.guideHtml()}${this.cleanHtml()}${this.fotoHtml()}
         <div><h3>${t("Preis")}</h3>${positions}${kv([
-          ["Umsatz", `<b>${money(b.brutto, cur, 2)}</b>${b.naechte ? ` · ${money(b.brutto_pro_nacht, cur, 2)}/${t("Nacht")}` : ""}`],
+          ["Umsatz", `<b>${money(b.brutto, cur, 2)}</b>${b.naechte ? ` · ${money(b.brutto_pro_nacht, cur, 2)}/${t("Nacht")}` : ""}${priceBtn}`],
           ["Provision", `${money(b.provision, cur, 2)}${b.provision_quelle === "konfiguration" ? " (geschätzt)" : ""}`],
           b.zahlungsgebuehr && ["Zahlungsgebühr", money(b.zahlungsgebuehr, cur, 2)],
           ["Erlös", `<b>${money(b.netto, cur, 2)}</b> · ${money(b.netto_pro_nacht, cur, 2)}/${t("Nacht")}`],
           b.anzahlung && ["Anzahlung", `${money(b.anzahlung, cur, 2)} ${b.anzahlung_bezahlt || b.bezahlt ? "✓" : "✗"}`],
           b.offen > 0 && ["Restbetrag", `<b style="color:var(--sm-bad)">${money(b.offen, cur, 2)}</b>`],
           b.kurtaxe && ["Kurtaxe", money(b.kurtaxe, cur, 2)],
-        ])}${this.payHtml(b)}</div>${this.lexHtml(b)}` : ""}
+        ])}${this.priceEdit ? this.priceForm(b) : ""}${this.payHtml(b)}</div>${this.lexHtml(b)}` : ""}
         <div><h3>${t("Notiz")}</h3><textarea data-k="notice">${esc(b.notiz || "")}</textarea>
           <div class="row"><button class="btn flat" data-act="notice">${t("Speichern")}</button></div>
           ${b.assistent_notiz ? `<div class="sub" style="margin-top:8px;white-space:pre-wrap">${esc(b.assistent_notiz)}</div>` : ""}</div>
@@ -3974,12 +4141,34 @@ class SmoobuBookingDialog extends HTMLElement {
       <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-gp-consent ${this.gpOn ? "checked" : ""}> ${t("Einwilligung des Gastes liegt vor")}</label>
       <div class="sub">${t("Nur lokal in Home Assistant gespeichert; Haken entfernen löscht alle Daten dieses Gastes.")}</div>${form}</div>`;
   }
-  addrForm(raw) {
-    const a = raw.address || {};
-    const f = (k, l, val, w) => `<label style="display:grid;gap:2px;font-size:12px">${t(l)}<input data-k="${k}" value="${esc(val || "")}" style="width:${w}"></label>`;
-    return `<div class="row" style="margin-top:8px;flex-wrap:wrap;gap:8px;align-items:end">
-      ${f("a_str", "Straße", a.street, "200px")}${f("a_plz", "PLZ", a.postalCode, "80px")}${f("a_ort", "Ort", a.location || a.city, "150px")}${f("a_land", "Land", a.country || raw.country, "80px")}
-      <button class="btn" data-act="addrsave">${t("Speichern")}</button><button class="btn flat" data-act="addrcancel">${t("Abbrechen")}</button></div>`;
+  fotoHtml() {
+    const F = this.foto;
+    if (!F || (!(F.meldungen || []).length && !(F._docs || []).some((d) => d.urls.length))) return "";
+    const st = { neu: "offen", freigegeben: "freigegeben", verworfen: "verworfen", erledigt: "erledigt" };
+    return `<div><h3>📸 ${t("Dokumentation Reinigung")}${beta("fotodoku")}</h3>
+      ${(F.meldungen || []).map((m) => `<div style="margin-bottom:8px"><b>⚠️ ${esc(t(F.kategorien?.[m.kategorie] || m.kategorie))}</b> · <span class="badge">${t(st[m.status] || m.status)}</span>
+        <div class="sub">${fdate(m.zeit)}${m.von ? ` · ${esc(m.von)}` : ""}</div><div>${esc(m.text_freigabe || m.text || "")}</div>
+        ${m.ki?.text ? `<div class="sub">🤖 ${esc(m.ki.text)}</div>` : ""}<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">${thumbs(m._urls || [])}</div></div>`).join("")}
+      ${(F._docs || []).filter((d) => d.urls.length).map((d) => `<div class="sub">${t("Reinigungsfotos")} ${fdate(d.zeit)}</div><div style="display:flex;gap:6px;flex-wrap:wrap">${thumbs(d.urls)}</div>`).join("")}</div>`;
+  }
+  priceForm(b) {
+    const f = (k, l, val) => `<label style="display:grid;gap:2px;font-size:12px">${t(l)}<input type="number" min="0" step="0.01" data-k="${k}" value="${esc(val ?? "")}" style="width:110px"></label>`;
+    return `<div class="mvbox"><div class="row" style="flex-wrap:wrap;gap:8px;align-items:end">
+      ${f("p_preis", "Gesamtpreis", b.brutto)}${f("p_anz", "Anzahlung", b.anzahlung || "")}
+      <button class="btn" data-act="pricesave">${t("In Smoobu speichern")}</button><button class="btn flat" data-act="pricecancel">${t("Abbrechen")}</button></div>
+      <div class="sub">${t("Ändert den Preis der Buchung in Smoobu. Eine schon gestellte Lexware-Rechnung ändert sich dadurch nicht.")}</div></div>`;
+  }
+  addrForm(A) {
+    // v1.22.0b1 (#26): gespeichert wird in Home Assistant – Smoobu lässt das Ändern über die Schnittstelle nicht zu
+    const a = A?.adresse || {};
+    const f = (k, l, val, w, extra = "") => `<label style="display:grid;gap:2px;font-size:12px">${t(l)}<input data-k="${k}" value="${esc(val || "")}" style="width:${w}" ${extra}></label>`;
+    return `<div style="margin-top:8px"><div class="row" style="flex-wrap:wrap;gap:8px;align-items:end">
+      ${f("a_str", "Straße", a.strasse, "200px", `autocomplete="off"`)}${f("a_plz", "PLZ", a.plz, "80px", `autocomplete="off"`)}
+      ${f("a_ort", "Ort", a.ort, "150px", `autocomplete="off"`)}${f("a_land", "Land", a.land || "DE", "80px")}
+      <button class="btn" data-act="addrsave">${t("Speichern")}</button>
+      ${A?.quelle === "eigene" ? `<button class="btn flat" data-act="addrreset" title="${esc(t("Eigene Anschrift löschen – wieder die aus Smoobu"))}">${t("Smoobu-Anschrift verwenden")}</button>` : ""}
+      <button class="btn flat" data-act="addrcancel">${t("Abbrechen")}</button></div>
+      <div class="sub">${t("Wird in Home Assistant gespeichert und für Lexware-Rechnungen genutzt – nicht in Smoobu (Smoobu lässt das Ändern über die Schnittstelle nicht zu).")}</div></div>`;
   }
   moveTarget(aptId) {
     const w = (this.store.info?.wohnungen || []).find((x) => x.apartment_id === aptId);
@@ -4037,6 +4226,9 @@ class SmoobuBookingDialog extends HTMLElement {
     const canNew = x.darf_erstellen && (st.status === "keine" || st.status === "storniert") && !b.storniert;
     const btns = [
       canNew && !this.lexPrev && `<button class="btn" data-act="lexnew">🧾 ${t("Rechnungsentwurf erstellen")}</button>`,
+      // v1.22.0b1 (#27): in Lexware selbst geschriebene Rechnung zuordnen / Zuordnung lösen
+      canNew && !this.lexPrev && !this.lexPick && `<button class="btn flat" data-act="lexpick">🔗 ${t("Rechnung aus Lexware zuordnen")}</button>`,
+      x.darf_erstellen && has && st.zuordnung && `<button class="btn flat" data-act="lexunlink" title="${esc(t("Die Rechnung bleibt in Lexware – nur die Verbindung zur Buchung wird gelöst."))}">${t("Zuordnung lösen")}</button>`,
       st.link && `<a class="btn flat" href="${esc(st.link)}" target="_blank" rel="noopener">${t("In Lexware öffnen")} ↗</a>`,
       has && `<button class="btn flat" data-act="lexref">↻ ${t("Aktualisieren")}</button>`,
     ].filter(Boolean);
@@ -4052,8 +4244,22 @@ class SmoobuBookingDialog extends HTMLElement {
         st.erstellt && ["Erstellt", fdate(st.erstellt)],
         pays && ["Zahlungen", pays],
       ]) : `<div class="sub">${t("Für diese Buchung gibt es noch keine Rechnung in Lexware.")}</div>`}
-      ${hints}${this.lexPrevHtml(b)}
+      ${st.zuordnung ? `<div class="sub">${t(st.zuordnung === "automatisch" ? "In Lexware geschrieben, automatisch erkannt" : "In Lexware geschrieben, von Hand zugeordnet")}</div>` : ""}
+      ${has && st.status !== "storniert" && Number(b.brutto) > 0 && Math.abs(Number(st.summe) - Number(b.brutto)) >= 0.01
+        ? `<div class="sub" style="color:var(--sm-warn)">⚠ ${t("Rechnungsbetrag weicht vom Smoobu-Preis ab")}: ${money(st.summe, cur, 2)} ≠ ${money(b.brutto, cur, 2)}</div>` : ""}
+      ${hints}${this.lexPickHtml()}${this.lexPrevHtml(b)}
       ${btns.length ? `<div class="row" style="margin-top:8px;flex-wrap:wrap;gap:8px">${btns.join("")}</div>` : ""}</div>`;
+  }
+  lexPickHtml() {
+    const P = this.lexPick, cur = this.apt?.currency || "EUR";
+    if (!P) return "";
+    if (P.busy) return `<div class="mvbox"><div class="sub">${t("Rechnungen werden aus Lexware geladen …")}</div></div>`;
+    if (P.err) return `<div class="mvbox"><div class="err">${esc(P.err)}</div><button class="btn flat" data-act="lexpickcancel">${t("Abbrechen")}</button></div>`;
+    const opts = (P.list || []).map((r) => `<option value="${esc(r.id)}">${r.betrag_passt ? "✓ " : ""}${esc(r.nummer || t("Entwurf"))} · ${esc(r.kontakt || "")} · ${fdate(r.datum)} · ${money(r.summe, cur, 2)} · ${t(LEX_STATUS[{ draft: "entwurf", open: "offen", overdue: "offen", paid: "bezahlt", paidoff: "bezahlt", voided: "storniert" }[r.status]]?.[1] || r.status)}</option>`).join("");
+    return `<div class="mvbox"><b>🔗 ${t("Rechnung aus Lexware zuordnen")}</b>
+      ${opts ? `<select data-k="lexpicksel" style="width:100%">${opts}</select>` : `<div class="sub">${t("Keine freie Rechnung in Lexware gefunden.")}</div>`}
+      <div class="sub">${t("✓ = Name und Betrag passen. Danach verfolgt die Integration den Stand der Rechnung.")}</div>
+      <div class="row" style="gap:8px">${opts ? `<button class="btn" data-act="lexpickok">${t("Zuordnen")}</button>` : ""}<button class="btn flat" data-act="lexpickcancel">${t("Abbrechen")}</button></div></div>`;
   }
   lexPrevHtml(b) {
     const P = this.lexPrev;
@@ -4086,9 +4292,12 @@ class SmoobuBookingDialog extends HTMLElement {
         ${hund ? `<label>🐕 ${t("Hunde")} <input type="number" min="0" max="5" data-lex="hunde" value="${ov.hunde ?? ""}" style="width:56px"></label>` : ""}
         <label>${t("Gesamtrabatt")} <input type="number" min="0" max="99" step="0.5" data-lex="rabatt" value="${ov.rabatt || ""}" style="width:64px"> %</label></div>
       <div class="sub">${t("Kontakt")}: ${contact}${ov.ist_firma && esc(b.gast) ? ` · ${t("Ansprechpartner")}: ${esc(b.gast)}` : ""}</div>
+      <div class="sub">${t("Anschrift")}: ${(() => { const g = r.gast || {}; const x = [g.strasse, [g.plz, g.ort].filter(Boolean).join(" "), g.land].filter(Boolean).join(", ");
+        return x ? `${esc(x)}${r.adresse_quelle === "eigene" ? ` · ${t("in Home Assistant eingetragen")}` : r.adresse_quelle === "smoobu" ? ` · ${t("aus Smoobu")}` : ""}` : `<span style="color:var(--sm-warn)">${t("fehlt")}</span>`; })()}</div>
       <div class="lexlist">${rows}</div>
       <div class="mvres"><div>${t(r.steuerart === "net" ? "Nettorechnung" : "Bruttorechnung")}${r.rabatt ? ` · ${t("Rabatt")} ${r.rabatt} %` : ""}:
-        <b>${money(r.summen.brutto, cur, 2)}</b> (${t("netto")} ${money(r.summen.netto, cur, 2)}, ${t("USt")} ${money(r.summen.steuer, cur, 2)}) · ${t("Smoobu")} ${money(r.soll, cur, 2)}</div>
+        <b>${money(r.summen.brutto, cur, 2)}</b> (${t("netto")} ${money(r.summen.netto, cur, 2)}, ${t("USt")} ${money(r.summen.steuer, cur, 2)}) · ${t("Smoobu")} ${money(r.soll, cur, 2)}
+        ${Math.abs(r.differenz || 0) >= 0.01 ? `<b style="color:var(--sm-bad)"> · ${t("Abweichung")} ${r.differenz > 0 ? "+" : ""}${money(r.differenz, cur, 2)}</b>` : ""}</div>
         <div class="sub">${t("Rechnungsdatum")} ${fdate(r.rechnungsdatum)} · ${t("fällig")} ${fdate(r.faellig)} · „${esc(r.zahlungstext)}“</div>
         ${r.gruppe === "direkt" ? `<div class="sub">${t("Anzahlung (Soll)")} ${money(r.soll_anzahlung, cur, 2)}</div>` : ""}</div>
       ${msgs}
@@ -4127,6 +4336,23 @@ class SmoobuBookingDialog extends HTMLElement {
   }
   async lexAct(a) {
     if (a === "lexcancel") { this.lexPrev = null; return this.render(); }
+    if (a === "lexpick") {
+      this.lexPick = { busy: true }; this.render();
+      try { this.lexPick = { list: (await this.store.ws("smoobu/lexware/candidates", { ...this.target, reservation_id: this.rid }, { cache: false })).rechnungen || [] }; }
+      catch (e) { this.lexPick = { err: e?.message || String(e) }; }
+      return this.render();
+    }
+    if (a === "lexpickcancel") { this.lexPick = null; return this.render(); }
+    if (a === "lexpickok" || a === "lexunlink") {
+      const inv = a === "lexunlink" ? null : this.shadowRoot.querySelector('[data-k="lexpicksel"]')?.value;
+      if (a === "lexpickok" && !inv) return;
+      if (a === "lexunlink" && !(await confirmDialog(t("Zuordnung lösen? Die Rechnung bleibt in Lexware.")))) return;
+      try {
+        const stand = await this.store.ws("smoobu/lexware/link", { ...this.target, reservation_id: this.rid, rechnung_id: inv }, { cache: false });
+        this.lex = { ...this.lex, stand }; this.lexPick = null; this.store.invalidate(); toast(t("Gespeichert"));
+      } catch (e) { toast(`${t("Fehler")}: ${e?.message || e}`); }
+      return this.render();
+    }
     if (a === "lexref") {
       try { const res = await this.store.ws("smoobu/lexware/refresh", { ...this.target, reservation_id: this.rid }, { cache: false });
         this.lex = { ...this.lex, stand: res.stand }; toast(t("Aus Lexware aktualisiert")); }
@@ -4280,16 +4506,40 @@ class SmoobuBookingDialog extends HTMLElement {
         this.gpOn = true; toast(t("Gespeichert")); return this.render();
       } catch (e) { toast(`${t("Fehler")}: ${e.message || e}`); return; }
     }
-    if (a === "addr") { this.addrEdit = true; return this.render(); }
+    if (a === "addr") {
+      this.addrEdit = true; this.render();
+      const b = this.data?.buchung || {}, m = { strasse: "a_str", plz: "a_plz", ort: "a_ort", land: "a_land" };
+      addrAssist(this.shadowRoot, this.store, this.moveTarget(b.wohnung_id), (k) => this.shadowRoot.querySelector(`[data-k="${m[k]}"]`)); // v1.22.0b1 (#30)
+      return;
+    }
     if (a === "addrcancel") { this.addrEdit = false; return this.render(); }
+    if (a === "price") { this.priceEdit = true; return this.render(); }
+    if (a === "pricecancel") { this.priceEdit = false; return this.render(); }
+    if (a === "pricesave") {
+      const b = this.data?.buchung || {}, cur = this.apt?.currency || "EUR";
+      const preis = Number(v("p_preis")), anz = v("p_anz");
+      if (!(preis >= 0) || v("p_preis") === "") return;
+      if (!(await confirmDialog(`${t("Preis in Smoobu ändern")}: ${money(b.brutto, cur, 2)} → ${money(preis, cur, 2)}?`))) return;
+      try {
+        const r = await this.store.ws("smoobu/booking/price", { ...this.moveTarget(b.wohnung_id), reservation_id: id, preis,
+          ...(anz !== "" && anz !== undefined ? { anzahlung: Number(anz) } : {}) }, { cache: false });
+        if (r.nicht_uebernommen) { toast(t("Smoobu hat den Preis nicht übernommen – bitte direkt in Smoobu ändern.")); return; }
+        this.priceEdit = false; this.store.invalidate(); toast(t("Gespeichert")); return this.load();
+      } catch (e) { toast(`${t("Fehler")}: ${e.message || e}`); return; }
+    }
+    if (a === "addrreset") {
+      const b = this.data?.buchung || {};
+      try {
+        await this.store.ws("smoobu/booking/address", { ...this.moveTarget(b.wohnung_id), reservation_id: id }, { cache: false });
+        this.addrEdit = false; this.store.invalidate(); toast(t("Gespeichert")); return this.load();
+      } catch (e) { toast(`${t("Fehler")}: ${e.message || e}`); return; }
+    }
     if (a === "addrsave") {
       const b = this.data?.buchung || {};
       const data = { strasse: v("a_str") || "", plz: v("a_plz") || "", ort: v("a_ort") || "", land: v("a_land") || "" };
       if (!Object.values(data).some((x) => x.trim())) return;
-      if (!(await confirmDialog(`${t("Adresse")} ${t("in Smoobu speichern")}?`))) return;
       try {
-        const r = await this.store.ws("smoobu/booking/address", { ...this.moveTarget(b.wohnung_id), reservation_id: id, ...data }, { cache: false });
-        if (r.nicht_uebernommen) { toast(t("Smoobu hat die Adresse nicht übernommen – bitte direkt in Smoobu ändern.")); return; }
+        await this.store.ws("smoobu/booking/address", { ...this.moveTarget(b.wohnung_id), reservation_id: id, ...data }, { cache: false });
         this.addrEdit = false; this.store.invalidate(); toast(t("Gespeichert"));
         return this.load();
       } catch (e) { toast(`${t("Fehler")}: ${e.message || e}`); return; }
@@ -4552,7 +4802,7 @@ class SmoobuAssistantCard extends SmoobuCard {
         ${tile("Wissen", num(st.wissen.filter((w) => w.status === "aktiv").length), `${st.wissen.filter((w) => w.status === "vorschlag").length} zur Freigabe`)}
         ${tile("Lernbeispiele", num(st.beispiele_anzahl))}
       </div>
-      <div class="tabs">${[["wissen", "📚 Wissen"], ["vorschlaege", "✨ Vorschläge"], ["beispiele", "🎓 Gelernt"], ["import", "⬇ Import"]]
+      <div class="tabs">${[["wissen", "📚 Wissen"], ["vorschlaege", "✨ Vorschläge"], ["beispiele", "🎓 Gelernt"], ["profil", `🧠 Profil${st.profil?.vorschlag ? " •" : ""}`], ["import", "⬇ Import"]]
         .map(([k, l]) => `<button class="chip" data-tab="${k}" aria-pressed="${tab === k}">${l}</button>`).join("")}</div>`;
     let body = "";
     if (tab === "wissen") body = this.knowledge(st);
@@ -4580,6 +4830,21 @@ class SmoobuAssistantCard extends SmoobuCard {
         Mindestaufenthalt ${g.mindestaufenthalt} → nicht buchbar${g.preis_vorschlag ? ` · Last-Minute-Vorschlag ${g.preis} → ${g.preis_vorschlag} €` : ""}
         <div class="sub">Im Belegungsplan markieren und „Preis setzen“ (Mindestaufenthalt ${g.naechte}).</div></div>`).join("")
       || `<div class="empty">Keine nicht buchbaren Lücken in den nächsten 30 Tagen.</div>`;
+    // v1.22.0b1: Stil- und Entscheidungsprofil (wöchentlich aus euren Antworten, erst nach Bestätigung genutzt)
+    if (tab === "profil") {
+      const P = st.profil || {}, V = P.vorschlag, runs = (P.laeufe || []).slice().reverse();
+      const tok = (r) => `≈ ${num(Math.round((r.zeichen_ein || 0) / 4))} + ${num(Math.round((r.zeichen_aus || 0) / 4))} Tokens`;
+      body = `<p class="sub">${t("Auf Knopfdruck – oder, wenn eingeschaltet, alle 3 Monate – wertet die KI eure neuen Antworten aus und überarbeitet dieses Profil: Stil (Anrede, Ton, Länge, Gruß), Entscheidungen (wann ihr ja oder nein sagt) und Zusammenhänge. Neue Fakten landen als Vorschlag im Wissen. Ein neues Profil nutzt der Assistent erst, wenn ihr es übernehmt.")}
+          ${P.an === false ? ` <b>${t("Automatische Auswertung alle 3 Monate ist aus (Einstellungen → KI-Assistent).")}</b>` : ""}</p>
+        ${V ? `<div class="ex" style="border-color:var(--sm-warn)"><div class="row"><b class="grow">${t("Neuer Vorschlag")} · ${fdate(V.zeit, DT_FMT)}</b></div>
+          ${V.aenderungen ? `<div class="sub">${esc(V.aenderungen)}</div>` : ""}<div class="a" style="white-space:pre-wrap">${esc(V.text)}</div>
+          <div class="row" style="gap:6px;margin-top:6px"><button class="btn" data-pa="ok">✓ ${t("Übernehmen")}</button><button class="btn flat" data-pa="nein">${t("Verwerfen")}</button></div></div>` : ""}
+        <h3>${t("Aktives Profil")}</h3>
+        <textarea data-k="profiltext" rows="12" style="width:100%;box-sizing:border-box" placeholder="${esc(t("Noch kein Profil – „Jetzt auswerten“ oder selbst schreiben."))}">${esc(P.aktiv || "")}</textarea>
+        <div class="row" style="gap:6px;margin-top:6px"><button class="btn flat" data-pa="text">${t("Speichern")}</button><span class="grow"></span>
+          ${st.ki_erlaubt === false ? "" : `<button class="btn" data-pa="run" ${this._state.busy ? "disabled" : ""}>${this._state.busy ? "⏳ KI arbeitet …" : `🧠 ${t("Jetzt auswerten")}`}</button>`}</div>
+        ${runs.length ? `<h3>${t("Letzte Läufe")}</h3>${runs.slice(0, 8).map((r) => `<div class="sub">${fdate(r.zeit, DT_FMT)} · ${r.uebersprungen ? t("übersprungen (zu wenig neue Antworten)") : `${r.beispiele} ${t("Antworten")} · ${r.fakten || 0} ${t("neue Fakten")} · ${tok(r)}`}</div>`).join("")}` : ""}`;
+    }
     if (tab === "import") body = `<p class="sub">1. Verlauf importieren: lädt die Nachrichten eurer Gästebuchungen (2 Jahre) und speichert jede eurer Antworten
         mit der Gästenachricht davor als Lernbeispiel. 2. Wissen erzeugen: die KI liest eure Vorlagen und Antworten und schlägt
         Wissenseinträge vor (Status „Vorschlag“, ihr gebt sie frei). Zugangscodes werden dabei nicht übernommen.</p>
@@ -4594,6 +4859,22 @@ class SmoobuAssistantCard extends SmoobuCard {
   }
   bind(root) {
     root.querySelectorAll("[data-tab]").forEach((el) => el.addEventListener("click", () => this.setState({ tab: el.dataset.tab, edit: null })));
+    root.querySelectorAll("[data-pa]").forEach((el) => el.addEventListener("click", async () => {
+      const a = el.dataset.pa;
+      try {
+        if (a === "run") {
+          this.setState({ busy: true });
+          const r = await this.store.ws("smoobu/assistant/job", { ...this.target, job: "profil" }, { cache: false });
+          this._state.busy = false;
+          toast(r.lauf?.uebersprungen ? t("Keine neuen Antworten") : t("Neuer Profil-Vorschlag erstellt"));
+        } else {
+          const arg = a === "text" ? (this.$('[data-k="profiltext"]')?.value || "") : undefined;
+          await this.store.ws("smoobu/assistant/job", { ...this.target, job: `profil_${a}`, ...(arg !== undefined ? { arg } : {}) }, { cache: false });
+          toast(t(a === "nein" ? "Verworfen" : "Gespeichert"));
+        }
+        this._reload();
+      } catch (e) { this._state.busy = false; toast(`${t("Fehler")}: ${e.message || e}`); this.render(); }
+    }));
     const f = root.querySelector('[data-k="filter"]');
     f?.addEventListener("input", () => { const p = f.selectionStart; this.setState({ filter: f.value }); const n = this.$('[data-k="filter"]'); n.focus(); n.setSelectionRange(p, p); });
     root.querySelectorAll("[data-bid]").forEach((el) => el.addEventListener("click", (e) => {
@@ -6972,7 +7253,7 @@ const GUIDE_ERR = {
   unauthorized: "Keine Berechtigung für die Smoobu-Einstellungen",
 };
 const SET_ERR = {
-  invalid: "Ungültiger Wert", invalid_time: "Uhrzeit als HH:MM", invalid_percent: "0–50 %", invalid_date: "Ungültiges Datum",
+  invalid: "Ungültiger Wert", invalid_url: "Adresse mit https:// ohne ? und #, z. B. https://gaeste.meine-ferienwohnung.de", invalid_time: "Uhrzeit als HH:MM", invalid_percent: "0–50 %", invalid_date: "Ungültiges Datum",
   invalid_entity: "Ungültige Entität", invalid_list: "Ungültige Liste", invalid_code: "Nur Buchstaben und Ziffern",
   duplicate_code: "Kürzel schon vergeben", ai_entity_required: "Bitte eine KI wählen oder „KI erlauben“ ausschalten",
   admin_only: "Nur Admins können das ändern", unknown_field: "Unbekanntes Feld",
@@ -7216,7 +7497,8 @@ class SmoobuSettingsCard extends SmoobuCard {
       <datalist id="sm-ents">${states.map((s) => `<option value="${esc(s)}">${esc(this._hass.states[s]?.attributes?.friendly_name || "")}</option>`).join("")}</datalist></div>`;
     return `<div class="grp"><div class="gh"><div class="grow"><b>${t("KI erlauben")}</b><span class="sub">${t("Aus = keinerlei KI-Aufruf, keine Daten an KI-Anbieter.")}</span></div>${this.sw("ai_enabled", "KI erlauben")}</div>
         <div class="gb">${this.fld("KI-Entität", ai, "ai_task-Entität, die Vorschläge erzeugt.", "ai_entity")}
-          ${this.fld("Automatische Antwortvorschläge", this.sw("assistant", "Automatische Antwortvorschläge"), "Wirkt nur, wenn die KI erlaubt ist.")}</div></div>
+          ${this.fld("Automatische Antwortvorschläge", this.sw("assistant", "Automatische Antwortvorschläge"), "Wirkt nur, wenn die KI erlaubt ist.")}
+          ${this.fld("Stilprofil alle 3 Monate", this.sw("ai_profile_auto", "Stilprofil alle 3 Monate") + beta("stilprofil"), "Optional, Standard aus. Alle 3 Monate wertet die KI eure neuen Antworten aus (Stil, Entscheidungen, Zusammenhänge) und schlägt ein Profil vor, das ihr bestätigt. Jederzeit auch per Button im Assistenten unter „Profil“. Kosten je Lauf je nach Modell etwa 1 bis 40 Cent; die Tokens stehen unter „Profil“.", "ai_profile_auto")}</div></div>
       <div class="grp"><div class="gh"><div class="grow"><b>${t("Kontext & Links")}</b></div></div>
         <div class="gb">${this.fld("Kontext-Entitäten", status, "Zustände, die die KI bei Antworten kennen darf (z. B. Heizung, Tür).", "assist_status")}
           ${this.fld("Dashboard-Pfad für „Bearbeiten“", `<input type="text" data-txt="assist_path" value="${esc(d.assist_path)}">`, "Ziel des Buttons „Bearbeiten“ im Push.", "assist_path")}</div></div>
@@ -7802,7 +8084,9 @@ class SmoobuSettingsCard extends SmoobuCard {
         <span class="sub">${t("Je Buchung ein eigener Link auf eine moderne Seite: Aufenthalt, Türcode (erst ab Gültigkeit), Anreise, WLAN mit QR-Code, Wetter, Live-Werte, Haus steuern, Anleitungen, Umgebung, Abreise. Home Assistant liefert sie ohne Anmeldung aus – dafür muss HA von außen erreichbar sein (Nabu Casa oder eigene Domain). Wer den Link hat, sieht den Türcode, solange er gilt.")}</span>
         ${meta.externe_url === false ? `<span class="sub" style="color:var(--sm-bad)">⚠ ${t("Keine externe URL in Home Assistant eingestellt (Einstellungen → System → Netzwerk) – ohne sie kann der Gast die Mappe nicht öffnen.")}</span>` : ""}</div>
         ${this.sw("guide_enabled", "Gästemappe")}</div>
-      <div class="gb">${this.fld("Automatisch senden", this.numIn("guide_send_days", 0, 30, 1, "Tage vor Anreise"), "Per Smoobu-Nachricht an den Gast (0 = nicht automatisch; dann Platzhalter {{ gaestemappe }} in eigenen Antworten).", "guide_send_days")}
+      <div class="gb">${this.fld("Eigene Adresse", `${beta("gaestemappe_domain")} <input type="url" data-txt="guide_base_url" value="${esc(this._draft.guide_base_url || "")}" placeholder="https://gaeste.meine-ferienwohnung.de" style="width:min(100%,360px)">`,
+          "Optional: Links zur Gästemappe zeigen diese Adresse statt der Home-Assistant-Adresse. Die Domain muss auf Home Assistant zeigen – Anleitung in der README (Nabu Casa: eigene Domain per CNAME beim Domain-Anbieter, z. B. Hetzner). Leer = externe URL von Home Assistant.", "guide_base_url")}
+        ${this.fld("Automatisch senden", this.numIn("guide_send_days", 0, 30, 1, "Tage vor Anreise"), "Per Smoobu-Nachricht an den Gast (0 = nicht automatisch; dann Platzhalter {{ gaestemappe }} in eigenen Antworten).", "guide_send_days")}
         ${this.fld("Nachricht", `<textarea data-txt="guide_message" rows="4" style="width:100%">${esc(d.guide_message || "")}</textarea>`, "{vorname} und {link} werden ersetzt.", "guide_message")}
         ${this.fld("Nachricht (EN)", `<textarea data-txt="guide_message_en" rows="4" style="width:100%">${esc(d.guide_message_en || "")}</textarea>`, "Für Gäste, deren Sprache nicht Deutsch ist.", "guide_message_en")}
         ${apts.map(editor).join("")}${dl("sm-wetter", meta.wetter_entitaeten)}${dl("sm-live", meta.live_entitaeten)}${dl("sm-steuer", meta.steuer_entitaeten)}</div></div>`;
@@ -7843,7 +8127,11 @@ class SmoobuSettingsCard extends SmoobuCard {
       this.entPick(`data-gclim="${esc(w.id)}"`, meta.thermostate, m[w.id] || "", "climate.…", 240), "", "guest_climate")).join("");
     return `<div class="grp"><div class="gh"><div class="grow"><b>⭐ ${t("Stammgäste")}${betaInline("stammgast_vorlieben")}</b>
         <span class="sub">${t("Mit Einwilligung des Gastes (Buchungsdetails) merkt sich das Haus Vorlieben und die Wunschtemperatur und stellt sie beim nächsten Aufenthalt bereit. Nur lokal gespeichert, nach 3 Jahren ohne Aufenthalt gelöscht.")}</span></div></div>
-      <div class="gb">${rows}${this.fld("Vorheizen", this.numIn("guest_preheat_h", 0, 24, 0.5, "h vor Check-in"), "Wunschtemperatur so viele Stunden vor der Anreise einstellen.", "guest_preheat_h")}</div></div>`;
+      <div class="gb">${rows}${this.fld("Vorheizen", this.numIn("guest_preheat_h", 0, 24, 0.5, "h vor Check-in"), "Wunschtemperatur so viele Stunden vor der Anreise einstellen.", "guest_preheat_h")}</div></div>
+      <div class="grp"><div class="gh"><div class="grow"><b>📮 ${t("Anschrift")}${betaInline("adresssuche")}</b>
+        <span class="sub">${t("PLZ und Ort werden beim Tippen vervollständigt (eingebaute Liste für Deutschland, Österreich, Schweiz – ohne Internet).")} ${t("Daten")}: <a href="https://www.geonames.org/" target="_blank" rel="noopener">GeoNames</a> (CC BY 4.0)</span></div></div>
+      <div class="gb">${this.fld("Online-Adresssuche", this.sw("address_lookup_online", "Online-Adresssuche"),
+        "Schlägt zusätzlich Straßen vor (© OpenStreetMap-Mitwirkende, über den Dienst Photon von komoot). Dafür gehen die getippten Adressteile – ohne Namen – von Home Assistant an photon.komoot.io.", "address_lookup_online")}</div></div>`;
   }
   doorBlock(meta) {
     const d = this._draft;
@@ -7918,7 +8206,33 @@ class SmoobuSettingsCard extends SmoobuCard {
     const keep = rn ? `<div class="grp"><div class="gh"><div class="grow"><b>${t("Datenschutz")}</b>
         <span class="sub">${t("Erledigte Reinigungen speichern, wer gereinigt hat. Nach Ablauf der Frist wird daraus „Unbekannt“; Tag, Wohnung, Dauer und Kosten bleiben für die Statistik.")}</span></div></div><div class="gb">
         ${this.fld("Person aufbewahren", this.numIn("cleaning_keep_years", 1, 30, 1, "Jahre") + beta("person_aufbewahren"), "Standard 10 Jahre (steuerliche Aufbewahrungsfrist).", "cleaning_keep_years")}</div></div>` : "";
-    return `${off}${cost}${keep}${rn ? this.cleaningPush(meta) : ""}${this.doorBlock(meta)}`;
+    return `${off}${cost}${keep}${rn ? this.cleaningPush(meta) + this.fotoBlock(meta) : ""}${this.doorBlock(meta)}`;
+  }
+  // v1.22.0b1 (BETA, #5): Foto-Dokumentation – A Auffälligkeiten, B Prüfpunkte je Wohnung, KI optional
+  fotoBlock(meta) {
+    const d = this._draft, P = d.foto_pruefpunkte || {};
+    const apts = meta.wohnungen || [];
+    const pts = d.foto_reinigung ? apts.map((w) => {
+      const c = P[w.id] || { pflicht: false, punkte: [] };
+      const rows = (c.punkte || []).map((p, i) => `<div class="row" style="gap:6px;align-items:center">
+          <input data-fpn="${esc(w.id)}|${i}" value="${esc(p.name)}" maxlength="80" style="width:min(100%,260px)" placeholder="${esc(t("z. B. Bad komplett"))}">
+          <button class="btn flat sm" data-fpref="${esc(w.id)}|${i}" title="${esc(t("Referenzfoto: so soll es aussehen"))}">${p.bild ? "🖼 ✓" : "🖼 ＋"}</button>
+          ${p.bild ? `<button class="lnk" data-fpshow="${esc(p.bild)}">${t("ansehen")}</button><button class="lnk" data-fprefdel="${esc(w.id)}|${i}">${t("Foto entfernen")}</button>` : ""}
+          <button class="lnk" data-fpdel="${esc(w.id)}|${i}" title="${t("Entfernen")}">✕</button></div>`).join("");
+      return this.fld(`${t("Prüfpunkte")}${apts.length > 1 ? ` · ${w.name}` : ""}`, `<div style="display:grid;gap:6px">${rows || `<div class="sub">${t("Noch keine Prüfpunkte.")}</div>`}
+        <div class="row" style="gap:10px"><button class="btn flat sm" data-fpadd="${esc(w.id)}">＋ ${t("Prüfpunkt")}</button>
+        <label><input type="checkbox" data-fppfl="${esc(w.id)}" ${c.pflicht ? "checked" : ""}> ${t("Fotos Pflicht vor „Erledigt“")}</label></div></div>`, "", "foto_pruefpunkte");
+    }).join("") : "";
+    return `<div class="grp"><div class="gh"><div class="grow"><b>📸 ${t("Foto-Dokumentation")}${beta("fotodoku")}</b>
+        <span class="sub">${t("Fotos bleiben nur in Home Assistant. Sehen dürfen sie, wer Reinigungen zuweisen darf, und wer sie gemacht hat.")}</span></div></div><div class="gb">
+      ${this.fld("Auffälligkeiten melden", this.sw("foto_auffaelligkeiten", "Auffälligkeiten melden"), "Reinigungskräfte melden Schäden, Verschmutzung, Fehlendes oder Defektes mit Fotos. Verwaltung/Betrieb geben frei: dann interne Notiz an der Buchung in Smoobu und Vermerk beim Gast (erscheint bei künftigen Buchungen).", "foto_auffaelligkeiten")}
+      ${this.fld("Reinigung dokumentieren", this.sw("foto_reinigung", "Reinigung dokumentieren"), "Prüfpunkte je Wohnung fotografieren, optional mit Referenzfoto; je Wohnung wählbar, ob Pflicht vor „Erledigt“.", "foto_reinigung")}
+      ${pts}
+      ${d.foto_auffaelligkeiten || d.foto_reinigung ? `
+      ${this.fld("Aufbewahrung Auffälligkeiten", this.numIn("foto_keep_a_monate", 1, 60, 1, "Monate"), "Nach Abschluss (erledigt/verworfen). Danach werden Fotos und Meldung gelöscht; der Vermerk beim Gast bleibt als Text.", "foto_keep_a_monate")}
+      ${this.fld("Aufbewahrung Reinigungsfotos", this.numIn("foto_keep_b_tage", 1, 365, 1, "Tage"), "", "foto_keep_b_tage")}
+      ${this.fld("KI wertet Fotos aus", this.sw("foto_ki", "KI wertet Fotos aus") + beta("fotodoku"), "Optional, Standard aus. Auffälligkeiten: kurze Einschätzung zur Freigabe. Reinigung: Vergleich mit dem Referenzfoto, Abweichungen als Aufgabe. Die Fotos gehen dafür an euren KI-Anbieter; je Foto etwa 1.000–1.600 Tokens (je nach Modell unter 0,1 bis etwa 3 Cent).", "foto_ki")}` : ""}
+      </div></div>`;
   }
   tabGeneral(meta) {
     const d = this._draft;
@@ -7937,7 +8251,7 @@ class SmoobuSettingsCard extends SmoobuCard {
         ${this.fld("Preise", this.sw("module_preise", "Preise"), "Bewertung & Empfehlung, Preis- und Last-Minute-Aufgaben, Aufschläge, Genius und Last-Minute-Einstellungen (Reiter Preise & Kanäle). Preise im Kalender setzen bleibt möglich.", "module_preise")}
         ${/* v1.20.0b3 (Wunsch Betreiber 28.11.2026): Lexware als Modul – gleiche Option wie bisher (lexware_enabled), Standard aus */ ""}
         ${this.fld("Lexware Office (Beta)", this.sw("lexware_enabled", "Lexware Office"), "Rechnungsentwürfe, Zahlungsstand und Hinweise in „Wartet auf dich“ (ab Tarif XL). An: Reiter „Lexware (Beta)“ erscheint – dort API-Key oder Testmodus eintragen.", "lexware_enabled")}</div></div>`;
-    return `${mods}${board}<div class="grp"><div class="gh"><div class="grow"><b>${t("Abruf")}</b></div></div><div class="gb">
+    return `${mods}${board}${this.optimizerBlock(meta)}<div class="grp"><div class="gh"><div class="grow"><b>${t("Abruf")}</b></div></div><div class="gb">
         ${this.fld("Webhook (Echtzeit)", this.sw("use_webhook", "Webhook"), "Smoobu meldet Änderungen sofort über Nabu Casa.")}
         ${this.fld("Abfrageintervall", this.numIn("scan_interval", 1, 120, 1, "min"), "Zusätzlicher Abgleich neben dem Webhook.", "scan_interval")}
         ${this.fld("Tage Rückblick", this.numIn("days_back", 0, 365, 1, "Tage"), "", "days_back")}
@@ -7953,6 +8267,43 @@ class SmoobuSettingsCard extends SmoobuCard {
           "Leer = „Jahre Historie“ gilt. Mindestens ab 01.01. des Vorjahres.", "history_since")}</div></div>
       ${this.seasonBlock(meta)}
       ${codes ? `<div class="grp"><div class="gh"><div class="grow"><b>${t("Wohnungskürzel")}</b><span class="sub">${t("Höchstens 4 Buchstaben/Ziffern, eindeutig über alle Konten.")}</span></div></div><div class="gb">${codes}</div></div>` : ""}`;
+  }
+  // v1.22.0b1 (BETA, #29): Auslastungsoptimierer – Gruppen gleichwertiger Unterkünfte, Modus, Vorlauf, Gast-Nachricht
+  optimizerBlock(meta) {
+    const d = this._draft, apts = meta.wohnungen || [];
+    const groups = d.optimizer_groups || [];
+    const used = (gi) => new Set(groups.flatMap((g, j) => (j === gi ? [] : g)).map(String));
+    const rows = groups.map((g, gi) => `<div class="sprop"><div class="gh"><b>${t("Gruppe")} ${gi + 1}</b>
+        <button class="lnk" data-optgdel="${gi}" title="${t("Entfernen")}">✕</button></div>
+      <div class="row" style="flex-wrap:wrap;gap:6px 14px">${apts.map((w) => `<label style="${used(gi).has(String(w.id)) ? "opacity:.45" : ""}">
+        <input type="checkbox" data-optg="${gi}|${esc(w.id)}" ${g.map(String).includes(String(w.id)) ? "checked" : ""} ${used(gi).has(String(w.id)) ? "disabled" : ""}> ${esc(w.name)}</label>`).join("")}</div>
+      ${g.length >= 2 && d.optimizer_goal === "verdichten" ? `<label class="sub">${t("Zuerst füllen")} <select data-optfirst="${gi}">${g.map((id) =>
+        `<option value="${esc(id)}" ${String(id) === String(g[0]) ? "selected" : ""}>${esc(apts.find((w) => String(w.id) === String(id))?.name || id)}</option>`).join("")}</select></label>` : ""}
+      ${g.length < 2 ? `<div class="sub" style="color:var(--sm-warn)">${t("Mindestens 2 Unterkünfte wählen.")}</div>` : ""}</div>`).join("");
+    const MODE = { aus: "Aus", vorschlag: "Vorschläge in „Wartet auf dich“", automatisch: "Automatisch umbuchen (mit Push)" };
+    const opt = Object.entries(MODE).map(([k, l]) => `<option value="${k}" ${k === (d.optimizer_mode || "aus") ? "selected" : ""}>${esc(t(l))}</option>`).join("");
+    return `<div class="grp"><div class="gh"><div class="grow"><b>🔀 ${t("Auslastungsoptimierer")}${beta("optimierer")}</b>
+        <span class="sub">${t("Verteilt Direktbuchungen auf gleichwertige Unterkünfte, damit keine unverkäuflichen Lücken entstehen (z. B. eine einzelne Nacht zwischen zwei Buchungen). Gleicher Zeitraum, gleicher Preis; nur Direktbuchungen – Portalbuchungen lassen sich nicht verschieben. Umbuchen von Hand geht weiter in den Buchungsdetails.")}</span>
+        ${apts.length < 2 ? `<div class="sub">${t("Erst ab 2 Unterkünften sinnvoll.")}</div>` : ""}</div></div>
+      <div class="gb">${this.fld("Modus", `<select data-sel="optimizer_mode">${opt}</select>`, "Automatisch: täglich und nach neuen Buchungen; jede Umbuchung kommt als Push „Umbuchung“.", "optimizer_mode")}
+        ${this.fld("Ziel", `<select data-sel="optimizer_goal">${Object.entries({ luecken: "Lücken vermeiden", verdichten: "Verdichten: ein Zimmer zuerst füllen, die anderen frei halten" })
+          .map(([k, l]) => `<option value="${k}" ${k === (d.optimizer_goal || "luecken") ? "selected" : ""}>${esc(t(l))}</option>`).join("")}</select>`,
+          "Verdichten hält die übrigen Unterkünfte möglichst lange frei – für lange Aufenthalte, Last-Minute oder Eigennutzung, weniger Heizen und Reinigen. Unverkäufliche Lücken entstehen dabei höchstens bis zur Länge „Lücke als Kompromiss bis“.", "optimizer_goal")}
+        ${this.fld("Gleichwertige Unterkünfte", `${rows || `<div class="sub">${t("Noch keine Gruppe.")}</div>`}<button class="btn flat" data-optgadd ${apts.length < 2 ? "disabled" : ""}>＋ ${t("Gruppe")}</button>`,
+          "Nur innerhalb einer Gruppe wird umgebucht – nur Unterkünfte mit gleichem Preis, gleicher Größe und Ausstattung zusammenfassen.", "optimizer_groups")}
+        ${this.fld("Nicht umbuchen ab", this.numIn("optimizer_lead_days", 1, 90, 1, "Tage vor Anreise"), "Kurz vor der Anreise bleibt alles, wie es ist.", "optimizer_lead_days")}
+        ${d.optimizer_goal === "verdichten" ? this.fld("Lücke als Kompromiss bis", this.numIn("optimizer_gap_tolerance", 0, 7, 1, "Nächte"),
+          "Beim Verdichten werden kurze Lücken bis zu dieser Länge in Kauf genommen (0 = nie). Längere unverkäufliche Lücken entstehen nie.", "optimizer_gap_tolerance") : ""}
+        ${this.fld("Wochentage berücksichtigen", this.sw("optimizer_weekdays", "Wochentage berücksichtigen"),
+          "Eine freie Nacht zählt nach eurer Belegung je Wochentag (letzte 12 Monate): eine Lücke am schwach gebuchten Dienstag wiegt weniger als am Samstag.", "optimizer_weekdays")}
+        ${this.fld("Lücke unverkäuflich unter", this.numIn("optimizer_min_nights", 2, 14, 1, "Nächten"), "Meist euer Mindestaufenthalt.", "optimizer_min_nights")}
+        ${this.fld("Gast benachrichtigen", this.sw("optimizer_notify_guest", "Gast benachrichtigen"), "Smoobu-Nachricht an den Gast nach dem Umbuchen.", "optimizer_notify_guest")}
+        ${this.fld("Regeln von der KI prüfen lassen", this.sw("optimizer_ai_review", "Regeln von der KI prüfen lassen") + beta("optimierer_ki"),
+          "Optional, Standard aus. Die KI greift nicht ein: Sie prüft die Regeln anhand eurer Belegung (nur Zahlen, keine Gastdaten) und legt Vorschläge in „Wartet auf dich“ – geändert wird nur, was ihr übernehmt.", "optimizer_ai_review")}
+        ${d.optimizer_ai_review ? this.fld("Prüfen", `<select data-sel="optimizer_ai_interval">${[["quartal", "alle 3 Monate"], ["monat", "jeden Monat"]].map(([k, l]) =>
+          `<option value="${k}" ${k === (d.optimizer_ai_interval || "quartal") ? "selected" : ""}>${esc(t(l))}</option>`).join("")}</select>
+          <button class="btn flat" data-optai>${t("Jetzt prüfen")}</button>`, "Jetzt prüfen: nach dem Speichern verfügbar.", "optimizer_ai_interval") : ""}
+        ${d.optimizer_notify_guest ? this.fld("Nachricht", `<textarea data-txt="optimizer_guest_text" rows="4" style="width:100%">${esc(d.optimizer_guest_text || "")}</textarea>`, "{vorname}, {unterkunft} und {anreise} werden ersetzt.", "optimizer_guest_text") : ""}</div></div>`;
   }
   // v1.20.0: Reiter „Umsatzsteuer“ (Entscheidungen Betreiber 27.11.2026, siehe ust.py)
   tabUst(meta) {
@@ -8011,14 +8362,18 @@ class SmoobuSettingsCard extends SmoobuCard {
         + (r.menge === "fest" ? ` <input type="number" min="0" step="0.5" data-lxr="${g}|${i}|anzahl" value="${esc(r.anzahl ?? 1)}" style="width:64px">` : "");
       const cond = `<select data-lxr="${g}|${i}|bedingung">${opt(LEX_COND, r.bedingung || "")}</select>`
         + (["naechte_max", "naechte_min", "personen_min"].includes(r.bedingung) ? ` <input type="number" min="0" max="365" data-lxr="${g}|${i}|wert" value="${esc(r.wert ?? "")}" style="width:64px">` : "");
-      const price = `<select data-lxr="${g}|${i}|preis">${opt({ artikel: "Artikelpreis", rest: "Rest aus Buchungspreis" }, r.preis || "artikel")}</select>`;
+      const price = `<select data-lxr="${g}|${i}|preis">${opt({ artikel: "Artikelpreis (fest aus Lexware)", rest: "Rest aus Smoobu-Preis" }, r.preis || "artikel")}</select>`;
       return `<div class="sprop"><div class="gh"><b>${i + 1}.</b>${artSel}
           <button class="lnk" data-lxmove="${g}|${i}|-1" ${i ? "" : "disabled"} title="${t("nach oben")}">↑</button>
           <button class="lnk" data-lxdel="${g}|${i}" title="${t("Entfernen")}">✕</button></div>
         <div class="srow"><span class="unit">${t("Menge")}</span>${qty}<span class="unit">${t("Bedingung")}</span>${cond}<span class="unit">${t("Preis")}</span>${price}</div></div>`;
     }).join("") || `<div class="sub">${t("Noch keine Regelzeilen.")}</div>`;
+    // v1.22.0b1 (#27): ohne Zeile „Rest aus Smoobu-Preis“ kann die Rechnung vom Buchungspreis abweichen
+    const noRest = (g) => (d.lexware_rules?.[g] || []).length && !(d.lexware_rules[g] || []).some((r) => r.preis === "rest")
+      ? `<div class="sub" style="color:var(--sm-warn)">⚠ ${t("Keine Zeile mit „Rest aus Smoobu-Preis“ – die Rechnungssumme kann vom Buchungspreis in Smoobu abweichen (z. B. bei Rabatt, Saison- oder Tagespreis).")}</div>` : "";
     const grp = (g, title, desc) => `<div class="grp"><div class="gh"><div class="grow"><b>${t(title)}</b><span class="sub">${t(desc)}</span></div></div><div class="gb">
-        ${rows(g)}${this.err(`lexware_rules`)}
+        <div class="sub">${t("Preis je Zeile: „Artikelpreis“ nimmt immer den Preis des Lexware-Artikels – egal, was die Buchung in Smoobu kostet. „Rest aus Smoobu-Preis“ nimmt den Buchungspreis aus Smoobu minus alle anderen Zeilen und verteilt ihn auf die Menge. Beispiel: Smoobu 131 € für 2 Nächte, Endreinigung 15 € (Artikelpreis) → Übernachtung 2 × 58 €. So stimmt die Summe immer mit Smoobu, auch bei Rabatt oder Saisonpreis.")}</div>
+        ${rows(g)}${noRest(g)}${this.err(`lexware_rules`)}
         <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn flat" data-lxadd="${g}">＋ ${t("Zeile")}</button>
           <button class="btn flat" data-lxtpl="${g}">${t("Vorlage übernehmen")}</button></div>
         ${this.fld("Zahlungstext", `<textarea data-lxtxt="${g}" rows="2" style="width:min(100%,460px)">${esc(d.lexware_payment_text?.[g] || "")}</textarea>`,
@@ -8028,6 +8383,18 @@ class SmoobuSettingsCard extends SmoobuCard {
     const conn = st.verbunden === true ? `<span class="badge good">✓ ${t("verbunden")}</span>` : st.verbunden === false ? `<span class="badge bad" title="${esc(st.fehler || "")}">${t("Fehler")}: ${esc(st.fehler || "")}</span>` : "";
     return `<div class="note">🧾 ${t("Lexware Office (Public API, ab Tarif XL): Rechnungsentwürfe per Button in den Buchungsdetails, Zahlungsstand und Hinweise in „Wartet auf dich“.")}${BETA_LEX}
         <div class="sub">${t("Lexware bekommt immer nur einen Entwurf – prüfen und finalisieren in Lexware. Rechnungsdatum = heute, fällig am Anreisetag.")}</div></div>
+      <details class="grp" ${arts.length ? "" : "open"}><summary class="gh" style="cursor:pointer"><div class="grow"><b>🧭 ${t("Einrichtung in 5 Schritten")}</b>
+        <span class="sub">${t("Einmalig – danach erstellt ein Klick in den Buchungsdetails den Rechnungsentwurf.")}</span></div></summary><div class="gb"><ol style="margin:0;padding-left:20px;display:grid;gap:6px">
+        <li>${t("In Lexware den API-Key erzeugen: Erweiterungen → Public API (ab Tarif XL) und unten eintragen. Modul einschalten unter Allgemein & Abruf → Module.")}</li>
+        <li>${t("In Lexware die Artikel anlegen (Artikel → Neuer Artikel, Typ Dienstleistung, Preis als Brutto oder Netto, Steuersatz laut Steuerberater):")}
+          <ul style="margin:4px 0 0;padding-left:18px">
+            <li>${t("Übernachtung – Einheit „Nacht“; Preis egal, wenn die Zeile „Rest aus Smoobu-Preis“ bekommt")}</li>
+            <li>${t("Endreinigung – Einheit „Pauschal“ (ggf. Kurz-/Langzeit getrennt)")}</li>
+            <li>${t("Optional: Aufpreis Zusatzperson (je Nacht), Kind, Sonderreinigung Hund, Wallbox-Strom (kWh)")}</li>
+            <li>${t("Für Portal-Buchungen: eine Pauschale, z. B. „Übernachtung [n] Person(en) über [Portal]“ – Platzhalter [n], [Nächte] und [Portal] im Artikelnamen werden ersetzt")}</li></ul></li>
+        <li>${t("„Verbindung testen & Artikel laden“ klicken – die Artikel erscheinen dann in den Auswahllisten.")}</li>
+        <li>${t("Positionen zuordnen: „Vorlage übernehmen“ und je Zeile den passenden Artikel wählen. Genau eine Zeile (meist die Übernachtung) auf „Rest aus Smoobu-Preis“.")}</li>
+        <li>${t("„Bedeutung bezahlt“ auf eine Option „… laut Lexware (automatisch)“ stellen – dann kommt der Haken in Smoobu aus Lexware und nichts muss mehr von Hand abgehakt werden.")}</li></ol></div></details>
       <div class="grp" data-neu="lexware"><div class="gh"><div class="grow"><b>${t("Verbindung")}${BETA_LEX}</b>
         <span class="sub">${t("Ein- und ausschalten unter Allgemein & Abruf → Module. Ohne API-Key bzw. Testmodus bleibt das Modul inaktiv.")}</span>
         ${conn ? `<div>${conn}</div>` : !d.lexware_api_key_gesetzt && !d.lexware_mock ? `<div><span class="badge warn">${t("API-Key fehlt")}</span></div>` : ""}</div></div>
@@ -8330,6 +8697,53 @@ class SmoobuSettingsCard extends SmoobuCard {
           : a.dataset.grund === "keine_url" ? "Keine URL für Home Assistant gefunden." : "Link wird geladen – bitte gleich noch einmal tippen."));
       });
     });
+    // v1.22.0b1 (#5): Prüfpunkte der Foto-Dokumentation
+    const fpGet = (apt) => { const P = { ...(d.foto_pruefpunkte || {}) }; P[apt] = { pflicht: false, punkte: [], ...(P[apt] || {}) };
+      P[apt] = { ...P[apt], punkte: [...P[apt].punkte].map((x) => ({ ...x })) }; return P; };
+    root.querySelectorAll("[data-fpadd]").forEach((b) => b.addEventListener("click", () => {
+      const P = fpGet(b.dataset.fpadd); P[b.dataset.fpadd].punkte.push({ id: Math.random().toString(16).slice(2, 10), name: "" }); d.foto_pruefpunkte = P; redraw(); }));
+    root.querySelectorAll("[data-fpdel]").forEach((b) => b.addEventListener("click", () => {
+      const [apt, i] = b.dataset.fpdel.split("|"), P = fpGet(apt); P[apt].punkte.splice(Number(i), 1); d.foto_pruefpunkte = P; redraw(); }));
+    root.querySelectorAll("[data-fprefdel]").forEach((b) => b.addEventListener("click", () => {
+      const [apt, i] = b.dataset.fprefdel.split("|"), P = fpGet(apt); delete P[apt].punkte[Number(i)].bild; d.foto_pruefpunkte = P; redraw(); }));
+    root.querySelectorAll("[data-fpn]").forEach((el) => el.addEventListener("input", () => {
+      const [apt, i] = el.dataset.fpn.split("|"), P = fpGet(apt); P[apt].punkte[Number(i)].name = el.value; d.foto_pruefpunkte = P; this.refreshFoot(); }));
+    root.querySelectorAll("[data-fppfl]").forEach((el) => el.addEventListener("change", () => {
+      const P = fpGet(el.dataset.fppfl); P[el.dataset.fppfl].pflicht = el.checked; d.foto_pruefpunkte = P; this.refreshFoot(); }));
+    root.querySelectorAll("[data-fpref]").forEach((b) => b.addEventListener("click", async () => {
+      const [apt, i] = b.dataset.fpref.split("|");
+      const files = await pickPhotos(false);
+      if (!files.length) return;
+      try { const [name] = await uploadPhotos(this._hass, this._data.entry_id, files);
+        const P = fpGet(apt); P[apt].punkte[Number(i)].bild = name; d.foto_pruefpunkte = P; toast(t("Bild hochgeladen – bitte speichern")); redraw(); }
+      catch (e) { toast(`${t("Fehler")}: ${e?.message || e}`); }
+    }));
+    root.querySelectorAll("[data-fpshow]").forEach((b) => b.addEventListener("click", async () => {
+      const [u] = await photoUrls(this._hass, this._data.entry_id, [b.dataset.fpshow]); if (u) window.open(u, "_blank", "noopener");
+    }));
+    // v1.22.0b1: Gruppen des Auslastungsoptimierers
+    root.querySelectorAll("[data-optg]").forEach((el) => el.addEventListener("change", () => {
+      const [gi, apt] = el.dataset.optg.split("|");
+      const groups = (d.optimizer_groups || []).map((g) => [...g]);
+      const id = Number(apt);
+      groups[Number(gi)] = el.checked ? [...new Set([...groups[Number(gi)], id])] : groups[Number(gi)].filter((x) => Number(x) !== id);
+      d.optimizer_groups = groups; redraw();
+    }));
+    root.querySelectorAll("[data-optfirst]").forEach((el) => el.addEventListener("change", () => {
+      const gi = Number(el.dataset.optfirst), groups = (d.optimizer_groups || []).map((g) => [...g]);
+      groups[gi] = [Number(el.value), ...groups[gi].filter((x) => String(x) !== el.value)];
+      d.optimizer_groups = groups; redraw();
+    }));
+    root.querySelectorAll("[data-optai]").forEach((b) => b.addEventListener("click", async () => {
+      b.disabled = true;
+      try { const r = await this.store.ws("smoobu/optimizer/ai", { entry_id: this._data.entry_id, aktion: "pruefen" }, { cache: false });
+        toast(`${r.neu} ${t("Vorschläge – siehe „Wartet auf dich“")}`); }
+      catch (e) { toast(`${t("Fehler")}: ${e?.message || e}`); }
+      b.disabled = false;
+    }));
+    root.querySelectorAll("[data-optgadd]").forEach((b) => b.addEventListener("click", () => { d.optimizer_groups = [...(d.optimizer_groups || []), []]; redraw(); }));
+    root.querySelectorAll("[data-optgdel]").forEach((b) => b.addEventListener("click", () => {
+      d.optimizer_groups = (d.optimizer_groups || []).filter((_g, i) => i !== Number(b.dataset.optgdel)); redraw(); }));
     // v1.21.0b11: Thermostat je Wohnung (Stammgäste)
     root.querySelectorAll("[data-gclim]").forEach((el) => el.addEventListener("input", () => {
       d.guest_climate = { ...(d.guest_climate || {}), [el.dataset.gclim]: el.value.trim() }; this.refreshFoot();
@@ -8578,6 +8992,108 @@ class SmoobuSettingsCard extends SmoobuCard {
 // Logik und Rechteprüfung im Backend (reinigung.py); die Karte zeigt nur, was erlaubt ist.
 // ===========================================================================
 const CLEAN_FILTERS = [["fuer_mich", "Für mich"], ["offen", "Nicht zugewiesen"], ["alle", "Alle offenen"], ["erledigt", "Erledigt"]];
+// v1.22.0b1 (BETA, #5): Foto-Dokumentation Reinigung – Fotos verkleinern (max. 1920 px, JPEG), hochladen, signiert anzeigen
+async function shrinkImage(file, max = 1920) {
+  try {
+    const bmp = await createImageBitmap(file);
+    const f = Math.min(1, max / Math.max(bmp.width, bmp.height));
+    const c = document.createElement("canvas");
+    c.width = Math.round(bmp.width * f); c.height = Math.round(bmp.height * f);
+    c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+    return await new Promise((res) => c.toBlob((b) => res(b || file), "image/jpeg", 0.85));
+  } catch (e) { return file; }
+}
+async function uploadPhotos(hass, entryId, files) {
+  const out = [];
+  for (const f of files) {
+    const fd = new FormData();
+    fd.append("file", await shrinkImage(f), "foto.jpg");
+    const resp = await hass.fetchWithAuth(`/api/smoobu/foto/${entryId}`, { method: "POST", body: fd });
+    const r = await resp.json();
+    if (!resp.ok) throw new Error(r.message || resp.statusText);
+    out.push(r.foto);
+  }
+  return out;
+}
+async function photoUrls(hass, entryId, names) {
+  return Promise.all((names || []).map((n) => hass.callWS({ type: "auth/sign_path", path: `/api/smoobu/foto/${entryId}/${n}`, expires: 3600 })
+    .then((r) => r.path).catch(() => "")));
+}
+function pickPhotos(multiple = true) {
+  return new Promise((resolve) => {
+    const inp = document.createElement("input");
+    inp.type = "file"; inp.accept = "image/*"; inp.multiple = multiple; inp.setAttribute("capture", "environment");
+    inp.addEventListener("change", () => resolve([...(inp.files || [])].slice(0, 10)));
+    inp.click();
+  });
+}
+const thumbs = (urls) => urls.filter(Boolean).map((u) => `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" alt="" style="width:64px;height:64px;object-fit:cover;border-radius:8px"></a>`).join("");
+async function photoDialog(card, entryId, key, title = "") {
+  const hass = card._hass;
+  const p = PAL[DARK ? "dark" : "light"];
+  const wrap = document.createElement("div");
+  wrap.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:10002;display:flex;align-items:center;justify-content:center;padding:12px";
+  const btn = (primary) => `font:600 14px ${FONT_ATTR};padding:8px 16px;border-radius:999px;cursor:pointer;${primary ? `border:none;background:${p.acc};color:${p.accInk}` : `border:1px solid ${p.line};background:none;color:${p.acc}`}`;
+  const inp = `font:15px ${FONT_ATTR};padding:7px 10px;border-radius:10px;border:1px solid ${p.line};background:${p.surf2};color:${p.ink};box-sizing:border-box;width:100%`;
+  const st = { fotosA: [], busy: false };
+  const load = async () => card.store.ws("smoobu/fotos/get", { entry_id: entryId, reinigung: key }, { cache: false });
+  const draw = async () => {
+    const d = await load();
+    const pts = d.b ? (d.punkte?.punkte || []) : [];
+    const ptHtml = await Promise.all(pts.map(async (pt) => {
+      const [ref] = pt.bild ? await photoUrls(hass, entryId, [pt.bild]) : [""];
+      const have = await photoUrls(hass, entryId, d.dokumentiert?.[pt.id] || []);
+      return `<div style="border:1px solid ${p.line};border-radius:12px;padding:10px;display:grid;gap:6px">
+        <div style="display:flex;gap:8px;align-items:center"><b style="flex:1">${esc(pt.name)}</b>${have.length ? "✅" : (d.fehlen || []).includes(pt.name) ? `<span style="color:${p.warn}">${t("Pflicht")}</span>` : ""}
+          <button data-pt="${esc(pt.id)}" style="${btn(!have.length)}">📷 ${t("Foto")}</button></div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">${ref ? `<span style="font-size:12px;color:${p.mut}">${t("Soll")}:</span>${thumbs([ref])}<span style="width:8px"></span>` : ""}${thumbs(have)}</div></div>`;
+    }));
+    const reported = (d.meldungen || []).map((m) => `<div style="font-size:13px">⚠️ ${esc(d.kategorien?.[m.kategorie] || m.kategorie)} · ${esc(m.text || "")} · ${t({ neu: "zur Freigabe", freigegeben: "freigegeben", verworfen: "verworfen", erledigt: "erledigt" }[m.status] || m.status)}</div>`).join("");
+    const aUrls = await photoUrls(hass, entryId, st.fotosA);
+    wrap.innerHTML = `<div style="background:${p.surf};color:${p.ink};padding:20px 22px;border-radius:16px;width:min(520px,100%);max-height:92vh;overflow:auto;font:15px/1.45 ${FONT_ATTR};border:1px solid ${p.line};box-shadow:0 12px 40px rgba(0,0,0,.3);display:grid;gap:12px">
+      <b style="font-size:17px">📸 ${t("Foto-Dokumentation")}${betaInline("fotodoku")}</b>${title ? `<div style="font-size:13px;color:${p.mut}">${esc(title)}</div>` : ""}
+      ${pts.length ? `<div style="display:grid;gap:8px"><div style="font-weight:650">${t("Prüfpunkte")}${d.punkte?.pflicht ? ` · ${t("Pflicht vor „Erledigt“")}` : ""}</div>${ptHtml.join("")}</div>` : ""}
+      ${d.a ? `<div style="display:grid;gap:8px;border-top:1px solid ${p.line};padding-top:10px"><div style="font-weight:650">⚠️ ${t("Auffälligkeit melden")}</div>
+        <select data-k="kat" style="${inp}">${Object.entries(d.kategorien || {}).map(([k, l]) => `<option value="${k}">${esc(t(l))}</option>`).join("")}</select>
+        <textarea data-k="txt" rows="3" maxlength="1000" placeholder="${esc(t("Was ist aufgefallen? Wo?"))}" style="${inp}"></textarea>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">${thumbs(aUrls)}<button data-a="afoto" style="${btn(false)}">📷 ${t("Foto hinzufügen")}</button></div>
+        <div style="font-size:12px;color:${p.mut}">${t("Geht an Verwaltung/Betrieb zur Freigabe – erst dann wird es beim Gast vermerkt.")}</div>
+        <button data-a="melden" style="${btn(true)}">${t("Melden")}</button>${reported}</div>` : ""}
+      ${!pts.length && !d.a ? `<div>${t("Für diese Wohnung sind keine Prüfpunkte eingerichtet.")}</div>` : ""}
+      <div style="display:flex;justify-content:flex-end"><button data-a="zu" style="${btn(false)}">${t("Schließen")}</button></div></div>`;
+    wrap.querySelectorAll("[data-pt]").forEach((b) => b.addEventListener("click", async () => {
+      const files = await pickPhotos(true);
+      if (!files.length) return;
+      b.disabled = true; b.textContent = "⏳";
+      try {
+        const names = await uploadPhotos(hass, entryId, files);
+        await card.store.ws("smoobu/fotos/set", { entry_id: entryId, aktion: "punkt", reinigung: key, punkt: b.dataset.pt, fotos: names }, { cache: false });
+        toast(t("Gespeichert")); draw();
+      } catch (e) { toast(`${t("Fehler")}: ${e?.message || e}`); b.disabled = false; }
+    }));
+    wrap.querySelector('[data-a="afoto"]')?.addEventListener("click", async () => {
+      const files = await pickPhotos(true);
+      if (!files.length) return;
+      const txt = wrap.querySelector('[data-k="txt"]')?.value || "", kat = wrap.querySelector('[data-k="kat"]')?.value;
+      try { st.fotosA = [...st.fotosA, ...(await uploadPhotos(hass, entryId, files))].slice(0, 10); } catch (e) { toast(`${t("Fehler")}: ${e?.message || e}`); }
+      await draw();
+      wrap.querySelector('[data-k="txt"]').value = txt; if (kat) wrap.querySelector('[data-k="kat"]').value = kat;
+    });
+    wrap.querySelector('[data-a="melden"]')?.addEventListener("click", async (ev) => {
+      const text = wrap.querySelector('[data-k="txt"]').value.trim(), kategorie = wrap.querySelector('[data-k="kat"]').value;
+      if (!text && !st.fotosA.length) { toast(t("Bitte Text oder Foto angeben")); return; }
+      ev.target.disabled = true;
+      try {
+        await card.store.ws("smoobu/fotos/set", { entry_id: entryId, aktion: "melden", reinigung: key, kategorie, text, fotos: st.fotosA }, { cache: false });
+        st.fotosA = []; toast(t("Gemeldet – danke!")); draw();
+      } catch (e) { ev.target.disabled = false; toast(`${t("Fehler")}: ${e?.message || e}`); }
+    });
+    wrap.querySelector('[data-a="zu"]').addEventListener("click", () => { wrap.remove(); card._reload?.(); });
+  };
+  document.body.appendChild(wrap);
+  wrap.innerHTML = `<div style="background:${p.surf};padding:20px;border-radius:16px">…</div>`;
+  try { await draw(); } catch (e) { wrap.remove(); toast(`${t("Fehler")}: ${e?.message || e}`); }
+}
 class SmoobuCleaningCard extends SmoobuCard {
   static defaults = { title: "Reinigung", days: 30 };
   static initialState = () => ({ filter: null });
@@ -8605,6 +9121,9 @@ class SmoobuCleaningCard extends SmoobuCard {
     const r = await this.store.ws("smoobu/cleaning/get", this.target, { cache: false });
     // v1.21.0b10 (BETA): eigener Türcode (nur die Person selbst sieht ihn)
     r._tuer = await this.store.ws("smoobu/doorcode/mine", {}, { cache: false }).catch(() => null);
+    // v1.22.0b1 (BETA): Foto-Dokumentation an? (je Konto; die Reinigungsliste kann mehrere Konten enthalten)
+    const entries = [...new Set((r.reinigungen || []).map((x) => x.entry_id))];
+    r._fotos = Object.fromEntries(await Promise.all(entries.map(async (e) => [e, await this.store.ws("smoobu/fotos/get", { entry_id: e }, { cache: false }).catch(() => null)])));
     return r;
   }
   body(r) {
@@ -8655,6 +9174,8 @@ class SmoobuCleaningCard extends SmoobuCard {
       // v1.19.0: tatsächliche Reinigungszeit je Reinigung buchen (leer = Standard)
       if (mayDone) acts.push(`<label class="dur" title="${t("Reinigungszeit (leer = Standard)")}"><input type="number" data-cmin="${esc(x.key)}" data-entry="${esc(x.entry_id)}"
         min="1" max="600" step="5" value="${x.minuten ?? ""}" placeholder="${x.standard_minuten_person || r.standard_minuten || 60}"><span class="unit">min</span></label>`);
+      const fo = r._fotos?.[x.entry_id];
+      if ((mayDone || r.darf_zuweisen) && fo && (fo.a || fo.b)) acts.push(`<button class="btn flat" data-foto="${esc(x.key)}" data-entry="${esc(x.entry_id)}" data-title="${esc(fdowLong(x.datum))}" title="${esc(t("Foto-Dokumentation"))}">📸</button>`);
       if (mayDone) acts.push(done
         ? `<button class="lnk" data-cl="offen" data-key="${esc(x.key)}" data-entry="${esc(x.entry_id)}">↺ ${t("Wieder offen")}</button>`
         : `<button class="btn" data-cl="erledigt" data-key="${esc(x.key)}" data-entry="${esc(x.entry_id)}">✓ ${t("Erledigt")}</button>`);
@@ -8729,8 +9250,14 @@ class SmoobuCleaningCard extends SmoobuCard {
         toast(aktion === "erledigt" ? `✓ ${t("Erledigt")}` : aktion === "zuweisen" ? t("Zugewiesen") : aktion === "dauer" ? t("Reinigungszeit gespeichert")
           : aktion === "planen" ? t("Reinigungstag gespeichert") : t("Gespeichert"));
         this._reload();
-      } catch (e) { el.disabled = false; toast(`${t("Fehler")}: ${t(e?.message || String(e))}`); }
+      } catch (e) {
+        el.disabled = false;
+        // v1.22.0b1: Pflicht-Fotos fehlen → gleich den Foto-Dialog öffnen
+        if (e?.code === "fotos_fehlen") { toast(t("Erst die Pflicht-Fotos der Prüfpunkte machen")); photoDialog(this, el.dataset.entry, el.dataset.key); return; }
+        toast(`${t("Fehler")}: ${t(e?.message || String(e))}`);
+      }
     };
+    root.querySelectorAll("[data-foto]").forEach((b) => b.addEventListener("click", () => photoDialog(this, b.dataset.entry, b.dataset.foto, b.dataset.title)));
     root.querySelectorAll("[data-cl]").forEach((b) => b.addEventListener("click", () => send(b, b.dataset.cl)));
     root.querySelectorAll("[data-assign]").forEach((sel) => sel.addEventListener("change", () => send(sel, "zuweisen", { benutzer_id: sel.value || null })));
     // v1.20.0: Reinigungstag – leer = zurück auf den Abreisetag
