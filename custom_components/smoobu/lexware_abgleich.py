@@ -12,6 +12,10 @@ Firmenrechnungen (Kontakt = Firma) werden so nicht gefunden → in den Buchungsd
 
 v1.22.0b2 (Fall Betreiber 11.12.2026: Abschlag + Schlussrechnung): Abschlagsrechnungen (`downpaymentinvoice`) werden
 der Buchung zusätzlich zugeordnet. Hauptbeleg ist die (Schluss-)Rechnung; gibt es noch keine, die Abschlagsrechnung.
+
+v1.22.0b2 (Wunsch Betreiber 11.12.2026): Stammgäste über den Lexware-Kontakt wiedererkennen – hatte der Gast schon
+eine zugeordnete Rechnung, passt jeder Beleg an denselben Kontakt (`contactId`), egal wie der Kontakt heißt
+(Firma, „Familie …“, andere Schreibweise).
 """
 
 from __future__ import annotations
@@ -43,12 +47,13 @@ def name_keys(record: dict[str, Any]) -> set[str]:
 
 
 def candidates(record: dict[str, Any], vouchers: list[dict[str, Any]], linked: set[str],
-               kinds: tuple[str, ...] = ("invoice", "downpaymentinvoice")) -> list[dict[str, Any]]:
+               kinds: tuple[str, ...] = ("invoice", "downpaymentinvoice"), contacts: set[str] | None = None) -> list[dict[str, Any]]:
     """Rechnungen in Lexware, die zu dieser Buchung passen könnten (Name + Zeitfenster), beste zuerst."""
     keys = name_keys(record)
     start = _day(record.get("erstellt")) or _day(record.get("anreise"))
     end = _day(record.get("abreise")) or start
-    if not keys or not start or not end:
+    contacts = {c for c in contacts or set() if c}
+    if not (keys or contacts) or not start or not end:
         return []
     lo, hi = start - timedelta(days=BEFORE_DAYS), end + timedelta(days=AFTER_DAYS)
     price = float(record.get("brutto") or 0)
@@ -57,7 +62,9 @@ def candidates(record: dict[str, Any], vouchers: list[dict[str, Any]], linked: s
         if v.get("id") in linked or v.get("voucherType", "invoice") not in kinds or v.get("archived"):
             continue
         d = _day(v.get("voucherDate"))
-        if d is None or not lo <= d <= hi or norm(v.get("contactName")) not in keys:
+        if d is None or not lo <= d <= hi:
+            continue
+        if norm(v.get("contactName")) not in keys and v.get("contactId") not in contacts:
             continue
         same = price > 0 and abs(float(v.get("totalAmount") or 0) - price) < 0.015
         out.append({**v, "_betrag_passt": same})
@@ -65,18 +72,19 @@ def candidates(record: dict[str, Any], vouchers: list[dict[str, Any]], linked: s
 
 
 def match(record: dict[str, Any], vouchers: list[dict[str, Any]], linked: set[str],
-          kinds: tuple[str, ...] = ("invoice",)) -> dict[str, Any] | None:
+          kinds: tuple[str, ...] = ("invoice",), contacts: set[str] | None = None) -> dict[str, Any] | None:
     """Eindeutige Rechnung zur Buchung oder None (nichts oder mehrdeutig → nicht raten)."""
-    cands = [c for c in candidates(record, vouchers, linked, kinds) if c.get("voucherStatus") != "voided"]
+    cands = [c for c in candidates(record, vouchers, linked, kinds, contacts) if c.get("voucherStatus") != "voided"]
     if len(cands) == 1:
         return cands[0]
     same = [c for c in cands if c["_betrag_passt"]]
     return same[0] if len(same) == 1 else None
 
 
-def downpayments(record: dict[str, Any], vouchers: list[dict[str, Any]], linked: set[str]) -> list[dict[str, Any]]:
-    """Abschlagsrechnungen zur Buchung (Name + Zeitfenster, nicht storniert) – mehrere sind normal."""
-    return [c for c in candidates(record, vouchers, linked, ("downpaymentinvoice",)) if c.get("voucherStatus") != "voided"]
+def downpayments(record: dict[str, Any], vouchers: list[dict[str, Any]], linked: set[str],
+                 contacts: set[str] | None = None) -> list[dict[str, Any]]:
+    """Abschlagsrechnungen zur Buchung (Name/Kontakt + Zeitfenster, nicht storniert) – mehrere sind normal."""
+    return [c for c in candidates(record, vouchers, linked, ("downpaymentinvoice",), contacts) if c.get("voucherStatus") != "voided"]
 
 
 def summary(v: dict[str, Any]) -> dict[str, Any]:

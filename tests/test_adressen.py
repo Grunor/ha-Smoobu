@@ -172,3 +172,11 @@ async def test_abschlag_und_schlussrechnung(hass, setup, hass_ws_client):  # noq
     ev = lex.evaluate(2)
     assert ev["rechnung_id"] == fin and not ev["nur_abschlag"] and ev["status"] == "bezahlt"
     assert [a["id"] for a in ev["abschlaege"]] == [dp]
+
+
+def test_stammgast_ueber_lexware_kontakt():
+    rec = {"id": 2, "gast": "Max Mustermann", "erstellt": "2026-11-20", "anreise": "2026-12-01", "abreise": "2026-12-04", "brutto": 180.0}
+    v = {"id": "x", "contactName": "Muster GmbH", "contactId": "c-7", "totalAmount": 180.0, "voucherDate": "2026-11-25",
+         "voucherStatus": "open", "voucherType": "invoice"}
+    assert abgleich.match(rec, [v], set()) is None  # Firmenname passt nicht zum Gastnamen
+    assert abgleich.match(rec, [v], set(), contacts={"c-7"})["id"] == "x"  # früher schon dieser Kontakt

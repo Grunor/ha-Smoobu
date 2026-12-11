@@ -474,6 +474,21 @@ class LexwareModule:
                 since = date.fromisoformat(d) - timedelta(days=abgleich.BEFORE_DAYS)
         return await self.client.vouchers(since=max(since, today - timedelta(days=730)))
 
+    def _known_contacts(self, record: dict[str, Any]) -> set[str]:
+        """Lexware-Kontakte, die bei früheren Buchungen desselben Gastes verwendet wurden (Stammgast)."""
+        from .analytics import _guest_keys  # noqa: PLC0415
+
+        keys = _guest_keys(record)
+        if not keys:
+            return set()
+        by_id = {str(r["id"]): r for r in self.c.records_all()}
+        out = set()
+        for k, rec in self.data["rechnungen"].items():
+            other = by_id.get(k)
+            if k != str(record.get("id")) and rec.get("kontakt_id") and other and keys & _guest_keys(other):
+                out.add(rec["kontakt_id"])
+        return out
+
     def _linked(self) -> set[str]:
         out: set[str] = set()
         for rec in self.data["rechnungen"].values():
@@ -511,8 +526,9 @@ class LexwareModule:
         for r in sorted(todo, key=lambda x: x["anreise"]):
             key = str(r["id"])
             rec = self.data["rechnungen"].get(key)
-            final = abgleich.match(r, vouchers, linked, ("invoice",))
-            deps = abgleich.downpayments(r, vouchers, linked)
+            known = self._known_contacts(r)
+            final = abgleich.match(r, vouchers, linked, ("invoice",), known)
+            deps = abgleich.downpayments(r, vouchers, linked, known)
             if rec is None:
                 if final:
                     self._link(r["id"], final, "automatisch", deps)
@@ -550,7 +566,7 @@ class LexwareModule:
         except LexwareError as err:
             raise ValueError(f"Lexware: {err.message}") from err
         linked = self._linked() - {(self.data["rechnungen"].get(str(booking_id)) or {}).get("rechnung_id")}
-        best = abgleich.candidates(r, vouchers, linked)
+        best = abgleich.candidates(r, vouchers, linked, contacts=self._known_contacts(r))
         ids = {v["id"] for v in best}
         rest = [v for v in vouchers if v.get("id") not in linked and v.get("id") not in ids][:40]
         return [abgleich.summary(v) for v in best] + [abgleich.summary(v) for v in rest]
