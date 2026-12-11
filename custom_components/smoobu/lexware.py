@@ -376,14 +376,17 @@ class LexwareModule:
         if not only:
             changed = await self.async_discover(today) or changed
         for key, rec in list(self.data["rechnungen"].items()):
-            if only and rec.get("rechnung_id") != only and key != only:
+            ab_ids = {a.get("id") for a in rec.get("abschlaege") or []}
+            if only and rec.get("rechnung_id") != only and key != only and only not in ab_ids:
                 continue
             if not only and rec.get("status") in ("voided",) or (not only and rec.get("bezahlt_seit")
                                                                    and rec["bezahlt_seit"] < (today - timedelta(days=3)).isoformat()):
                 continue
+            kind = rec.get("typ") or "invoice"
             try:
-                inv = await self.client.invoice(rec["rechnung_id"])
+                inv = await self.client.invoice(rec["rechnung_id"], kind)
                 pay = await self.client.payments(rec["rechnung_id"]) if inv.get("voucherStatus") != "draft" else None
+                deps = [await self._downpayment(a) for a in rec.get("abschlaege") or []]
             except LexwareError as err:
                 if err.status == 404:  # in Lexware gelöscht (nur Entwürfe lassen sich löschen)
                     self.data["rechnungen"].pop(key, None)
@@ -405,8 +408,24 @@ class LexwareModule:
                 rec["zahlung_status"] = pay.get("voucherStatus")
                 rec["zahlungen"] = [{"betrag": p.get("amount"), "datum": str(p.get("postingDate") or "")[:10], "art": p.get("paymentItemType")}
                                     for p in pay.get("paymentItems") or []]
-                if pay.get("voucherStatus") in ("paid", "paidoff") and not rec.get("bezahlt_seit"):
-                    rec["bezahlt_seit"] = today.isoformat()
+            # v1.22.0b2: Abschläge (Abschlagsrechnungen) – Stand je Beleg; Gesamtbetrag = Buchung
+            if deps:
+                rec["abschlaege"] = deps
+            total = float((self._record(int(key)) or {}).get("brutto") or 0)
+            if kind == "downpaymentinvoice":
+                # Nur Abschlag(e), noch keine Schlussrechnung: offen = Buchung − bezahlte Abschläge
+                paid = sum(a["summe"] - a["offen"] for a in [self._dep_view(rec, inv, pay), *deps] if a)
+                rec["nur_abschlag"] = True
+                if total:
+                    rec["summe"], rec["netto"] = total, None
+                    rec["offen"] = round(max(total - paid, 0), 2)
+                    rec["zahlung_status"] = "paid" if rec["offen"] <= 0.005 else "open"
+            else:
+                rec.pop("nur_abschlag", None)
+                if deps and total:
+                    rec["summe"] = max(float(rec.get("summe") or 0), total)  # Schlussrechnung: Abschläge sind abgezogen
+            if rec.get("zahlung_status") in ("paid", "paidoff") and not rec.get("bezahlt_seit"):
+                rec["bezahlt_seit"] = today.isoformat()
             if (rec.get("status"), rec.get("offen")) != before:
                 changed = True
                 await self._after_change(int(key), rec, before)
@@ -416,46 +435,106 @@ class LexwareModule:
             await self._save()
             self.c.async_update_listeners()
 
+    @staticmethod
+    def _dep_view(rec: dict[str, Any], inv: dict[str, Any], pay: dict[str, Any] | None) -> dict[str, Any] | None:
+        """Hauptbeleg = Abschlagsrechnung → als Abschlag mitzählen."""
+        if (rec.get("typ") or "invoice") != "downpaymentinvoice":
+            return None
+        total = float(((inv.get("totalPrice") or {}).get("totalGrossAmount")) or 0)
+        st = (pay or {}).get("voucherStatus") or inv.get("voucherStatus")
+        open_ = 0.0 if st in ("paid", "paidoff") else float((pay or {}).get("openAmount", total) or 0)
+        return {"summe": total, "offen": open_}
+
+    async def _downpayment(self, a: dict[str, Any]) -> dict[str, Any]:
+        """Stand einer zusätzlichen Abschlagsrechnung (v1.22.0b2)."""
+        inv = await self.client.invoice(a["id"], "downpaymentinvoice")
+        pay = await self.client.payments(a["id"]) if inv.get("voucherStatus") != "draft" else None
+        total = float(((inv.get("totalPrice") or {}).get("totalGrossAmount")) or a.get("summe") or 0)
+        st = str((pay or {}).get("voucherStatus") or inv.get("voucherStatus") or "")
+        return {"id": a["id"], "nummer": inv.get("voucherNumber") or a.get("nummer"), "summe": total, "status": st,
+                "offen": 0.0 if st in ("paid", "paidoff", "voided") else round(float((pay or {}).get("openAmount", total) or 0), 2),
+                "datum": str(inv.get("voucherDate") or a.get("datum") or "")[:10]}
+
     # --- In Lexware angelegte Rechnungen (v1.22.0b1, #27) -----------------
     def _open_records(self, today: date) -> list[dict[str, Any]]:
-        """Buchungen ohne zugeordnete Rechnung, für die eine Rechnung in Lexware stehen könnte."""
+        """Buchungen, zu denen (weitere) Belege in Lexware stehen könnten – auch mit Rechnung (Abschläge)."""
         since = date.fromisoformat(self.data.get("aktiv_seit") or today.isoformat()) - timedelta(days=BACK_DAYS)
         return [r for r in self.c.records_all()
                 if not r.get("storniert") and not r.get("blockiert") and r.get("anreise")
-                and str(r["id"]) not in self.data["rechnungen"] and r.get("abreise", "") >= since.isoformat()]
+                and r.get("abreise", "") >= since.isoformat()
+                and (self.data["rechnungen"].get(str(r["id"])) or {}).get("zuordnung") != "von_hand"
+                and (self.data["rechnungen"].get(str(r["id"])) or {}).get("status") != "voided"]
 
-    async def _vouchers(self, today: date) -> list[dict[str, Any]]:
+    async def _vouchers(self, today: date, records: list[dict[str, Any]] | None = None) -> list[dict[str, Any]]:
+        """Belegliste ab dem ältesten Buchungseingang der betrachteten Buchungen (Abschläge entstehen oft früh)."""
         since = date.fromisoformat(self.data.get("aktiv_seit") or today.isoformat()) - timedelta(days=BACK_DAYS)
-        return await self.client.vouchers(since=since)
+        for r in records or []:
+            d = str(r.get("erstellt") or r.get("anreise") or "")[:10]
+            if d and d < since.isoformat():
+                since = date.fromisoformat(d) - timedelta(days=abgleich.BEFORE_DAYS)
+        return await self.client.vouchers(since=max(since, today - timedelta(days=730)))
 
-    def _link(self, booking_id: int, v: dict[str, Any], how: str) -> dict[str, Any]:
+    def _linked(self) -> set[str]:
+        out: set[str] = set()
+        for rec in self.data["rechnungen"].values():
+            out.add(rec.get("rechnung_id"))
+            out |= {a.get("id") for a in rec.get("abschlaege") or []}
+        return out
+
+    def _link(self, booking_id: int, v: dict[str, Any], how: str, deps: list[dict[str, Any]] | None = None) -> dict[str, Any]:
         r = self._record(booking_id) or {}
-        rec = {"rechnung_id": v["id"], "status": str(v.get("voucherStatus") or "open"), "erstellt": str(v.get("voucherDate") or "")[:10],
-               "summe": float(v.get("totalAmount") or 0), "faellig": None,
+        rec = {"rechnung_id": v["id"], "typ": v.get("voucherType") or "invoice", "status": str(v.get("voucherStatus") or "open"),
+               "erstellt": str(v.get("voucherDate") or "")[:10], "summe": float(v.get("totalAmount") or 0), "faellig": None,
                "gruppe": "direkt" if r.get("gruppe") == "Direkt" else "portal", "kontakt_id": v.get("contactId"),
-               "firma": None, "netto": None, "nummer": v.get("voucherNumber"), "gemeldet": [], "zuordnung": how}
+               "firma": None, "netto": None, "nummer": v.get("voucherNumber"), "gemeldet": [], "zuordnung": how,
+               "abschlaege": [self._dep_stub(d) for d in deps or []]}
         self.data["rechnungen"][str(booking_id)] = rec
         return rec
 
+    @staticmethod
+    def _dep_stub(d: dict[str, Any]) -> dict[str, Any]:
+        return {"id": d["id"], "nummer": d.get("voucherNumber"), "summe": float(d.get("totalAmount") or 0),
+                "offen": float(d.get("openAmount") or 0), "status": d.get("voucherStatus"), "datum": str(d.get("voucherDate") or "")[:10]}
+
     async def async_discover(self, today: date) -> bool:
-        """Rechnungen aus Lexware eindeutig zuordnen (Name + Zeitraum, ggf. Betrag). True = etwas zugeordnet."""
+        """Belege aus Lexware eindeutig zuordnen: (Schluss-)Rechnung + Abschlagsrechnungen. True = etwas geändert."""
         todo = self._open_records(today)
         if not todo:
             return False
         try:
-            vouchers = await self._vouchers(today)
+            vouchers = await self._vouchers(today, todo)
         except LexwareError as err:
-            _LOGGER.debug("Lexware: Belegliste nicht abrufbar: %s", err)
+            _LOGGER.warning("Lexware: Belegliste nicht abrufbar: %s", err.message)
             return False
-        linked = {rec.get("rechnung_id") for rec in self.data["rechnungen"].values()}
+        linked = self._linked()
         found = False
         for r in sorted(todo, key=lambda x: x["anreise"]):
-            v = abgleich.match(r, vouchers, linked)
-            if v:
-                self._link(r["id"], v, "automatisch")
-                linked.add(v["id"])
-                found = True
-                _LOGGER.info("Lexware: Rechnung %s der Buchung %s zugeordnet", v.get("voucherNumber") or v["id"], r["id"])
+            key = str(r["id"])
+            rec = self.data["rechnungen"].get(key)
+            final = abgleich.match(r, vouchers, linked, ("invoice",))
+            deps = abgleich.downpayments(r, vouchers, linked)
+            if rec is None:
+                if final:
+                    self._link(r["id"], final, "automatisch", deps)
+                elif deps:
+                    main = sorted(deps, key=lambda d: str(d.get("voucherDate") or ""))[-1]
+                    self._link(r["id"], main, "automatisch", [d for d in deps if d is not main])
+                else:
+                    continue
+            else:
+                if final and (rec.get("typ") or "invoice") == "downpaymentinvoice":
+                    old = {"id": rec["rechnung_id"], "voucherNumber": rec.get("nummer"), "totalAmount": 0,
+                           "voucherStatus": rec.get("status"), "voucherDate": rec.get("erstellt")}
+                    keep = rec.get("abschlaege") or []
+                    rec = self._link(r["id"], final, rec.get("zuordnung") or "automatisch", deps)
+                    rec["abschlaege"] = [*keep, self._dep_stub(old), *rec["abschlaege"]]
+                elif deps:
+                    rec["abschlaege"] = [*(rec.get("abschlaege") or []), *(self._dep_stub(d) for d in deps)]
+                else:
+                    continue
+            linked = self._linked()
+            found = True
+            _LOGGER.info("Lexware: Belege der Buchung %s zugeordnet", r["id"])
         return found
 
     async def candidates(self, booking_id: int) -> list[dict[str, Any]]:
@@ -467,10 +546,10 @@ class LexwareModule:
             raise ValueError(f"Buchung {booking_id} nicht gefunden")
         today = dt_util.now().date()
         try:
-            vouchers = await self._vouchers(today)
+            vouchers = await self._vouchers(today, [r])
         except LexwareError as err:
             raise ValueError(f"Lexware: {err.message}") from err
-        linked = {rec.get("rechnung_id") for k, rec in self.data["rechnungen"].items() if k != str(booking_id)}
+        linked = self._linked() - {(self.data["rechnungen"].get(str(booking_id)) or {}).get("rechnung_id")}
         best = abgleich.candidates(r, vouchers, linked)
         ids = {v["id"] for v in best}
         rest = [v for v in vouchers if v.get("id") not in linked and v.get("id") not in ids][:40]
@@ -483,14 +562,22 @@ class LexwareModule:
             if invoice_id is None:
                 self.data["rechnungen"].pop(key, None)
             else:
-                if any(rec.get("rechnung_id") == invoice_id for k, rec in self.data["rechnungen"].items() if k != key):
+                if any(invoice_id == rec.get("rechnung_id") or invoice_id in {a.get("id") for a in rec.get("abschlaege") or []}
+                   for k, rec in self.data["rechnungen"].items() if k != key):
                     raise ValueError("Diese Rechnung gehört schon zu einer anderen Buchung")
+                kind = "invoice"
                 try:
-                    inv = await self.client.invoice(invoice_id)
+                    try:
+                        inv = await self.client.invoice(invoice_id)
+                    except LexwareError as err:
+                        if err.status != 404:
+                            raise
+                        kind = "downpaymentinvoice"
+                        inv = await self.client.invoice(invoice_id, kind)
                 except LexwareError as err:
                     raise ValueError(f"Lexware: {err.message}") from err
                 total = (inv.get("totalPrice") or {}).get("totalGrossAmount")
-                self._link(booking_id, {"id": invoice_id, "voucherStatus": inv.get("voucherStatus"), "voucherNumber": inv.get("voucherNumber"),
+                self._link(booking_id, {"id": invoice_id, "voucherType": kind, "voucherStatus": inv.get("voucherStatus"), "voucherNumber": inv.get("voucherNumber"),
                                         "voucherDate": inv.get("voucherDate"), "totalAmount": total,
                                         "contactId": (inv.get("address") or {}).get("contactId")}, "von_hand")
             await self._save()
@@ -526,7 +613,9 @@ class LexwareModule:
             ev["rechnung_id"] = rec["rechnung_id"]
             ev["erstellt"] = rec.get("erstellt")
             ev["firma"] = rec.get("firma")
-            ev["zuordnung"] = rec.get("zuordnung")  # v1.22.0b1 (#27): automatisch | von_hand | None (per Button erstellt)
+            ev["zuordnung"] = rec.get("zuordnung")
+            ev["abschlaege"] = rec.get("abschlaege") or []  # v1.22.0b2
+            ev["nur_abschlag"] = bool(rec.get("nur_abschlag"))  # v1.22.0b1 (#27): automatisch | von_hand | None (per Button erstellt)
             ev["zahlungen"] = rec.get("zahlungen") or []
         return ev
 
@@ -544,6 +633,8 @@ class LexwareModule:
 
     async def _sync_smoobu(self, booking_id: int, ev: dict[str, Any]) -> None:
         want = zahlung.smoobu_flags(ev["bedeutung"], ev)
+        if ev.get("nur_abschlag") and ev["bedeutung"] == "lexware_rechnung":
+            want = {}  # v1.22.0b2: Abschlagsrechnung ist noch keine (Schluss-)Rechnung
         if not want:
             return
         r = self._record(booking_id) or {}
@@ -658,7 +749,7 @@ class LexwareModule:
         except ValueError:
             body = {}
         rid = str((body or {}).get("resourceId") or "")
-        known = {rec.get("rechnung_id") for rec in self.data["rechnungen"].values()}
+        known = self._linked()
         if rid and rid in known:
             hass.async_create_task(self.async_poll(only=rid))
         elif rid:  # v1.22.0b1 (#27): unbekannte Rechnung – vielleicht in Lexware selbst angelegt → zuordnen und nachlesen

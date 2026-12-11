@@ -148,3 +148,27 @@ async def test_preis_aendern(hass, setup, aioclient_mock, hass_ws_client):  # no
     assert r["gespeichert"] is True and r["preis"] == 400.0
     r = await _call(ws, 3, type="smoobu/booking/price", reservation_id=2, preis=50, anzahlung=60)
     assert r["error"]["code"] == "invalid_format"
+
+
+async def test_abschlag_und_schlussrechnung(hass, setup, hass_ws_client):  # noqa: F811
+    """v1.22.0b2: Abschlagsrechnung zuerst (nur Anzahlung), dann Schlussrechnung → bezahlt; Abschlag bleibt sichtbar."""
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    ws = await hass_ws_client(hass)
+    res = await _call(ws, 1, type="smoobu/settings/set", entry_id=entry.entry_id,
+                      changes={"lexware_enabled": True, "lexware_mock": True, "lexware_rules": RULES})
+    assert res["result"]["ok"], res
+    await hass.async_block_till_done()
+    lex = hass.config_entries.async_entries(DOMAIN)[0].runtime_data.lexware
+    m = lex.client
+    lex.data["aktiv_seit"] = "2026-11-01"
+    dp = m.add_invoice("Max Mustermann", 100.0, date.today(), kind="downpaymentinvoice")
+    m.pay(dp, 100.0)
+    await lex.async_poll()
+    ev = lex.evaluate(2)
+    assert ev["rechnung_id"] == dp and ev["nur_abschlag"] and ev["status"] == "anzahlung" and ev["offen"] == 350.5
+    fin = m.add_invoice("Max Mustermann", 450.5, date.today())
+    m.pay(fin, 450.5)
+    await lex.async_poll()
+    ev = lex.evaluate(2)
+    assert ev["rechnung_id"] == fin and not ev["nur_abschlag"] and ev["status"] == "bezahlt"
+    assert [a["id"] for a in ev["abschlaege"]] == [dp]

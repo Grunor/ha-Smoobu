@@ -144,14 +144,17 @@ class LexwareClient:
         """Immer Entwurf (kein `finalize=true`) – Entscheidung Betreiber: geprüft wird in Lexware."""
         return await self._req("POST", "/v1/invoices", json=data)
 
-    async def invoice(self, invoice_id: str) -> dict[str, Any]:
-        return await self._req("GET", f"/v1/invoices/{quote(invoice_id)}")
+    async def invoice(self, invoice_id: str, kind: str = "invoice") -> dict[str, Any]:
+        """Rechnung bzw. (kind=downpaymentinvoice, v1.22.0b2) Abschlagsrechnung."""
+        path = "down-payment-invoices" if kind == "downpaymentinvoice" else "invoices"
+        return await self._req("GET", f"/v1/{path}/{quote(invoice_id)}")
 
-    async def vouchers(self, since: date | None = None, statuses: str = "draft,open,overdue,paid,paidoff,voided") -> list[dict[str, Any]]:
-        """v1.22.0b1 (#27): Rechnungsliste (Belegliste) – auch in Lexware selbst angelegte Rechnungen."""
+    async def vouchers(self, since: date | None = None, statuses: str = "draft,open,paid,paidoff,voided") -> list[dict[str, Any]]:
+        """v1.22.0b1 (#27): Rechnungsliste (Belegliste) – auch in Lexware selbst angelegte Rechnungen.
+        v1.22.0b2: mit Abschlagsrechnungen (downpaymentinvoice); „overdue“ lässt Lexware nur allein zu (offen enthält es)."""
         out, page = [], 0
         while True:
-            params: dict[str, Any] = {"voucherType": "invoice", "voucherStatus": statuses, "page": page, "size": 250,
+            params: dict[str, Any] = {"voucherType": "invoice,downpaymentinvoice", "voucherStatus": statuses, "page": page, "size": 250,
                                       "sort": "voucherDate,DESC"}
             if since:
                 params["voucherDateFrom"] = since.isoformat()
@@ -274,8 +277,8 @@ class MockLexware:
                                    "createdDate": datetime.now().isoformat()}
         return {"id": iid, "version": 0}
 
-    async def invoice(self, invoice_id: str) -> dict[str, Any]:
-        if invoice_id not in self.invoices_data:
+    async def invoice(self, invoice_id: str, kind: str = "invoice") -> dict[str, Any]:
+        if invoice_id not in self.invoices_data or self.invoices_data[invoice_id].get("_typ", "invoice") != kind:
             raise LexwareError(404, "not found")
         return copy.deepcopy(self.invoices_data[invoice_id])
 
@@ -291,16 +294,16 @@ class MockLexware:
                 filter(None, [(c.get("person") or {}).get("firstName"), (c.get("person") or {}).get("lastName")]))
             total = float(inv.get("_total") or 0)
             paid = sum(p["amount"] for p in self.payments_data.get(iid, []))
-            out.append({"id": iid, "voucherType": "invoice", "voucherStatus": inv["voucherStatus"], "voucherNumber": inv.get("voucherNumber"),
+            out.append({"id": iid, "voucherType": inv.get("_typ", "invoice"), "voucherStatus": inv["voucherStatus"], "voucherNumber": inv.get("voucherNumber"),
                         "voucherDate": d, "contactId": cid, "contactName": name, "totalAmount": total,
                         "openAmount": round(max(total - paid, 0), 2), "currency": "EUR", "archived": False})
         return sorted(out, key=lambda v: v["voucherDate"], reverse=True)
 
-    def add_invoice(self, name: str, total: float, day: date, status: str = "open") -> str:
+    def add_invoice(self, name: str, total: float, day: date, status: str = "open", kind: str = "invoice") -> str:
         """Testhelfer: Rechnung, die der Betreiber direkt in Lexware schreibt (ohne die Integration)."""
         iid = str(uuid.uuid4())
         self._no += 1
-        self.invoices_data[iid] = {"id": iid, "voucherStatus": status, "voucherNumber": f"RE-DEMO-{self._no:03d}",
+        self.invoices_data[iid] = {"id": iid, "_typ": kind, "voucherStatus": status, "voucherNumber": f"RE-DEMO-{self._no:03d}",
                                    "voucherDate": f"{day.isoformat()}T00:00:00.000+01:00", "address": {"name": name},
                                    "_total": total, "totalPrice": {"totalGrossAmount": total, "totalNetAmount": round(total / 1.07, 2)}}
         return iid

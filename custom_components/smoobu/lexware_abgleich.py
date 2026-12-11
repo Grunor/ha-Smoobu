@@ -9,6 +9,9 @@ Zuordnung nur, wenn sie eindeutig ist:
 - Rechnungsdatum zwischen Buchungseingang − 7 Tage und Abreise + 60 Tage,
 - genau ein solcher Treffer – oder bei mehreren genau einer mit dem Smoobu-Betrag (± 1 Cent).
 Firmenrechnungen (Kontakt = Firma) werden so nicht gefunden → in den Buchungsdetails von Hand zuordnen.
+
+v1.22.0b2 (Fall Betreiber 11.12.2026: Abschlag + Schlussrechnung): Abschlagsrechnungen (`downpaymentinvoice`) werden
+der Buchung zusätzlich zugeordnet. Hauptbeleg ist die (Schluss-)Rechnung; gibt es noch keine, die Abschlagsrechnung.
 """
 
 from __future__ import annotations
@@ -39,7 +42,8 @@ def name_keys(record: dict[str, Any]) -> set[str]:
     return {full, " ".join([parts[-1], *parts[:-1]])} if len(parts) > 1 else {full}
 
 
-def candidates(record: dict[str, Any], vouchers: list[dict[str, Any]], linked: set[str]) -> list[dict[str, Any]]:
+def candidates(record: dict[str, Any], vouchers: list[dict[str, Any]], linked: set[str],
+               kinds: tuple[str, ...] = ("invoice", "downpaymentinvoice")) -> list[dict[str, Any]]:
     """Rechnungen in Lexware, die zu dieser Buchung passen könnten (Name + Zeitfenster), beste zuerst."""
     keys = name_keys(record)
     start = _day(record.get("erstellt")) or _day(record.get("anreise"))
@@ -50,7 +54,7 @@ def candidates(record: dict[str, Any], vouchers: list[dict[str, Any]], linked: s
     price = float(record.get("brutto") or 0)
     out = []
     for v in vouchers:
-        if v.get("id") in linked or v.get("voucherType", "invoice") != "invoice" or v.get("archived"):
+        if v.get("id") in linked or v.get("voucherType", "invoice") not in kinds or v.get("archived"):
             continue
         d = _day(v.get("voucherDate"))
         if d is None or not lo <= d <= hi or norm(v.get("contactName")) not in keys:
@@ -60,17 +64,24 @@ def candidates(record: dict[str, Any], vouchers: list[dict[str, Any]], linked: s
     return sorted(out, key=lambda v: (not v["_betrag_passt"], v.get("voucherStatus") == "voided", str(v.get("voucherDate") or "")))
 
 
-def match(record: dict[str, Any], vouchers: list[dict[str, Any]], linked: set[str]) -> dict[str, Any] | None:
+def match(record: dict[str, Any], vouchers: list[dict[str, Any]], linked: set[str],
+          kinds: tuple[str, ...] = ("invoice",)) -> dict[str, Any] | None:
     """Eindeutige Rechnung zur Buchung oder None (nichts oder mehrdeutig → nicht raten)."""
-    cands = [c for c in candidates(record, vouchers, linked) if c.get("voucherStatus") != "voided"]
+    cands = [c for c in candidates(record, vouchers, linked, kinds) if c.get("voucherStatus") != "voided"]
     if len(cands) == 1:
         return cands[0]
     same = [c for c in cands if c["_betrag_passt"]]
     return same[0] if len(same) == 1 else None
 
 
+def downpayments(record: dict[str, Any], vouchers: list[dict[str, Any]], linked: set[str]) -> list[dict[str, Any]]:
+    """Abschlagsrechnungen zur Buchung (Name + Zeitfenster, nicht storniert) – mehrere sind normal."""
+    return [c for c in candidates(record, vouchers, linked, ("downpaymentinvoice",)) if c.get("voucherStatus") != "voided"]
+
+
 def summary(v: dict[str, Any]) -> dict[str, Any]:
     """Kurzform für die Auswahl in den Buchungsdetails."""
     return {"id": v.get("id"), "nummer": v.get("voucherNumber"), "datum": str(v.get("voucherDate") or "")[:10],
             "kontakt": v.get("contactName"), "summe": v.get("totalAmount"), "offen": v.get("openAmount"),
-            "status": v.get("voucherStatus"), "betrag_passt": bool(v.get("_betrag_passt"))}
+            "status": v.get("voucherStatus"), "betrag_passt": bool(v.get("_betrag_passt")),
+            "typ": v.get("voucherType") or "invoice"}

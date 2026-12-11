@@ -22,7 +22,7 @@
  * der Ausgabe maskiert (esc), damit kein fremdes HTML ausgeführt wird.
  */
 
-const SMOOBU_CARDS_VERSION = "1.22.0b1";
+const SMOOBU_CARDS_VERSION = "1.22.0b2";
 
 // ---------------------------------------------------------------------------
 // Texte (Deutsch; Englisch für HA-Oberflächen in anderer Sprache)
@@ -4243,7 +4243,10 @@ class SmoobuBookingDialog extends HTMLElement {
         st.faellig && ["Fällig", fdow(st.faellig)],
         st.erstellt && ["Erstellt", fdate(st.erstellt)],
         pays && ["Zahlungen", pays],
+        // v1.22.0b2: Abschlagsrechnungen (Abschlag + Schlussrechnung)
+        (st.abschlaege || []).length && ["Abschläge", st.abschlaege.map((a) => `${esc(a.nummer || t("Entwurf"))} · ${money(a.summe, cur, 2)} · ${a.offen > 0.005 ? `${t("offen")} ${money(a.offen, cur, 2)}` : `✓ ${t("bezahlt")}`}`).join("<br>")],
       ]) : `<div class="sub">${t("Für diese Buchung gibt es noch keine Rechnung in Lexware.")}</div>`}
+      ${st.nur_abschlag ? `<div class="sub">${t("Bisher nur Abschlagsrechnung(en) – die Schlussrechnung wird erkannt, sobald sie in Lexware steht.")}</div>` : ""}
       ${st.zuordnung ? `<div class="sub">${t(st.zuordnung === "automatisch" ? "In Lexware geschrieben, automatisch erkannt" : "In Lexware geschrieben, von Hand zugeordnet")}</div>` : ""}
       ${has && st.status !== "storniert" && Number(b.brutto) > 0 && Math.abs(Number(st.summe) - Number(b.brutto)) >= 0.01
         ? `<div class="sub" style="color:var(--sm-warn)">⚠ ${t("Rechnungsbetrag weicht vom Smoobu-Preis ab")}: ${money(st.summe, cur, 2)} ≠ ${money(b.brutto, cur, 2)}</div>` : ""}
@@ -4255,7 +4258,7 @@ class SmoobuBookingDialog extends HTMLElement {
     if (!P) return "";
     if (P.busy) return `<div class="mvbox"><div class="sub">${t("Rechnungen werden aus Lexware geladen …")}</div></div>`;
     if (P.err) return `<div class="mvbox"><div class="err">${esc(P.err)}</div><button class="btn flat" data-act="lexpickcancel">${t("Abbrechen")}</button></div>`;
-    const opts = (P.list || []).map((r) => `<option value="${esc(r.id)}">${r.betrag_passt ? "✓ " : ""}${esc(r.nummer || t("Entwurf"))} · ${esc(r.kontakt || "")} · ${fdate(r.datum)} · ${money(r.summe, cur, 2)} · ${t(LEX_STATUS[{ draft: "entwurf", open: "offen", overdue: "offen", paid: "bezahlt", paidoff: "bezahlt", voided: "storniert" }[r.status]]?.[1] || r.status)}</option>`).join("");
+    const opts = (P.list || []).map((r) => `<option value="${esc(r.id)}">${r.betrag_passt ? "✓ " : ""}${r.typ === "downpaymentinvoice" ? `${t("Abschlag")} ` : ""}${esc(r.nummer || t("Entwurf"))} · ${esc(r.kontakt || "")} · ${fdate(r.datum)} · ${money(r.summe, cur, 2)} · ${t(LEX_STATUS[{ draft: "entwurf", open: "offen", overdue: "offen", paid: "bezahlt", paidoff: "bezahlt", voided: "storniert" }[r.status]]?.[1] || r.status)}</option>`).join("");
     return `<div class="mvbox"><b>🔗 ${t("Rechnung aus Lexware zuordnen")}</b>
       ${opts ? `<select data-k="lexpicksel" style="width:100%">${opts}</select>` : `<div class="sub">${t("Keine freie Rechnung in Lexware gefunden.")}</div>`}
       <div class="sub">${t("✓ = Name und Betrag passen. Danach verfolgt die Integration den Stand der Rechnung.")}</div>

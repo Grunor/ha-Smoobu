@@ -8,6 +8,16 @@ Changes are collected on the `develop` branch under "Unreleased". A release is c
 
 ## Unveröffentlicht / Unreleased
 
+## 1.22.0b2 – 2026-12-11
+
+**Deutsch**
+- **Lexware: Rechnungen aus Lexware wurden nicht erkannt** – die Belegliste wurde mit dem Statusfilter „overdue“ abgefragt, den Lexware nur allein zulässt; die Abfrage schlug deshalb immer fehl. Behoben.
+- **Lexware: Abschlags- und Schlussrechnungen** werden erkannt und der Buchung zugeordnet. Mit nur einer Abschlagsrechnung zeigt die Buchung „Anzahlung“ (Rest offen), mit der Schlussrechnung deren Stand; die Abschläge stehen in den Buchungsdetails. Bei „Rechnung gestellt laut Lexware“ setzt erst die Schlussrechnung den Haken in Smoobu. Die Suche reicht bis zum Buchungseingang zurück (Abschläge entstehen oft früh).
+
+**English**
+- **Lexware: invoices written in Lexware were not detected** – the voucher list was queried with the status filter "overdue", which Lexware only accepts on its own, so the request always failed. Fixed.
+- **Lexware: down-payment and closing invoices** are detected and linked. With only a down-payment invoice the booking shows "deposit" (rest open), with the closing invoice its status; down payments are listed in the booking details. With "invoice issued according to Lexware" only the closing invoice ticks Smoobu. The search reaches back to the booking date.
+
 ## 1.22.0b1 – 2026-12-11
 
 **Deutsch**
