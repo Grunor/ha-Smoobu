@@ -8,6 +8,14 @@ Changes are collected on the `develop` branch under "Unreleased". A release is c
 
 ## Unveröffentlicht / Unreleased
 
+## 1.22.0b6 – 2026-12-12
+
+**Deutsch**
+- Lexware-Statistik: zugeordnete weitere Rechnungen stehen nicht mehr unter „Rechnungen ohne Buchung“; stornierte Buchungen (Rechnung = Stornogebühr, Smoobu behält den Originalpreis) nicht mehr unter „Abweichung“.
+
+**English**
+- Lexware statistics: linked further invoices no longer listed as "without booking"; cancelled bookings no longer listed as price difference.
+
 ## 1.22.0b5 – 2026-12-12
 
 **Deutsch**

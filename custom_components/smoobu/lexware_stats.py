@@ -99,6 +99,7 @@ def reconciliation(vouchers: list[dict[str, Any]], rechnungen: dict[str, dict[st
     for rec in rechnungen.values():
         linked.add(rec.get("rechnung_id"))
         linked |= {a.get("id") for a in rec.get("abschlaege") or []}
+        linked |= {a.get("id") for a in rec.get("weitere") or []}  # v1.22.0b6
     missing = []
     for r in records.values():
         dep = _d(r.get("abreise"))
@@ -120,7 +121,8 @@ def reconciliation(vouchers: list[dict[str, Any]], rechnungen: dict[str, dict[st
     diff = []
     for key, rec in rechnungen.items():
         r = records.get(int(key))
-        if not r or (r.get("storniert") and not float(r.get("brutto") or 0)) or rec.get("status") in ("voided", "draft") or rec.get("nur_abschlag"):
+        # Stornos nicht: Smoobu lässt den Originalpreis stehen, die Rechnung ist die Stornogebühr (v1.22.0b6)
+        if not r or r.get("storniert") or rec.get("status") in ("voided", "draft") or rec.get("nur_abschlag"):
             continue
         d = _r(belege_summe(rec) - float(r.get("brutto") or 0))
         if abs(d) >= 0.01 and start <= (_d(r.get("abreise")) or start) <= end:

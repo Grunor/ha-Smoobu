@@ -45,7 +45,7 @@ def test_statistiken():
     ab = out["abgleich"]
     assert [x["buchung_id"] for x in ab["ohne_rechnung"]] == [2]  # Stornos nicht (Smoobu lässt den Preis stehen)
     assert [x["id"] for x in ab["ohne_buchung"]] == ["b"]
-    assert ab["abweichung"][0]["differenz"] == 15.0
+    assert ab["abweichung"][0]["differenz"] == 15.0 and len(ab["abweichung"]) == 1  # Storno (Buchung 3) nicht
     assert {x["monat"]: x["eingang"] for x in out["einnahmen"]} == {"2027-01": 250.0, "2027-02": 115.0}
 
     assert out["zusatzleistungen"][1] == {"position": "Sonderreinigung Hund", "betrag": 15.0, "menge": 1.0, "rechnungen": 1}
