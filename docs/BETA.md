@@ -23,6 +23,7 @@ Rule (maintainer, 29 Nov 2026): every new feature carries a **BETA** label in th
 | `tuercode_person` | Türcode je Reinigungskraft (#21) / door code per cleaner | 1.21.0b10 | Einstellungen → Türcodes, Reinigungsboard |
 | `stammgast_vorlieben` | Das Haus erinnert sich an Stammgäste (#18): Vorlieben + Wunschtemperatur mit Einwilligung / returning guest preferences | 1.21.0b11 | Buchungsdetails, Reinigungsboard, „Wartet auf dich“, Einstellungen → Gäste |
 | `gaestemappe` | Digitale Gästemappe per Link (#1) / digital guest guide | 1.21.0b12 | Einstellungen → Gäste, Buchungsdetails |
+| `lexware_statistik` | Lexware-Statistiken in Finanzen / Lexware statistics | 1.22.0b3 | Finanzen |
 | `fotodoku` | Foto-Dokumentation Reinigung (#5) / photo documentation for cleaning | 1.22.0b1 | Reinigungsboard, „Wartet auf dich“, Buchungsdetails, Einstellungen → Reinigung & Zugang |
 | `stilprofil` | Stil- und Entscheidungsprofil des Assistenten / assistant style profile | 1.22.0b1 | Einstellungen → KI-Assistent, Assistent → Profil |
 | `optimierer_ki` | KI prüft die Regeln des Optimierers (Vorschläge) / AI reviews optimizer rules | 1.22.0b1 | Einstellungen → Allgemein & Abruf, „Wartet auf dich“ |

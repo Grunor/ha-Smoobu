@@ -8,6 +8,18 @@ Changes are collected on the `develop` branch under "Unreleased". A release is c
 
 ## Unveröffentlicht / Unreleased
 
+## 1.22.0b3 – 2026-12-12
+
+**Deutsch**
+- **Lexware-Statistiken (BETA)** in Finanzen, nur mit aktivem Lexware: offene Posten (offen, überfällig, fällig in 30 Tagen), Zahlungsmoral (Tage bis Zahlung, Anteil erst ab Anreise), Abgleich Smoobu ↔ Lexware (Buchungen ohne Rechnung, Rechnungen ohne Buchung, Betrag ≠ Smoobu-Preis), Einnahmen je Monat neben dem Smoobu-Umsatz, Rechnungspositionen (z. B. Hund, Endreinigung), Stornos und Gutschriften, Umsatzsteuer laut Lexware je Quartal. Rechnungsdetails werden einmal nachgeladen und zwischengespeichert.
+- **Lexware-Zuordnung:** passen mehrere Rechnungen (Stammgast mit Rechnung zu einem früheren Aufenthalt) und keine hat genau den Smoobu-Betrag, gilt die Rechnung, deren Datum zum Aufenthalt passt (z. B. Schlussrechnung mit Hund/Kurtaxe).
+- **Stornierte Buchungen mit Preis** (Stornogebühr oder in Smoobu stehen gebliebener Preis) werden ebenfalls mit Lexware abgeglichen und im Abgleich zum Prüfen gelistet.
+
+**English**
+- **Lexware statistics (beta)** in Finances, only with Lexware enabled: open items, payment behaviour, reconciliation Smoobu ↔ Lexware, cash in per month vs. Smoobu revenue, invoice line items, cancellations and credit notes, VAT per quarter from Lexware.
+- **Lexware matching:** with several invoices and none matching the Smoobu amount, the one dated around the stay is used.
+- **Cancelled bookings with a price** (fee or leftover price) are reconciled with Lexware too and listed for checking.
+
 ## 1.22.0b2 – 2026-12-11
 
 **Deutsch**

@@ -223,6 +223,7 @@ def async_register(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_lexware_create)
     websocket_api.async_register_command(hass, ws_lexware_tasks)
     websocket_api.async_register_command(hass, ws_lexware_candidates)
+    websocket_api.async_register_command(hass, ws_lexware_stats)
     websocket_api.async_register_command(hass, ws_lexware_link)
     websocket_api.async_register_command(hass, ws_address_missing)
     websocket_api.async_register_command(hass, ws_address_suggest)
@@ -2040,6 +2041,24 @@ async def ws_lexware_candidates(hass: HomeAssistant, connection: websocket_api.A
         return
     try:
         connection.send_result(msg["id"], {"rechnungen": await lex.candidates(msg["reservation_id"])})
+    except ValueError as err:
+        connection.send_error(msg["id"], "invalid", str(err))
+
+
+@websocket_api.websocket_command({vol.Required("type"): "smoobu/lexware/stats", **_TARGET,
+                                  vol.Required("start"): str, vol.Required("end"): str})
+@websocket_api.async_response
+async def ws_lexware_stats(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """v1.22.0b3: Lexware-Statistiken (Zahlungsmoral, offene Posten, Abgleich, Einnahmen, Positionen, Stornos, USt)."""
+    c, lex = _lex(hass, connection, msg, "finanzen")
+    if c is None:
+        return
+    if not lex or not lex.enabled:
+        connection.send_error(msg["id"], "disabled", "Lexware ist in den Einstellungen aus")
+        return
+    try:
+        start, end = date.fromisoformat(msg["start"][:10]), date.fromisoformat(msg["end"][:10])
+        connection.send_result(msg["id"], await lex.stats(start, end))
     except ValueError as err:
         connection.send_error(msg["id"], "invalid", str(err))
 

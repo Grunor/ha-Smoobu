@@ -146,15 +146,16 @@ class LexwareClient:
 
     async def invoice(self, invoice_id: str, kind: str = "invoice") -> dict[str, Any]:
         """Rechnung bzw. (kind=downpaymentinvoice, v1.22.0b2) Abschlagsrechnung."""
-        path = "down-payment-invoices" if kind == "downpaymentinvoice" else "invoices"
+        path = {"downpaymentinvoice": "down-payment-invoices", "creditnote": "credit-notes"}.get(kind, "invoices")
         return await self._req("GET", f"/v1/{path}/{quote(invoice_id)}")
 
-    async def vouchers(self, since: date | None = None, statuses: str = "draft,open,paid,paidoff,voided") -> list[dict[str, Any]]:
+    async def vouchers(self, since: date | None = None, statuses: str = "draft,open,paid,paidoff,voided",
+                       kinds: str = "invoice,downpaymentinvoice") -> list[dict[str, Any]]:
         """v1.22.0b1 (#27): Rechnungsliste (Belegliste) – auch in Lexware selbst angelegte Rechnungen.
         v1.22.0b2: mit Abschlagsrechnungen (downpaymentinvoice); „overdue“ lässt Lexware nur allein zu (offen enthält es)."""
         out, page = [], 0
         while True:
-            params: dict[str, Any] = {"voucherType": "invoice,downpaymentinvoice", "voucherStatus": statuses, "page": page, "size": 250,
+            params: dict[str, Any] = {"voucherType": kinds, "voucherStatus": statuses, "page": page, "size": 250,
                                       "sort": "voucherDate,DESC"}
             if since:
                 params["voucherDateFrom"] = since.isoformat()
@@ -282,9 +283,11 @@ class MockLexware:
             raise LexwareError(404, "not found")
         return copy.deepcopy(self.invoices_data[invoice_id])
 
-    async def vouchers(self, since: date | None = None, statuses: str = "") -> list[dict[str, Any]]:
+    async def vouchers(self, since: date | None = None, statuses: str = "", kinds: str = "invoice,downpaymentinvoice") -> list[dict[str, Any]]:
         out = []
         for iid, inv in self.invoices_data.items():
+            if inv.get("_typ", "invoice") not in kinds.split(","):
+                continue
             d = str(inv.get("voucherDate") or inv.get("createdDate") or "")[:10]
             if since and d < since.isoformat():
                 continue

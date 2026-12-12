@@ -29,6 +29,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from . import lexware_abgleich as abgleich
+from . import lexware_stats
 from . import lexware_kontakt as kontakt
 from . import lexware_regeln as regeln
 from . import lexware_zahlung as zahlung
@@ -83,7 +84,9 @@ class LexwareModule:
         self.hass = hass
         self.c = coordinator
         self.store: Store = Store(hass, 1, f"{DOMAIN}_lexware_{coordinator.config_entry.entry_id}")
-        self.data: dict[str, Any] = {"rechnungen": {}, "aktiv_seit": None, "artikel": [], "webhook": {}}
+        self.data: dict[str, Any] = {"rechnungen": {}, "aktiv_seit": None, "artikel": [], "webhook": {}, "details": {}}
+        self._stats_cache: dict[str, tuple[Any, list[dict[str, Any]]]] = {}
+        self._details_task: Any = None
         self.client: Any = None
         self.status: dict[str, Any] = {"verbunden": None, "fehler": None, "stand": None}
         self._unsubs: list[Callable[[], None]] = []
@@ -459,8 +462,9 @@ class LexwareModule:
     def _open_records(self, today: date) -> list[dict[str, Any]]:
         """Buchungen, zu denen (weitere) Belege in Lexware stehen könnten – auch mit Rechnung (Abschläge)."""
         since = date.fromisoformat(self.data.get("aktiv_seit") or today.isoformat()) - timedelta(days=BACK_DAYS)
+        # v1.22.0b3 (Hinweis Betreiber): stornierte Buchungen mit Preis = Stornogebühr → auch dafür gibt es Rechnungen
         return [r for r in self.c.records_all()
-                if not r.get("storniert") and not r.get("blockiert") and r.get("anreise")
+                if (not r.get("storniert") or float(r.get("brutto") or 0) > 0) and not r.get("blockiert") and r.get("anreise")
                 and r.get("abreise", "") >= since.isoformat()
                 and (self.data["rechnungen"].get(str(r["id"])) or {}).get("zuordnung") != "von_hand"
                 and (self.data["rechnungen"].get(str(r["id"])) or {}).get("status") != "voided"]
@@ -602,6 +606,53 @@ class LexwareModule:
         self.c.async_update_listeners()
         return self.evaluate(booking_id)
 
+    # --- Statistiken (v1.22.0b3) -------------------------------------------
+    STATS_TTL = timedelta(minutes=15)
+    DETAILS_PER_RUN = 60
+
+    async def _stats_vouchers(self, start: date) -> list[dict[str, Any]]:
+        key = start.isoformat()
+        hit = self._stats_cache.get(key)
+        if hit and dt_util.now() - hit[0] < self.STATS_TTL:
+            return hit[1]
+        inv = await self.client.vouchers(since=start)
+        cn = await self.client.vouchers(since=start, statuses="draft,open,paidoff,voided", kinds="creditnote")
+        self._stats_cache = {key: (dt_util.now(), [*inv, *cn])}
+        return self._stats_cache[key][1]
+
+    async def _fill_details(self, todo: list[dict[str, Any]]) -> None:
+        """Positionen/Steuer finalisierter Belege nachladen (dauerhaft zwischengespeichert, Lexware ändert sie nicht mehr)."""
+        det = self.data.setdefault("details", {})
+        for v in todo[: self.DETAILS_PER_RUN]:
+            try:
+                d = await self.client.invoice(v["id"], v.get("voucherType") or "invoice")
+            except LexwareError as err:
+                _LOGGER.debug("Lexware: Beleg %s nicht lesbar: %s", v.get("id"), err.message)
+                continue
+            det[v["id"]] = {"lineItems": [{k: li.get(k) for k in ("type", "name", "quantity", "unitPrice", "lineItemAmount")}
+                                          for li in d.get("lineItems") or []],
+                            "taxAmounts": d.get("taxAmounts") or [], "totalPrice": d.get("totalPrice") or {}}
+        await self._save()
+
+    async def stats(self, start: date, end: date) -> dict[str, Any]:
+        if not self.enabled or not self.client:
+            raise ValueError("Lexware ist aus")
+        today = dt_util.now().date()
+        try:
+            vouchers = await self._stats_vouchers(start)
+        except LexwareError as err:
+            raise ValueError(f"Lexware: {err.message}") from err
+        det = self.data.setdefault("details", {})
+        todo = [v for v in vouchers if v.get("voucherType") in ("invoice", "creditnote") and v.get("id") not in det
+                and v.get("voucherStatus") not in ("draft", "voided") and start.isoformat() <= str(v.get("voucherDate") or "")[:10] <= end.isoformat()]
+        if todo and (self._details_task is None or self._details_task.done()):
+            self._details_task = self.hass.async_create_task(self._fill_details(todo))
+        since = date.fromisoformat(self.data["aktiv_seit"]) if self.data.get("aktiv_seit") else None
+        out = lexware_stats.build(vouchers=vouchers, details=det, rechnungen=self.data["rechnungen"], records=self.c.records_all(),
+                                  start=start, end=end, today=today, active_since=since)
+        out["details_fehlen"] = len(todo)
+        return out
+
     def invoice_nets(self) -> dict[int, float]:
         """v1.20.0: Nettobetrag je Buchung aus (nicht stornierten) Lexware-Rechnungen – für ust.py."""
         if not self.enabled:
@@ -706,6 +757,8 @@ class LexwareModule:
         ahead = int(opt(self.opts, CONF_LEX_MISSING_DAYS))
         out = []
         for r in self.c.records_all():
+            # Stornos: keine Aufgabe – Smoobu lässt bei Stornos oft den ursprünglichen Preis stehen (nicht sicher eine
+            # Gebühr); sie stehen als „prüfen“ im Abgleich der Lexware-Statistik (v1.22.0b3)
             if r.get("storniert") or r.get("blockiert") or not r.get("anreise"):
                 continue
             if apartment_ids and r.get("wohnung_id") not in apartment_ids:
@@ -714,7 +767,7 @@ class LexwareModule:
             if dep < today - timedelta(days=BACK_DAYS):
                 continue
             base = {"buchung_id": r["id"], "gast": r.get("gast"), "anreise": r["anreise"], "kanal": r.get("kanal"),
-                    "wohnung_id": r.get("wohnung_id"), "brutto": r.get("brutto")}
+                    "wohnung_id": r.get("wohnung_id"), "brutto": r.get("brutto"), "storno": bool(r.get("storniert"))}
             rec = self.data["rechnungen"].get(str(r["id"]))
             if not rec:
                 if arr >= since and arr <= today + timedelta(days=ahead):

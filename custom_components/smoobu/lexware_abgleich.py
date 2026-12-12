@@ -27,6 +27,7 @@ from .lexware_kontakt import norm
 
 BEFORE_DAYS = 7
 AFTER_DAYS = 60
+NEAR_BEFORE_DAYS = 45   # v1.22.0b3: „passt zum Aufenthalt“ = 45 Tage vor Anreise bis 60 Tage nach Abreise
 STATUSES = ("draft", "open", "overdue", "paid", "paidoff", "voided")
 
 
@@ -78,7 +79,16 @@ def match(record: dict[str, Any], vouchers: list[dict[str, Any]], linked: set[st
     if len(cands) == 1:
         return cands[0]
     same = [c for c in cands if c["_betrag_passt"]]
-    return same[0] if len(same) == 1 else None
+    if len(same) == 1:
+        return same[0]
+    # v1.22.0b3 (Fall Betreiber: Stammgast mit Rechnung zu einem früheren Aufenthalt): genau eine Rechnung, deren
+    # Datum zum Aufenthalt passt (Schlussrechnungen weichen oft vom Smoobu-Preis ab, z. B. Hund, Kurtaxe)
+    arr, dep = _day(record.get("anreise")), _day(record.get("abreise"))
+    if arr and dep:
+        near = [c for c in cands if arr - timedelta(days=NEAR_BEFORE_DAYS) <= (_day(c.get("voucherDate")) or arr) <= dep + timedelta(days=AFTER_DAYS)]
+        if len(near) == 1:
+            return near[0]
+    return None
 
 
 def downpayments(record: dict[str, Any], vouchers: list[dict[str, Any]], linked: set[str],

@@ -22,7 +22,7 @@
  * der Ausgabe maskiert (esc), damit kein fremdes HTML ausgeführt wird.
  */
 
-const SMOOBU_CARDS_VERSION = "1.22.0b2";
+const SMOOBU_CARDS_VERSION = "1.22.0b3";
 
 // ---------------------------------------------------------------------------
 // Texte (Deutsch; Englisch für HA-Oberflächen in anderer Sprache)
@@ -812,6 +812,7 @@ const CSS_VARS = (p) => `--sm-bg:${p.bg};--sm-surf:${p.surf};--sm-surf2:${p.surf
 // einen stabilen Release einzeln freigibt. Freigeben = Eintrag hier löschen (Liste der offenen Labels: docs/BETA.md).
 // Neue Funktion → hier eintragen und an der Stelle beta("<id>") ausgeben. [Version, Hinweis im Tooltip]
 const BETA = {
+  lexware_statistik: ["1.22.0b3", "Lexware-Statistiken: offene Posten, Zahlungsmoral, Abgleich, Einnahmen, Positionen, Stornos, Umsatzsteuer"],
   fotodoku: ["1.22.0b1", "Foto-Dokumentation der Reinigung: Auffälligkeiten melden, Prüfpunkte fotografieren"],
   stilprofil: ["1.22.0b1", "Stil- und Entscheidungsprofil des Assistenten (manuell oder alle 3 Monate, mit Bestätigung)"],
   optimierer_ki: ["1.22.0b1", "KI prüft die Regeln des Auslastungsoptimierers und schlägt Änderungen vor (optional)"],
@@ -3538,7 +3539,58 @@ class SmoobuAnalyticsCard extends SmoobuCard {
         .map((w) => this.store.ws("smoobu/analytics", { ...params, apartment_id: w.apartment_id }).then((x) => ({ w, x })).catch(() => null)));
       per = per.filter(Boolean);
     }
-    return { info, apt, today, range, r, per, fin };
+    // v1.22.0b3 (BETA): Lexware-Statistiken (nur mit aktivem Lexware; sonst Fehler → nichts anzeigen)
+    const lex = await this.store.ws("smoobu/lexware/stats", { ...this.target, start: iso(range[0]), end: iso(range[1]) }, { cache: false }).catch(() => null);
+    return { info, apt, today, range, r, per, fin, lex };
+  }
+  // v1.22.0b3 (BETA, Wunsch Betreiber 12.12.2026): Lexware-Statistiken
+  lexStats(L, cur) {
+    if (!L) return "";
+    const m = (v) => money(v, cur, 2);
+    const zm = L.zahlungsmoral || {}, op = L.offene_posten || {}, ab = L.abgleich || {}, st = L.stornos || {};
+    const zrow = (g, label) => { const z = zm[g] || {}; return z.rechnungen ? `<tr><td>${t(label)}</td><td class="n">${z.rechnungen}</td>
+      <td class="n">${z.tage_erste_zahlung_median ?? "–"}</td><td class="n">${z.tage_vollstaendig_median ?? "–"}</td><td class="n">${z.erst_ab_anreise_prozent ?? "–"}${z.erst_ab_anreise_prozent != null ? " %" : ""}</td></tr>` : ""; };
+    const list = (xs, f) => xs.length ? `<ul class="ins">${xs.map((x) => `<li>${f(x)}</li>`).join("")}</ul>` : `<div class="sub">${t("keine")}</div>`;
+    const ein = L.einnahmen || [];
+    const max = Math.max(1, ...ein.map((x) => Math.max(x.eingang, x.umsatz_smoobu)));
+    const bars = ein.map((x) => `<div style="display:grid;grid-template-columns:64px 1fr 90px;gap:8px;align-items:center;font-size:.85rem">
+        <span>${esc(x.monat)}</span><div style="display:grid;gap:2px"><div style="height:8px;border-radius:4px;background:var(--sm-accent);width:${(100 * x.eingang / max).toFixed(1)}%"></div>
+        <div style="height:8px;border-radius:4px;background:var(--sm-line);width:${(100 * x.umsatz_smoobu / max).toFixed(1)}%"></div></div><span class="n">${m(x.eingang)}</span></div>`).join("");
+    const vatRows = (L.umsatzsteuer || []).map((v) => `<tr><td>${esc(v.quartal)}</td><td class="n">${num(v.satz)} %</td><td class="n">${m(v.netto)}</td><td class="n">${m(v.steuer)}</td></tr>`).join("");
+    return `<h3>🧾 ${t("Lexware")}${beta("lexware_statistik")}</h3>
+      ${L.details_fehlen ? `<div class="sub">${t("Rechnungsdetails werden aus Lexware nachgeladen")} (${L.details_fehlen}) – ${t("Positionen und Umsatzsteuer sind gleich vollständig.")}</div>` : ""}
+      <div class="grid">
+        ${tile(t("Offen"), m(op.offen), `${op.anzahl || 0} ${t("Rechnungen")}`)}
+        ${tile(t("Überfällig"), m(op.ueberfaellig), `${op.anzahl_ueberfaellig || 0} ${t("Rechnungen")}`)}
+        ${tile(t("Fällig in 30 Tagen"), m(op.faellig_30_tage))}
+        ${tile(t("Ohne Rechnung"), num(ab.anzahl_ohne_rechnung || 0), t("Buchungen"))}
+      </div>
+      ${(op.liste_ueberfaellig || []).length ? `<div class="sub" style="margin-top:6px">${t("Überfällig")}: ${op.liste_ueberfaellig.map((x) => `${esc(x.nummer || "")} ${esc(x.kontakt || "")} ${m(x.offen)} (${fdate(x.faellig)})`).join(" · ")}</div>` : ""}
+      <h3>${t("Zahlungsmoral")}</h3>
+      <div class="scroll"><table><thead><tr><th></th><th class="n">${t("Rechnungen")}</th><th class="n">${t("Tage bis 1. Zahlung (Median)")}</th><th class="n">${t("Tage bis vollständig (Median)")}</th><th class="n">${t("Erst ab Anreise bezahlt")}</th></tr></thead>
+        <tbody>${zrow("direkt", "Direkt") + zrow("portal", "Portal") || `<tr><td colspan="5" class="empty">${t("Keine Daten")}</td></tr>`}</tbody></table></div>
+      <h3>${t("Abgleich Smoobu ↔ Lexware")}</h3>
+      <div class="sub">${t("Buchungen ohne Rechnung")} (${ab.anzahl_ohne_rechnung || 0})</div>
+      ${list(ab.ohne_rechnung || [], (x) => `<button class="lnk" data-bid="${x.buchung_id}">${esc(x.gast || x.buchung_id)}</button> · ${fdate(x.anreise)} · ${esc(chn(x.kanal))} · ${m(x.brutto)}${x.storno ? ` · ${t("storniert – Stornogebühr? bitte prüfen")}` : ""}`)}
+      <div class="sub">${t("Rechnungen ohne Buchung")} (${ab.anzahl_ohne_buchung || 0})</div>
+      ${list(ab.ohne_buchung || [], (x) => `${esc(x.nummer || "")} · ${esc(x.kontakt || "")} · ${fdate(x.datum)} · ${m(x.summe)}${x.typ === "downpaymentinvoice" ? ` · ${t("Abschlag")}` : ""}`)}
+      <div class="sub">${t("Rechnungsbetrag ≠ Smoobu-Preis")} (${ab.anzahl_abweichung || 0})</div>
+      ${list(ab.abweichung || [], (x) => `<button class="lnk" data-bid="${x.buchung_id}">${esc(x.gast || x.buchung_id)}</button> · ${esc(x.nummer || "")}: ${m(x.rechnung)} ${t("statt")} ${m(x.smoobu)} (${x.differenz > 0 ? "+" : ""}${m(x.differenz)})`)}
+      <h3>${t("Einnahmen je Monat")}</h3>
+      <div class="sub">${t("Grün = eingegangene Zahlungen (zugeordnete Rechnungen), grau = Umsatz laut Smoobu nach Anreisemonat")}</div>
+      <div style="display:grid;gap:6px;margin-top:6px">${bars || `<div class="sub">${t("Keine Daten")}</div>`}</div>
+      <h3>${t("Rechnungspositionen")}</h3>
+      <div class="scroll"><table><thead><tr><th>${t("Position")}</th><th class="n">${t("Rechnungen")}</th><th class="n">${t("Menge")}</th><th class="n">${t("Betrag")}</th></tr></thead>
+        <tbody>${(L.zusatzleistungen || []).map((x) => `<tr><td>${esc(x.position)}</td><td class="n">${x.rechnungen}</td><td class="n">${num(x.menge, 1)}</td><td class="n">${m(x.betrag)}</td></tr>`).join("")
+          || `<tr><td colspan="4" class="empty">${t("Keine Daten")}</td></tr>`}</tbody></table></div>
+      <h3>${t("Stornos und Gutschriften")}</h3>
+      <div class="grid">${tile(t("Stornierte Rechnungen"), num(st.storniert_anzahl || 0), m(st.storniert_betrag))}
+        ${tile(t("Gutschriften"), num(st.gutschriften_anzahl || 0), m(st.gutschriften_betrag))}
+        ${tile(t("Preis stornierter Buchungen (Smoobu)"), m(st.stornogebuehren_betrag), `${st.stornogebuehren_buchungen || 0} ${t("Buchungen")} · ${t("Gebühr oder Originalpreis")}`)}
+        ${tile(t("Bezahlt auf stornierte Buchungen"), m(st.einbehalten_betrag), `${st.einbehalten_buchungen || 0} ${t("Buchungen")}`)}</div>
+      <h3>${t("Umsatzsteuer laut Lexware")}</h3>
+      <div class="scroll"><table><thead><tr><th>${t("Quartal")}</th><th class="n">${t("Satz")}</th><th class="n">${t("Netto")}</th><th class="n">${t("Steuer")}</th></tr></thead>
+        <tbody>${vatRows || `<tr><td colspan="4" class="empty">${t("Keine Daten")}</td></tr>`}</tbody></table></div>`;
   }
   insights(apt, r) {
     const cur = apt.currency;
@@ -3732,11 +3784,13 @@ class SmoobuAnalyticsCard extends SmoobuCard {
           <td class="n">${money(r.netto, cur)}</td><td class="n">${money(r.kosten, cur)} ${delta(dp.kosten, "%", true)}</td><td class="n">${pct(r.kostenquote_prozent)}</td><td class="n">${r.naechte}</td>
           <td class="n">${money(r.netto_pro_nacht, cur)}</td><td class="n">${r.buchungen}</td><td class="n">${pct(r.stornoquote_prozent, 0)}</td>
           <td class="n">${num(r.aufenthalt_schnitt, 1)}</td><td class="n">${num(r.vorlauf_schnitt)}</td><td class="n">${num(r.personen_schnitt, 1)}</td></tr></tfoot></table></div>
+      ${this.lexStats(d.lex, cur)}
       ${gloss(["PP", "Δ", "Ø", "N"])}`;
   }
   bind(root) {
     // Filterleiste wie Statistik (v1.18.0b8)
     bindFilterBar(this, root);
+    root.querySelectorAll("[data-bid]").forEach((el) => el.addEventListener("click", () => this.openBooking(Number(el.dataset.bid)))); // v1.22.0b3
     root.querySelector('[data-k="ccount"]')?.addEventListener("change", (e) => this.setState({ compareCount: Number(e.target.value) }, true));
     root.querySelectorAll("[data-metric]").forEach((el) => el.addEventListener("click", () => this.setState({ metric: el.dataset.metric })));
     const tip = root.querySelector('[data-k="tip"]');

@@ -180,3 +180,11 @@ def test_stammgast_ueber_lexware_kontakt():
          "voucherStatus": "open", "voucherType": "invoice"}
     assert abgleich.match(rec, [v], set()) is None  # Firmenname passt nicht zum Gastnamen
     assert abgleich.match(rec, [v], set(), contacts={"c-7"})["id"] == "x"  # früher schon dieser Kontakt
+
+
+def test_rechnung_zum_aufenthalt_bei_stammgast():
+    """v1.22.0b3: zwei Rechnungen an denselben Gast, keine mit Smoobu-Betrag → die zum Aufenthalt passende."""
+    rec = {"id": 5, "gast": "Erika Beispiel", "erstellt": "2026-01-01", "anreise": "2026-12-27", "abreise": "2027-01-06", "brutto": 552.6}
+    old = {"id": "alt", "contactName": "Erika Beispiel", "totalAmount": 205, "voucherDate": "2026-01-01", "voucherStatus": "paid", "voucherType": "invoice"}
+    fin = {"id": "neu", "contactName": "Erika Beispiel", "totalAmount": 580.5, "voucherDate": "2026-12-27", "voucherStatus": "paid", "voucherType": "invoice"}
+    assert abgleich.match(rec, [old, fin], set())["id"] == "neu"

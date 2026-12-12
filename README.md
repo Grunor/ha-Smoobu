@@ -610,6 +610,8 @@ Optionales Modul für die [Lexware Office Public API](https://developers.lexware
 - **Rechnungen aus Lexware (ab 1.22.0b1):** Rechnungen, die ihr direkt in Lexware schreibt, ordnet die Integration selbst der Buchung zu (Kontaktname = Gastname, Rechnungsdatum passt zum Aufenthalt, bei mehreren der mit dem Smoobu-Betrag) und verfolgt ihren Stand wie bei eigenen Entwürfen. Ist die Zuordnung nicht eindeutig (z. B. Firmenrechnung), in den Buchungsdetails **„Rechnung aus Lexware zuordnen“**.
 - **Anschrift (ab 1.22.0b1):** kommt aus dem Gast-Datensatz in Smoobu (die Buchung selbst enthält keine). Fehlt sie, in den Buchungsdetails beim Gast eintragen – sie wird in Home Assistant gespeichert (Smoobu lässt das Ändern über die Schnittstelle nicht zu). Kontakte, die nur ein Land als Rechnungsadresse haben, werden vervollständigt; vorhandene Anschriften in Lexware werden nie überschrieben.
 
+- **Statistiken (ab 1.22.0b3):** in Finanzen unter der Kanaltabelle – offene Posten, Zahlungsmoral, Abgleich Smoobu ↔ Lexware (Buchungen ohne Rechnung, Rechnungen ohne Buchung, Betrag ≠ Smoobu-Preis), Einnahmen je Monat, Rechnungspositionen, Stornos/Gutschriften und Umsatzsteuer laut Lexware.
+
 #### Einrichtung Schritt für Schritt
 1. **API-Key:** in Lexware unter Erweiterungen → Public API erzeugen (Tarif XL), in den Einstellungen eintragen, Modul einschalten (Allgemein & Abruf → Module).
 2. **Artikel in Lexware anlegen** (Artikel → Neuer Artikel, Typ Dienstleistung; Steuersätze mit eurer Steuerberatung klären):
