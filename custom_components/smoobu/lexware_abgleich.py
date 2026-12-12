@@ -97,6 +97,26 @@ def downpayments(record: dict[str, Any], vouchers: list[dict[str, Any]], linked:
     return [c for c in candidates(record, vouchers, linked, ("downpaymentinvoice",), contacts) if c.get("voucherStatus") != "voided"]
 
 
+def near_stay(record: dict[str, Any], day: date | None) -> bool:
+    arr, dep = _day(record.get("anreise")), _day(record.get("abreise"))
+    return bool(arr and dep and day and arr - timedelta(days=NEAR_BEFORE_DAYS) <= day <= dep + timedelta(days=AFTER_DAYS))
+
+
+def extras(record: dict[str, Any], vouchers: list[dict[str, Any]], linked: set[str], contacts: set[str] | None,
+           other_stays: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """v1.22.0b5 (Wunsch Betreiber 12.12.2026): weitere Rechnungen und Gutschriften zur Buchung – Name/Kontakt passt,
+    Datum passt zum Aufenthalt und zu keinem anderen Aufenthalt desselben Gastes (sonst nicht raten)."""
+    out = []
+    for c in candidates(record, vouchers, linked, ("invoice", "creditnote"), contacts):
+        d = _day(c.get("voucherDate"))
+        if c.get("voucherStatus") == "voided" or not near_stay(record, d):
+            continue
+        if any(near_stay(o, d) for o in other_stays):
+            continue
+        out.append(c)
+    return out
+
+
 def summary(v: dict[str, Any]) -> dict[str, Any]:
     """Kurzform für die Auswahl in den Buchungsdetails."""
     return {"id": v.get("id"), "nummer": v.get("voucherNumber"), "datum": str(v.get("voucherDate") or "")[:10],

@@ -43,6 +43,17 @@ def _median(vals: list[float]) -> float | None:
     return s[m] if len(s) % 2 else round((s[m - 1] + s[m]) / 2, 1)
 
 
+def belege_summe(rec: dict[str, Any]) -> float:
+    """v1.22.0b5: Summe aller Belege einer Buchung = Hauptrechnung + weitere Rechnungen − Gutschriften
+    (Abschläge sind in der Schlussrechnung enthalten)."""
+    total = float(rec.get("summe") or 0)
+    for a in rec.get("weitere") or []:
+        if a.get("status") == "voided":
+            continue
+        total += -float(a.get("summe") or 0) if a.get("typ") == "creditnote" else float(a.get("summe") or 0)
+    return round(total, 2)
+
+
 def payment_behaviour(rechnungen: dict[str, dict[str, Any]], records: dict[int, dict[str, Any]], start: date, end: date) -> dict[str, Any]:
     out: dict[str, Any] = {}
     for group in ("direkt", "portal"):
@@ -111,9 +122,9 @@ def reconciliation(vouchers: list[dict[str, Any]], rechnungen: dict[str, dict[st
         r = records.get(int(key))
         if not r or (r.get("storniert") and not float(r.get("brutto") or 0)) or rec.get("status") in ("voided", "draft") or rec.get("nur_abschlag"):
             continue
-        d = _r(float(rec.get("summe") or 0) - float(r.get("brutto") or 0))
+        d = _r(belege_summe(rec) - float(r.get("brutto") or 0))
         if abs(d) >= 0.01 and start <= (_d(r.get("abreise")) or start) <= end:
-            diff.append({"buchung_id": r["id"], "gast": r.get("gast"), "rechnung": _r(rec.get("summe")), "smoobu": _r(r.get("brutto")),
+            diff.append({"buchung_id": r["id"], "gast": r.get("gast"), "rechnung": _r(belege_summe(rec)), "smoobu": _r(r.get("brutto")),
                          "differenz": d, "nummer": rec.get("nummer")})
     return {"ohne_rechnung": sorted(missing, key=lambda x: x["anreise"] or "")[:30], "anzahl_ohne_rechnung": len(missing),
             "ohne_buchung": orphan[:30], "anzahl_ohne_buchung": len(orphan),

@@ -22,7 +22,7 @@
  * der Ausgabe maskiert (esc), damit kein fremdes HTML ausgeführt wird.
  */
 
-const SMOOBU_CARDS_VERSION = "1.22.0b4";
+const SMOOBU_CARDS_VERSION = "1.22.0b5";
 
 // ---------------------------------------------------------------------------
 // Texte (Deutsch; Englisch für HA-Oberflächen in anderer Sprache)
@@ -844,7 +844,7 @@ const LEX_STATUS = { keine: ["", "keine Rechnung"], entwurf: ["warn", "Entwurf"]
   anzahlung_teilweise: ["warn", "Anzahlung unvollständig"], anzahlung: ["good", "Anzahlung erhalten"], bezahlt: ["good", "bezahlt"],
   storniert: ["", "storniert"] };
 const LEX_HINT = { entwurf_offen: "Entwurf noch nicht in Lexware finalisiert", anzahlung_fehlt: "Anzahlung fehlt – Storno möglich",
-  rest_offen: "Restzahlung offen (Anreise erreicht)", rechnung_fehlt: "Rechnung fehlt" };
+  rest_offen: "Restzahlung offen (Anreise erreicht)", rechnung_fehlt: "Rechnung fehlt", abweichung: "Rechnungen ≠ Smoobu-Preis" };
 const LEX_MSG = { hunde_unbekannt: "Hund erkannt – Anzahl eintragen", keine_regeln: "Keine Regelzeilen für diese Kanalgruppe (Einstellungen → Lexware)",
   keine_artikel: "Keinem Regelposten ist ein Lexware-Artikel zugeordnet (Einstellungen → Lexware)", mehrere_rest: "Mehrere Zeilen mit „Rest aus Buchungspreis“",
   artikel_fehlt: "Ein zugeordneter Artikel fehlt in Lexware", rest_negativ: "Rest-Position wäre negativ – Mengen/Preise prüfen",
@@ -2060,9 +2060,10 @@ class SmoobuOverviewCard extends SmoobuCard {
     // v1.20.0 (BETA): Aufgaben aus Lexware – älteste Anreise zuerst
     for (const x of lexT?.aufgaben || []) {
       const b = { id: x.buchung_id, wohnung_id: x.wohnung_id, gast: x.gast, anreise: x.anreise, kanal: x.kanal };
-      const sum = x.art === "rechnung_fehlt" ? money(x.brutto, cur, 2) : money(x.offen, cur, 2);
-      const extra = x.art === "anzahlung_fehlt" ? ` · ${t("Anzahlung (Soll)")} ${money(x.soll_anzahlung, cur, 2)}, ${t("gezahlt")} ${money(x.gezahlt, cur, 2)}` : "";
-      add("rechnungen", `lex:${x.art}:${x.buchung_id}`, `<div class="tt">🧾 ${t(LEX_HINT[x.art] || x.art)}${BETA_LEX}${this.code(b)}
+      const sum = x.art === "rechnung_fehlt" ? money(x.brutto, cur, 2) : x.art === "abweichung" ? `${x.abweichung > 0 ? "+" : ""}${money(x.abweichung, cur, 2)}` : money(x.offen, cur, 2);
+      const extra = x.art === "anzahlung_fehlt" ? ` · ${t("Anzahlung (Soll)")} ${money(x.soll_anzahlung, cur, 2)}, ${t("gezahlt")} ${money(x.gezahlt, cur, 2)}`
+        : x.art === "abweichung" ? ` · ${t("Rechnungen")} ${money(x.belege_summe, cur, 2)} (${esc((x.nummern || []).join(", "))}) ${t("statt")} ${money(x.brutto, cur, 2)} ${t("in Smoobu")}` : "";
+      add("rechnungen", `lex:${x.art}:${x.buchung_id}${x.art === "abweichung" ? `:${x.belege_summe}:${x.brutto}` : ""}`, `<div class="tt">🧾 ${t(LEX_HINT[x.art] || x.art)}${BETA_LEX}${this.code(b)}
           <button class="lnk" style="margin-left:auto" data-id="${x.buchung_id}">${t("Buchung öffnen")}</button></div>
         <p>${esc(x.gast || "")}, ${t("Anreise")} ${fdowLong(x.anreise)} · <span class="dot" style="background:${colorOf(apt, x.kanal)}"></span> ${esc(chn(x.kanal))}${extra}</p>
         <div class="ta"><span class="amt ${x.art === "rechnung_fehlt" ? "muted" : ""}">${sum}</span>
@@ -4296,13 +4297,15 @@ class SmoobuBookingDialog extends HTMLElement {
         st.faellig && ["Fällig", fdow(st.faellig)],
         st.erstellt && ["Erstellt", fdate(st.erstellt)],
         pays && ["Zahlungen", pays],
+        // v1.22.0b5: alle Belege zur Buchung – weitere Rechnungen und Gutschriften
+        (st.weitere || []).length && ["Weitere Belege", st.weitere.map((a) => `${a.typ === "creditnote" ? `${t("Gutschrift")} ` : ""}${esc(a.nummer || t("Entwurf"))} · ${a.typ === "creditnote" ? "−" : ""}${money(a.summe, cur, 2)}${a.typ !== "creditnote" ? ` · ${a.offen > 0.005 ? `${t("offen")} ${money(a.offen, cur, 2)}` : `✓ ${t("bezahlt")}`}` : ""}`).join("<br>")],
+        st.belege_summe !== undefined && ((st.weitere || []).length || st.abweichung) && ["Summe Belege", `${money(st.belege_summe, cur, 2)}${st.abweichung ? ` <span style="color:var(--sm-warn)">(${st.abweichung > 0 ? "+" : ""}${money(st.abweichung, cur, 2)} ${t("zu Smoobu")})</span>` : ` ✓ ${t("wie Smoobu")}`}`],
         // v1.22.0b2: Abschlagsrechnungen (Abschlag + Schlussrechnung)
         (st.abschlaege || []).length && ["Abschläge", st.abschlaege.map((a) => `${esc(a.nummer || t("Entwurf"))} · ${money(a.summe, cur, 2)} · ${a.offen > 0.005 ? `${t("offen")} ${money(a.offen, cur, 2)}` : `✓ ${t("bezahlt")}`}`).join("<br>")],
       ]) : `<div class="sub">${t("Für diese Buchung gibt es noch keine Rechnung in Lexware.")}</div>`}
       ${st.nur_abschlag ? `<div class="sub">${t("Bisher nur Abschlagsrechnung(en) – die Schlussrechnung wird erkannt, sobald sie in Lexware steht.")}</div>` : ""}
       ${st.zuordnung ? `<div class="sub">${t(st.zuordnung === "automatisch" ? "In Lexware geschrieben, automatisch erkannt" : "In Lexware geschrieben, von Hand zugeordnet")}</div>` : ""}
-      ${has && st.status !== "storniert" && Number(b.brutto) > 0 && Math.abs(Number(st.summe) - Number(b.brutto)) >= 0.01
-        ? `<div class="sub" style="color:var(--sm-warn)">⚠ ${t("Rechnungsbetrag weicht vom Smoobu-Preis ab")}: ${money(st.summe, cur, 2)} ≠ ${money(b.brutto, cur, 2)}</div>` : ""}
+      ${has && st.abweichung ? `<div class="sub" style="color:var(--sm-warn)">⚠ ${t("Belege weichen vom Smoobu-Preis ab")}: ${money(st.belege_summe, cur, 2)} ≠ ${money(b.brutto, cur, 2)}</div>` : ""}
       ${hints}${this.lexPickHtml()}${this.lexPrevHtml(b)}
       ${btns.length ? `<div class="row" style="margin-top:8px;flex-wrap:wrap;gap:8px">${btns.join("")}</div>` : ""}</div>`;
   }

@@ -8,6 +8,16 @@ Changes are collected on the `develop` branch under "Unreleased". A release is c
 
 ## Unveröffentlicht / Unreleased
 
+## 1.22.0b5 – 2026-12-12
+
+**Deutsch**
+- **Lexware: alle Belege je Buchung** – neben Hauptrechnung und Abschlägen werden weitere Rechnungen (z. B. Wallbox-Strom, Stornogebühr) und Gutschriften zugeordnet, wenn Name/Kontakt und Datum zum Aufenthalt passen und zu keinem anderen Aufenthalt des Gastes. Buchungsdetails zeigen alle Belegnummern, die Summe aller Belege und die Abweichung zum Smoobu-Preis; offene weitere Rechnungen zählen zum offenen Betrag.
+- **„Wartet auf dich“: Rechnungen ≠ Smoobu-Preis** – Aufgabe mit Summe der Belege, Belegnummern und Differenz (erscheint erneut, wenn sich die Beträge ändern). Statistik-Abgleich rechnet ebenfalls mit der Summe aller Belege.
+
+**English**
+- **Lexware: all vouchers per booking** – besides the main invoice and down payments, further invoices and credit notes are linked when name/contact and date fit the stay (and no other stay of the guest). Booking details list all voucher numbers, the total and the difference to the Smoobu price.
+- **"Waiting for you": invoices ≠ Smoobu price** – task with the voucher total, numbers and difference.
+
 ## 1.22.0b4 – 2026-12-12
 
 **Deutsch**

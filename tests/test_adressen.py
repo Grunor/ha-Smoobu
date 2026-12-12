@@ -188,3 +188,28 @@ def test_rechnung_zum_aufenthalt_bei_stammgast():
     old = {"id": "alt", "contactName": "Erika Beispiel", "totalAmount": 205, "voucherDate": "2026-01-01", "voucherStatus": "paid", "voucherType": "invoice"}
     fin = {"id": "neu", "contactName": "Erika Beispiel", "totalAmount": 580.5, "voucherDate": "2026-12-27", "voucherStatus": "paid", "voucherType": "invoice"}
     assert abgleich.match(rec, [old, fin], set())["id"] == "neu"
+
+
+async def test_alle_belege_und_abweichung(hass, setup, hass_ws_client):  # noqa: F811
+    """v1.22.0b5: weitere Rechnung + Gutschrift zur Buchung; Summe aller Belege; Abweichung als Aufgabe."""
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    ws = await hass_ws_client(hass)
+    res = await _call(ws, 1, type="smoobu/settings/set", entry_id=entry.entry_id,
+                      changes={"lexware_enabled": True, "lexware_mock": True, "lexware_rules": RULES})
+    assert res["result"]["ok"], res
+    await hass.async_block_till_done()
+    lex = hass.config_entries.async_entries(DOMAIN)[0].runtime_data.lexware
+    m = lex.client
+    lex.data["aktiv_seit"] = "2026-11-01"
+    main = m.add_invoice("Max Mustermann", 450.5, date.today())
+    m.pay(main, 450.5)
+    extra = m.add_invoice("Max Mustermann", 20.0, date.today())   # z. B. Wallbox-Strom nachträglich
+    cn = m.add_invoice("Max Mustermann", 5.0, date.today(), kind="creditnote")
+    await lex.async_poll()
+    ev = lex.evaluate(2)
+    ids = {a["id"] for a in ev["weitere"]}
+    assert ev["rechnung_id"] in (main, extra) and len(ids) == 1 + 1 and cn in ids
+    assert ev["belege_summe"] == 465.5 and ev["abweichung"] == 15.0
+    tasks = (await _call(ws, 2, type="smoobu/lexware/tasks"))["result"]["aufgaben"]
+    t = next(x for x in tasks if x["art"] == "abweichung" and x["buchung_id"] == 2)
+    assert t["belege_summe"] == 465.5 and len(t["nummern"]) >= 2
