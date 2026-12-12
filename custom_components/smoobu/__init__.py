@@ -137,6 +137,10 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     from .benutzer import async_setup_user_watch
 
     await async_setup_user_watch(hass)
+    # v1.22.0b7: Fehlerprotokoll (Warnungen/Fehler ohne Daten) für Diagnose-Sensor und Diagnose-Download
+    from . import protokoll
+
+    await protokoll.async_setup(hass)
     return True
 
 

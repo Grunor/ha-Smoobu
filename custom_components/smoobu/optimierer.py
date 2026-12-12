@@ -202,6 +202,20 @@ class Optimizer:
     def ai_open(self) -> list[dict[str, Any]]:
         return [v for v in self.ki.get("vorschlaege", []) if v.get("status") == "offen"]
 
+    def ai_next(self, now: Any = None) -> dict[str, Any]:
+        """v1.22.0b7: nächste automatische KI-Regelprüfung (täglich geprüft um AI_RUN_AT, Abstand je Intervall)."""
+        from .assistant import next_weekly_run  # noqa: PLC0415
+
+        o = self.opts
+        last = next((r["zeit"] for r in reversed(self.ki.get("laeufe") or [])), None)
+        if not o.get(CONF_OPT_AI):
+            return {"naechster": None, "letzter": last, "grund": "aus"}
+        if getattr(self.c, "assistant", None) is None:
+            return {"naechster": None, "letzter": last, "grund": "keine_ki"}
+        every = AI_EVERY_DAYS.get(str(o.get(CONF_OPT_AI_EVERY) or "quartal"), 90)
+        nxt = next_weekly_run(now or dt_util.now(), None, AI_RUN_AT, last, every)
+        return {"naechster": nxt.isoformat(timespec="minutes"), "letzter": last, "grund": None}
+
     async def _ai_tick(self, now: Any) -> None:
         o = self.opts
         if not o.get(CONF_OPT_AI):

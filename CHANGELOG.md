@@ -8,6 +8,18 @@ Changes are collected on the `develop` branch under "Unreleased". A release is c
 
 ## Unveröffentlicht / Unreleased
 
+## 1.22.0b7 – 2026-12-12
+
+**Deutsch**
+- Neuer Diagnose-Sensor „Warnungen (7 Tage)“: Warnungen und Fehler der Integration mit Zeit, Modul und Meldung (nur Textvorlage, keine Gastdaten), 14 Tage gespeichert, auch im Diagnose-Download. Hilft unter Home Assistant OS, wo keine Log-Datei im config-Ordner liegt.
+- Stilprofil und KI-Regelprüfung des Optimierers zeigen den nächsten automatischen Lauf – oder warum keiner geplant ist (Automatik aus, KI gesperrt, keine KI-Entität, Datenschutz).
+- README: Einrichtung ergänzt (Stilprofil, Adresssuche, Preis ändern, Firmenrechnungen, mehrere Belege je Buchung, Bedeutung „bezahlt“).
+
+**English**
+- New diagnostic sensor "Warnings (7 days)": warnings and errors of the integration with time, module and message (template only, no guest data), kept 14 days, also in the diagnostics download. Helps on Home Assistant OS, where there is no log file in the config folder.
+- Style profile and the optimizer's AI rule check show the next automatic run – or why none is scheduled (automation off, AI blocked, no AI entity, privacy).
+- README: setup extended (style profile, address search, change price, company invoices, several documents per booking, meaning of "paid").
+
 ## 1.22.0b6 – 2026-12-12
 
 **Deutsch**

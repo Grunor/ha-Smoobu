@@ -332,6 +332,19 @@ class SmoobuAssistant:
         except SmoobuError as err:
             _LOGGER.info("Smoobu-Assistent: Stilprofil nicht erstellt: %s", err)
 
+    def profile_next(self, now: Any = None) -> dict[str, Any]:
+        """v1.22.0b7: nächster automatischer Lauf (Sonntag 03:47, frühestens 90 Tage nach dem letzten) oder Grund, warum keiner."""
+        now = now or dt_util.now()
+        p = self.privacy_flags
+        why = (None if self.opts.get(CONF_AI_PROFILE, False) else "aus")
+        why = why or (None if self.ai_allowed else "ki_gesperrt") or (None if self.opts.get(CONF_AI_ENTITY) else "keine_ki")
+        why = why or (None if p[privacy.CONF_AI_EXAMPLES] else "datenschutz")
+        if why:
+            return {"naechster": None, "grund": why, "neue_antworten": len(self._profile_examples())}
+        last = next((r["zeit"] for r in reversed(self.profile.get("laeufe") or []) if not r.get("uebersprungen")), None)
+        return {"naechster": next_weekly_run(now, 6, (3, 47), last, self.PROFILE_EVERY_DAYS).isoformat(timespec="minutes"),
+                "grund": None, "neue_antworten": len(self._profile_examples()), "mindestens": self.PROFILE_MIN_NEW}
+
     def _profile_examples(self) -> list[dict[str, Any]]:
         done = set(self.profile.get("ausgewertet") or [])
         own = [b for b in self.data["beispiele"] if b.get("quelle") in ("smoobu", "gesendet", "bearbeitet", "verlauf")
@@ -1207,8 +1220,27 @@ GÄSTENACHRICHT: {guest or '(keine – Nachricht aus Anlass oben schreiben)'}
             "vorlagen": list(((self.data.get("import") or {}).get("vorlagen") or {}).keys()),
             "luecken": self.gap_suggestions(),
             "profil": {**{k: v for k, v in self.profile.items() if k != "ausgewertet"},
-                       "an": bool(self.opts.get(CONF_AI_PROFILE, False))},  # v1.22.0b1
+                       "an": bool(self.opts.get(CONF_AI_PROFILE, False)),  # v1.22.0b1
+                       "plan": self.profile_next()},  # v1.22.0b7
         }
+
+
+def next_weekly_run(now: Any, weekday: int | None, at: tuple[int, int], last: str | None, every_days: int) -> Any:
+    """v1.22.0b7: nächster Zeitpunkt at (Uhrzeit) am Wochentag weekday (None = täglich), frühestens every_days nach last."""
+    earliest = now
+    if last:
+        try:
+            ld = date.fromisoformat(last[:10])
+            earliest = max(now, now.replace(year=ld.year, month=ld.month, day=ld.day, hour=0, minute=0, second=0,
+                                            microsecond=0) + timedelta(days=every_days))
+        except ValueError:
+            pass
+    cand = earliest.replace(hour=at[0], minute=at[1], second=0, microsecond=0)
+    if cand < earliest:
+        cand += timedelta(days=1)
+    while weekday is not None and cand.weekday() != weekday:
+        cand += timedelta(days=1)
+    return cand
 
 
 def _hhmm(value: Any) -> str | None:

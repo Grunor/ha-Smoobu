@@ -22,12 +22,19 @@
  * der Ausgabe maskiert (esc), damit kein fremdes HTML ausgeführt wird.
  */
 
-const SMOOBU_CARDS_VERSION = "1.22.0b6";
+const SMOOBU_CARDS_VERSION = "1.22.0b7";
 
 // ---------------------------------------------------------------------------
 // Texte (Deutsch; Englisch für HA-Oberflächen in anderer Sprache)
 // ---------------------------------------------------------------------------
 const EN = {
+  // v1.22.0b7
+  "Nächster automatischer Lauf": "Next automatic run", "Kein automatischer Lauf geplant": "No automatic run scheduled",
+  "Automatik ist aus": "automation is off", "KI ist in den Einstellungen gesperrt": "AI is blocked in the settings",
+  "keine KI-Entität gewählt": "no AI entity selected",
+  "eigene Antworten dürfen laut Datenschutz-Stufe nicht an die KI": "your own replies may not be sent to the AI (privacy level)",
+  "neue Antworten": "new replies", "mindestens": "at least", "sonst wird übersprungen": "otherwise skipped",
+  "Letzte Prüfung": "Last check",
   // v1.20.0b4: Zugangs-Anleitung
   "Zugangs-Anleitung": "Access guide", "Anleitung erstellen": "Create guide", "Anleitung für": "Guide for", "Text kopieren": "Copy text",
   "Teilen": "Share", "Leer = wer die Anleitung erstellt.": "Empty = whoever creates the guide.", "Passwort ändern": "Change password",
@@ -767,6 +774,15 @@ function fdate(s, opts = { day: "2-digit", month: "2-digit", year: "2-digit" }) 
 const fdow = (s) => fdate(s, { weekday: "short", day: "2-digit", month: "2-digit", year: "2-digit" });
 // Datum + Uhrzeit (Nachrichten, Vorschläge) ebenfalls mit Jahr
 const DT_FMT = { day: "2-digit", month: "2-digit", year: "2-digit", hour: "2-digit", minute: "2-digit" };
+// v1.22.0b7: „Nächster Lauf“ für Stilprofil und KI-Regelprüfung (oder Grund, warum keiner geplant ist)
+const PLAN_GRUND = { aus: "Automatik ist aus", ki_gesperrt: "KI ist in den Einstellungen gesperrt", keine_ki: "keine KI-Entität gewählt",
+  datenschutz: "eigene Antworten dürfen laut Datenschutz-Stufe nicht an die KI" };
+function planLine(plan, extra = "") {
+  if (!plan) return "";
+  const head = plan.naechster ? `🕒 ${t("Nächster automatischer Lauf")}: ${fdate(plan.naechster, DT_FMT)}`
+    : `⏸ ${t("Kein automatischer Lauf geplant")}: ${t(PLAN_GRUND[plan.grund] || plan.grund || "")}`;
+  return `<div class="sub" data-plan>${esc(head)}${esc(extra)}</div>`;
+}
 const nightsBetween = (a, b) => Math.round((D(b) - D(a)) / 86400000);
 const PERIOD_LABEL = {
   monat: "Laufender Monat", vormonat: "Vormonat", folgemonat: "Folgemonat", jahr: "Laufendes Jahr",
@@ -4895,6 +4911,7 @@ class SmoobuAssistantCard extends SmoobuCard {
       const tok = (r) => `≈ ${num(Math.round((r.zeichen_ein || 0) / 4))} + ${num(Math.round((r.zeichen_aus || 0) / 4))} Tokens`;
       body = `<p class="sub">${t("Auf Knopfdruck – oder, wenn eingeschaltet, alle 3 Monate – wertet die KI eure neuen Antworten aus und überarbeitet dieses Profil: Stil (Anrede, Ton, Länge, Gruß), Entscheidungen (wann ihr ja oder nein sagt) und Zusammenhänge. Neue Fakten landen als Vorschlag im Wissen. Ein neues Profil nutzt der Assistent erst, wenn ihr es übernehmt.")}
           ${P.an === false ? ` <b>${t("Automatische Auswertung alle 3 Monate ist aus (Einstellungen → KI-Assistent).")}</b>` : ""}</p>
+        ${planLine(P.plan, P.plan?.grund ? "" : ` · ${num(P.plan?.neue_antworten || 0)} ${t("neue Antworten")}${(P.plan?.neue_antworten || 0) < (P.plan?.mindestens || 3) ? ` (${t("mindestens")} ${P.plan?.mindestens || 3} – ${t("sonst wird übersprungen")})` : ""}`)}
         ${V ? `<div class="ex" style="border-color:var(--sm-warn)"><div class="row"><b class="grow">${t("Neuer Vorschlag")} · ${fdate(V.zeit, DT_FMT)}</b></div>
           ${V.aenderungen ? `<div class="sub">${esc(V.aenderungen)}</div>` : ""}<div class="a" style="white-space:pre-wrap">${esc(V.text)}</div>
           <div class="row" style="gap:6px;margin-top:6px"><button class="btn" data-pa="ok">✓ ${t("Übernehmen")}</button><button class="btn flat" data-pa="nein">${t("Verwerfen")}</button></div></div>` : ""}
@@ -8361,7 +8378,7 @@ class SmoobuSettingsCard extends SmoobuCard {
           "Optional, Standard aus. Die KI greift nicht ein: Sie prüft die Regeln anhand eurer Belegung (nur Zahlen, keine Gastdaten) und legt Vorschläge in „Wartet auf dich“ – geändert wird nur, was ihr übernehmt.", "optimizer_ai_review")}
         ${d.optimizer_ai_review ? this.fld("Prüfen", `<select data-sel="optimizer_ai_interval">${[["quartal", "alle 3 Monate"], ["monat", "jeden Monat"]].map(([k, l]) =>
           `<option value="${k}" ${k === (d.optimizer_ai_interval || "quartal") ? "selected" : ""}>${esc(t(l))}</option>`).join("")}</select>
-          <button class="btn flat" data-optai>${t("Jetzt prüfen")}</button>`, "Jetzt prüfen: nach dem Speichern verfügbar.", "optimizer_ai_interval") : ""}
+          <button class="btn flat" data-optai>${t("Jetzt prüfen")}</button>${planLine(meta?.optimierer_ki, meta?.optimierer_ki?.letzter ? ` · ${t("Letzte Prüfung")}: ${fdate(meta.optimierer_ki.letzter, DT_FMT)}` : "")}`, "Jetzt prüfen: nach dem Speichern verfügbar.", "optimizer_ai_interval") : ""}
         ${d.optimizer_notify_guest ? this.fld("Nachricht", `<textarea data-txt="optimizer_guest_text" rows="4" style="width:100%">${esc(d.optimizer_guest_text || "")}</textarea>`, "{vorname}, {unterkunft} und {anreise} werden ersetzt.", "optimizer_guest_text") : ""}</div></div>`;
   }
   // v1.20.0: Reiter „Umsatzsteuer“ (Entscheidungen Betreiber 27.11.2026, siehe ust.py)

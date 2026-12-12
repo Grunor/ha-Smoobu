@@ -366,6 +366,7 @@ Je Smoobu-Wohnung entsteht ein Gerät **„Smoobu &lt;Wohnungsname&gt;“**, zus
 | Letztes Ereignis | `sensor.smoobu_letztes_ereignis` | Letzte Webhook-Aktion (z. B. `newReservation`) mit Buchungs-ID und Gast |
 | Webhook | `sensor.smoobu_webhook` | `registriert`, `manuell` (URL muss in Smoobu eingetragen werden) oder `aus`. Attribut `url`. |
 | Gastdaten fehlen | `binary_sensor.smoobu_gastdaten_fehlen` | An, wenn Smoobu keine Gastnamen liefert (PII-Berechtigung fehlt) |
+| Warnungen (7 Tage) | `sensor.smoobu_warnungen_7_tage` | Anzahl Warnungen/Fehler der Integration (ab 1.22.0b7). Attribute `fehler` und `letzte` (Zeit, Modul, Meldung). Gespeichert wird nur der Meldungstext ohne eingesetzte Werte – keine Gastnamen oder Beträge. Hilfreich unter Home Assistant OS, wo es keine Log-Datei im config-Ordner gibt; steht auch im Diagnose-Download. |
 
 #### Einzelne Buchungsfelder (aktueller und nächster Gast)
 
@@ -573,6 +574,7 @@ Antwortvorschläge für Gästenachrichten auf Basis einer Wissensdatenbank, die 
 - **Kontext:** Buchung, Belegung davor/danach (früher Check-in / später Check-out), frei wählbare HA-Entitäten (z. B. Heizung, Tür, Außentemperatur) – bei Problemen („kalt“, „kein Wasser“) Push als **dringend** mit Hinweis.
 - **Zusatzaufgaben (Optionen):** Tagesbriefing per Push, tägliche Meldung nicht buchbarer Lücken (Mindestaufenthalt) mit Button zum Anpassen.
 - **Entitäten/Aktionen:** `sensor.smoobu_assistent_offene_vorschlage`, `smoobu.assistant_suggest` (Anlass: antwort, willkommen, anreise, abreise, bewertung), WebSocket `smoobu/assistant/*`.
+- **Stilprofil (Beta, ab 1.22.0b1):** Im Assistenten unter **„Profil“** fasst die KI zusammen, wie ihr schreibt und entscheidet (Ton, Länge, wann ja/nein). Per **„Jetzt auswerten“** oder – Schalter **„Stilprofil alle 3 Monate“**, Standard aus – automatisch sonntags um 03:47, frühestens 3 Monate nach dem letzten Lauf und nur mit mindestens 3 neuen eigenen Antworten (sonst übersprungen, keine Kosten). Das Ergebnis ist ein **Vorschlag**; der Assistent nutzt es erst, wenn ihr es übernehmt. Unter „Profil“ stehen der **nächste automatische Lauf** (bzw. warum keiner geplant ist) und die Tokens je Lauf.
 - **Datenschutz:** Nur bei erlaubter KI gehen Gästenachrichten und Buchungsdaten an den gewählten KI-Anbieter (vertrauliche Wissenseinträge nie). Was genau, legt die **Datenschutz-Stufe** fest (ab 1.18.0b6, siehe unten).
 
 #### Datenschutz-Stufe für die KI (ab 1.18.0b6)
@@ -609,6 +611,10 @@ Optionales Modul für die [Lexware Office Public API](https://developers.lexware
 - **Recht:** „Rechnungen erstellen (Lexware)“; den Zahlungsstand sieht, wer „Finanzen“ sehen darf.
 - **Rechnungen aus Lexware (ab 1.22.0b1):** Rechnungen, die ihr direkt in Lexware schreibt, ordnet die Integration selbst der Buchung zu (Kontaktname = Gastname, Rechnungsdatum passt zum Aufenthalt, bei mehreren der mit dem Smoobu-Betrag) und verfolgt ihren Stand wie bei eigenen Entwürfen. Ist die Zuordnung nicht eindeutig (z. B. Firmenrechnung), in den Buchungsdetails **„Rechnung aus Lexware zuordnen“**.
 - **Anschrift (ab 1.22.0b1):** kommt aus dem Gast-Datensatz in Smoobu (die Buchung selbst enthält keine). Fehlt sie, in den Buchungsdetails beim Gast eintragen – sie wird in Home Assistant gespeichert (Smoobu lässt das Ändern über die Schnittstelle nicht zu). Kontakte, die nur ein Land als Rechnungsadresse haben, werden vervollständigt; vorhandene Anschriften in Lexware werden nie überschrieben.
+  **Adresssuche** (ab 1.22.0b1): PLZ und Ort werden beim Tippen ergänzt (offline); Straßen nur mit dem Schalter **„Online-Adresssuche“** (OpenStreetMap, Standard aus).
+- **Firmenrechnungen (ab 1.22.0b2):** Lautet die Rechnung auf eine Firma statt auf den Gast, findet die Integration sie nicht selbst. Einmal je Firma in den Buchungsdetails **„Rechnung aus Lexware zuordnen“** – danach erkennt sie den Lexware-Kontakt wieder, auch für Stammgäste.
+- **Mehrere Belege je Buchung (ab 1.22.0b5):** Abschlags- und Schlussrechnung, weitere Rechnungen (z. B. Zusatzleistungen) und Gutschriften werden der Buchung zugeordnet und zusammengerechnet. Weicht die Summe vom Smoobu-Preis ab, erscheint eine Aufgabe in **„Wartet auf dich“**. Stornos mit Gutschrift zählen nicht als Abweichung.
+- **Preis ändern (ab 1.22.0b1):** In den Buchungsdetails ✎ neben dem Preis – nur bei Direktbuchungen (Portalpreise würde das Portal wieder überschreiben).
 
 - **Statistiken (ab 1.22.0b3):** in Finanzen unter der Kanaltabelle – offene Posten, Zahlungsmoral, Abgleich Smoobu ↔ Lexware (Buchungen ohne Rechnung, Rechnungen ohne Buchung, Betrag ≠ Smoobu-Preis), Einnahmen je Monat, Rechnungspositionen, Stornos/Gutschriften und Umsatzsteuer laut Lexware.
 
@@ -621,7 +627,8 @@ Optionales Modul für die [Lexware Office Public API](https://developers.lexware
    - Für **Portal-Buchungen** eine Pauschale, z. B. „Übernachtung [n] Person(en) über [Portal]“ – Platzhalter im Artikelnamen werden ersetzt.
 3. **„Verbindung testen & Artikel laden“.**
 4. **Positionen zuordnen:** „Vorlage übernehmen“, je Zeile den Artikel wählen. **Preis je Zeile:** „Artikelpreis“ nimmt immer den Preis aus Lexware, egal was die Buchung in Smoobu kostet. „Rest aus Smoobu-Preis“ nimmt den Buchungspreis minus alle anderen Zeilen – Beispiel: Smoobu 131 € für 2 Nächte, Endreinigung 15 € → Übernachtung 2 × 58 €. Genau eine Zeile (meist die Übernachtung) sollte „Rest“ sein, sonst kann die Summe von Smoobu abweichen; die Vorschau zeigt die Abweichung rot.
-5. **„Bedeutung bezahlt“** auf „… laut Lexware (automatisch)“ stellen – dann kommt der Haken in Smoobu aus Lexware.
+5. **„Bedeutung bezahlt“** auf „… laut Lexware (automatisch)“ stellen – dann kommt der Haken in Smoobu aus Lexware. **„Zahlung laut Lexware“** setzt den Haken erst, wenn Lexware die Rechnung als bezahlt führt (empfohlen, wenn ihr Zahlungen in Lexware abgleicht). **„Rechnung gestellt laut Lexware“** setzt ihn schon beim Finalisieren (z. B. wenn ein Portal kassiert).
+6. **Bestehende Rechnungen:** Die Integration ordnet Rechnungen ab dem Einschalten zu; ältere Buchungen werden nachträglich zugeordnet, Firmenrechnungen einmal von Hand (siehe oben).
 
 ![Lexware: Rechnung in den Buchungsdetails](docs/screenshots/lexware_rechnung.png) ![Lexware: Vorschau](docs/screenshots/lexware_vorschau.png)
 
@@ -643,7 +650,7 @@ Für mehrere **gleichwertige** Unterkünfte (gleicher Preis, gleiche Größe und
 - **Wochentage berücksichtigen** (zuschaltbar): eine freie Nacht zählt nach eurer Belegung je Wochentag der letzten 12 Monate – eine Lücke am schwach gebuchten Dienstag wiegt weniger als am Samstag.
 - **Regeln:** gleicher Zeitraum, gleicher Preis, nur Direktbuchungen (Portalbuchungen lassen sich per API nicht verschieben), nie innerhalb von „Nicht umbuchen ab … Tagen vor Anreise“. Smoobu dokumentiert das Ändern der Unterkunft nicht – die Integration liest nach und meldet, wenn Smoobu nicht übernimmt.
 - **Modus:** „Vorschläge“ in „Wartet auf dich“ (Umbuchen/Ignorieren) oder „Automatisch“ (täglich und nach neuen Buchungen, jede Umbuchung als Push). Optional Nachricht an den Gast.
-- **KI prüft die Regeln** (optional, Standard aus; jeden Monat oder alle 3 Monate, oder „Jetzt prüfen“): Die KI greift nicht ein. Sie bekommt nur Zahlen (Belegung je Wochentag, Aufenthaltslängen, Vorlauf, Lücken nach Länge – keine Gastdaten) und legt Regel-Vorschläge und Hinweise in „Wartet auf dich“. Geändert wird nur, was ihr dort übernehmt.
+- **KI prüft die Regeln** (optional, Standard aus; jeden Monat oder alle 3 Monate, oder „Jetzt prüfen“): Die KI greift nicht ein. Sie bekommt nur Zahlen (Belegung je Wochentag, Aufenthaltslängen, Vorlauf, Lücken nach Länge – keine Gastdaten) und legt Regel-Vorschläge und Hinweise in „Wartet auf dich“. Geändert wird nur, was ihr dort übernehmt. Unter dem Schalter stehen der nächste automatische Lauf und die letzte Prüfung (ab 1.22.0b7).
 - Umbuchen von Hand (Zeitraum/Unterkunft) weiter in den Buchungsdetails.
 
 ### Gästemappe (Beta, ab 1.21.0)
@@ -1233,6 +1240,7 @@ Each Smoobu apartment becomes a device **"Smoobu &lt;apartment name&gt;"**, plus
 | Last event | `sensor.smoobu_last_event` | Last webhook action (e.g. `newReservation`) with booking ID and guest |
 | Webhook | `sensor.smoobu_webhook` | `registriert` (registered), `manuell` (URL must be entered in Smoobu) or `aus` (off). Attribute `url`. |
 | Guest data missing | `binary_sensor.smoobu_guest_data_missing` | On if Smoobu returns no guest names (PII permission missing) |
+| Warnings (7 days) | `sensor.smoobu_warnings_7_days` | Number of warnings/errors of the integration (since 1.22.0b7). Attributes `fehler` (errors) and `letzte` (time, module, message). Only the message template is stored, without the inserted values – no guest names or amounts. Useful on Home Assistant OS, where there is no log file in the config folder; also part of the diagnostics download. |
 
 #### Individual booking fields (current and next guest)
 
@@ -1428,6 +1436,7 @@ Reply suggestions for guest messages based on a knowledge base that learns from 
 - **Context:** booking, occupancy before/after (early check-in / late check-out), selectable HA entities (heating, door, outdoor temperature) – problem reports are pushed as **urgent** with a hint.
 - **Extra tasks (options):** daily briefing push, daily report of unbookable gaps (minimum stay) with a button to adjust.
 - **Entities/actions:** `sensor.smoobu_assistant_open_suggestions`, `smoobu.assistant_suggest`, WebSocket `smoobu/assistant/*`.
+- **Style profile (beta, since 1.22.0b1):** in the assistant under **"Profile"** the AI summarises how you write and decide (tone, length, when you say yes/no). Via **"Evaluate now"** or – switch **"Style profile every 3 months"**, off by default – automatically on Sundays at 03:47, at the earliest 3 months after the last run and only with at least 3 new replies of your own (otherwise skipped, no cost). The result is a **suggestion**; the assistant only uses it after you accept it. "Profile" shows the **next automatic run** (or why none is scheduled) and the tokens per run.
 - **Privacy:** only when AI is allowed are guest messages and booking data sent to the chosen AI provider (confidential knowledge entries never). What exactly is set by the **privacy level** (since 1.18.0b6, see below).
 
 #### Privacy level for the AI (since 1.18.0b6)
@@ -1461,6 +1470,10 @@ Optional module for the [Lexware Office Public API](https://developers.lexware.i
 - **Permission:** "Create invoices (Lexware)"; the payment status is visible to everyone who may see "Finances".
 - **Invoices written in Lexware (since 1.22.0b1):** invoices you write directly in Lexware are matched to the booking automatically (contact name = guest name, invoice date fits the stay, with several candidates the one with the Smoobu amount) and tracked like your own drafts. If the match is not unique (e.g. company invoice), use **"Link invoice from Lexware"** in the booking details.
 - **Address (since 1.22.0b1):** taken from the guest record in Smoobu (the booking itself has none). If missing, enter it in the booking details – it is stored in Home Assistant (Smoobu does not allow changing it via the API). Contacts whose billing address only has a country are completed; existing addresses in Lexware are never overwritten.
+  **Address search** (since 1.22.0b1): postcode and town are completed while typing (offline); streets only with the switch **"Online address search"** (OpenStreetMap, off by default).
+- **Company invoices (since 1.22.0b2):** if the invoice is addressed to a company instead of the guest, the integration cannot find it on its own. Once per company use **"Assign invoice from Lexware"** in the booking details – after that it recognises the Lexware contact, also for returning guests.
+- **Several documents per booking (since 1.22.0b5):** down-payment and final invoice, further invoices (e.g. extras) and credit notes are assigned to the booking and added up. If the total differs from the Smoobu price, a task appears in **"Waiting for you"**. Cancellations with a credit note do not count as a difference.
+- **Change price (since 1.22.0b1):** ✎ next to the price in the booking details – direct bookings only (the portal would overwrite portal prices).
 
 #### Setup step by step
 1. **API key:** create it in Lexware under Extensions → Public API (XL plan), enter it in the settings, switch the module on (General & polling → Modules).
@@ -1471,7 +1484,8 @@ Optional module for the [Lexware Office Public API](https://developers.lexware.i
    - For **portal bookings** a flat rate, e.g. "Overnight stay [n] person(s) via [Portal]" – placeholders in the article name are replaced.
 3. **"Test connection & load articles".**
 4. **Assign lines:** "Apply template", pick the article per line. **Price per line:** "article price" always uses the Lexware price, whatever the booking costs in Smoobu. "Remainder of Smoobu price" uses the booking price minus all other lines – example: Smoobu €131 for 2 nights, cleaning €15 → stay 2 × €58. Exactly one line (usually the stay) should be "remainder", otherwise the total may differ from Smoobu; the preview shows the difference in red.
-5. Set **"Meaning of paid"** to "… according to Lexware (automatic)" – the tick in Smoobu then comes from Lexware.
+5. Set **"Meaning of paid"** to "… according to Lexware (automatic)" – the tick in Smoobu then comes from Lexware. **"Payment according to Lexware"** sets it only once Lexware marks the invoice as paid (recommended if you reconcile payments in Lexware). **"Invoice issued according to Lexware"** sets it when the invoice is finalised (e.g. when a portal collects the money).
+6. **Existing invoices:** the integration assigns invoices from the moment it is switched on; older bookings are assigned afterwards, company invoices once by hand (see above).
 
 ![Lexware: invoice in the booking details](docs/screenshots/lexware_rechnung.png) ![Lexware: preview](docs/screenshots/lexware_vorschau.png)
 
@@ -1481,7 +1495,7 @@ Settings → Cleaning & access → Photo documentation; both parts can be switch
 
 ### Occupancy optimizer (beta, since 1.22.0)
 
-For several **equivalent** units. Settings → General & polling → Occupancy optimizer: build groups, pick goal and mode. Goal "avoid gaps" moves direct bookings so no unsellable nights remain between bookings; goal "compact" fills the chosen unit first and keeps the others free as long as possible (accepting short gaps only up to "gap as compromise up to", default 1 night); optionally gaps are weighted by your occupancy per weekday (last 12 months). Same dates, same price, direct bookings only, never shortly before arrival; the integration re-reads Smoobu to verify. Mode "suggestions" (in "Waiting for you") or "automatic" (daily and after new bookings, push per move), optional guest message. Optionally the AI **reviews the rules** monthly or quarterly from figures only (no guest data) and puts suggestions into "Waiting for you" – nothing changes unless you accept it.
+For several **equivalent** units. Settings → General & polling → Occupancy optimizer: build groups, pick goal and mode. Goal "avoid gaps" moves direct bookings so no unsellable nights remain between bookings; goal "compact" fills the chosen unit first and keeps the others free as long as possible (accepting short gaps only up to "gap as compromise up to", default 1 night); optionally gaps are weighted by your occupancy per weekday (last 12 months). Same dates, same price, direct bookings only, never shortly before arrival; the integration re-reads Smoobu to verify. Mode "suggestions" (in "Waiting for you") or "automatic" (daily and after new bookings, push per move), optional guest message. Optionally the AI **reviews the rules** monthly or quarterly from figures only (no guest data) and puts suggestions into "Waiting for you" – nothing changes unless you accept it. Below the switch you see the next automatic run and the last check (since 1.22.0b7).
 
 ### Guest guide (beta, since 1.21.0)
 

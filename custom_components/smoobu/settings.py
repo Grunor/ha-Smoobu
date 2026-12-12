@@ -557,6 +557,8 @@ async def meta(hass: HomeAssistant, entry: ConfigEntry, user: Any) -> dict[str, 
             "status": dict(coordinator.lexware.status) if coordinator and getattr(coordinator, "lexware", None) else {},
             "aktiv": bool(coordinator and getattr(coordinator, "lexware", None) and coordinator.lexware.enabled),
         },
+        # v1.22.0b7: nächster Lauf der KI-Regelprüfung (Anzeige im Reiter Optimierer)
+        "optimierer_ki": coordinator.optimizer.ai_next() if coordinator and getattr(coordinator, "optimizer", None) else None,
     }
 
 

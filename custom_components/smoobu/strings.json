@@ -445,6 +445,9 @@
       "letzte_aktualisierung": {
         "name": "Last update"
       },
+      "warnungen": {
+        "name": "Warnings (7 days)"
+      },
       "letztes_ereignis": {
         "name": "Last event"
       },

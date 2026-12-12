@@ -857,6 +857,7 @@ async def async_setup_entry(
         SmoobuLastEventSensor(coordinator),
         SmoobuWebhookSensor(coordinator),
         SmoobuAssistantSensor(coordinator),
+        SmoobuWarningsSensor(coordinator),  # v1.22.0b7
     ]
     # v1.7.0: Auswertung nach Auswahl + Prognose je Wohnung
     entities += [
@@ -939,6 +940,39 @@ class SmoobuLastUpdateSensor(SmoobuEntity, SensorEntity):
     @property
     def native_value(self) -> datetime | None:
         return self.coordinator.data.last_update if self.coordinator.data else None
+
+
+class SmoobuWarningsSensor(SmoobuEntity, SensorEntity):
+    """v1.22.0b7: Warnungen und Fehler der Integration in den letzten 7 Tagen (Vorlagen ohne Daten, siehe protokoll.py)."""
+
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_icon = "mdi:alert-circle-outline"
+    _attr_state_class = SensorStateClass.MEASUREMENT
+
+    def __init__(self, coordinator: C) -> None:
+        super().__init__(coordinator, None, "warnungen")
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        from . import protokoll  # noqa: PLC0415
+
+        if (p := protokoll.get(self.hass)) is not None:
+            self.async_on_remove(p.async_listen(self.async_write_ha_state))
+
+    def _summary(self) -> dict[str, Any]:
+        from . import protokoll  # noqa: PLC0415
+
+        p = protokoll.get(self.hass)
+        return p.summary(7) if p else {"anzahl": 0, "fehler": 0, "letzte": []}
+
+    @property
+    def native_value(self) -> int:
+        return self._summary()["anzahl"]
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        s = self._summary()
+        return {"fehler": s["fehler"], "letzte": s["letzte"]}
 
 
 class SmoobuLastEventSensor(SmoobuEntity, SensorEntity):
