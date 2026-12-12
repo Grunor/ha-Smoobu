@@ -22,7 +22,7 @@
  * der Ausgabe maskiert (esc), damit kein fremdes HTML ausgeführt wird.
  */
 
-const SMOOBU_CARDS_VERSION = "1.22.0b3";
+const SMOOBU_CARDS_VERSION = "1.22.0b4";
 
 // ---------------------------------------------------------------------------
 // Texte (Deutsch; Englisch für HA-Oberflächen in anderer Sprache)
@@ -3577,7 +3577,7 @@ class SmoobuAnalyticsCard extends SmoobuCard {
       <div class="sub">${t("Rechnungsbetrag ≠ Smoobu-Preis")} (${ab.anzahl_abweichung || 0})</div>
       ${list(ab.abweichung || [], (x) => `<button class="lnk" data-bid="${x.buchung_id}">${esc(x.gast || x.buchung_id)}</button> · ${esc(x.nummer || "")}: ${m(x.rechnung)} ${t("statt")} ${m(x.smoobu)} (${x.differenz > 0 ? "+" : ""}${m(x.differenz)})`)}
       <h3>${t("Einnahmen je Monat")}</h3>
-      <div class="sub">${t("Grün = eingegangene Zahlungen (zugeordnete Rechnungen), grau = Umsatz laut Smoobu nach Anreisemonat")}</div>
+      <div class="sub">${t("Grün = eingegangene Zahlungen auf Rechnungen, die einer Buchung zugeordnet sind; grau = Umsatz laut Smoobu nach Anreisemonat")}</div>
       <div style="display:grid;gap:6px;margin-top:6px">${bars || `<div class="sub">${t("Keine Daten")}</div>`}</div>
       <h3>${t("Rechnungspositionen")}</h3>
       <div class="scroll"><table><thead><tr><th>${t("Position")}</th><th class="n">${t("Rechnungen")}</th><th class="n">${t("Menge")}</th><th class="n">${t("Betrag")}</th></tr></thead>
@@ -3586,8 +3586,7 @@ class SmoobuAnalyticsCard extends SmoobuCard {
       <h3>${t("Stornos und Gutschriften")}</h3>
       <div class="grid">${tile(t("Stornierte Rechnungen"), num(st.storniert_anzahl || 0), m(st.storniert_betrag))}
         ${tile(t("Gutschriften"), num(st.gutschriften_anzahl || 0), m(st.gutschriften_betrag))}
-        ${tile(t("Preis stornierter Buchungen (Smoobu)"), m(st.stornogebuehren_betrag), `${st.stornogebuehren_buchungen || 0} ${t("Buchungen")} · ${t("Gebühr oder Originalpreis")}`)}
-        ${tile(t("Bezahlt auf stornierte Buchungen"), m(st.einbehalten_betrag), `${st.einbehalten_buchungen || 0} ${t("Buchungen")}`)}</div>
+        ${tile(t("Stornogebühren (bezahlt)"), m(st.einbehalten_betrag), `${st.einbehalten_buchungen || 0} ${t("Buchungen")}`)}</div>
       <h3>${t("Umsatzsteuer laut Lexware")}</h3>
       <div class="scroll"><table><thead><tr><th>${t("Quartal")}</th><th class="n">${t("Satz")}</th><th class="n">${t("Netto")}</th><th class="n">${t("Steuer")}</th></tr></thead>
         <tbody>${vatRows || `<tr><td colspan="4" class="empty">${t("Keine Daten")}</td></tr>`}</tbody></table></div>`;

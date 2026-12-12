@@ -92,9 +92,10 @@ def reconciliation(vouchers: list[dict[str, Any]], rechnungen: dict[str, dict[st
     for r in records.values():
         dep = _d(r.get("abreise"))
         arr = _d(r.get("anreise"))
-        # Storno mit Preis in Smoobu: vielleicht Stornogebühr (oder stehen gebliebener Originalpreis) → zum Prüfen listen
-        fee = bool(r.get("storniert")) and float(r.get("brutto") or 0) > 0
-        if (r.get("storniert") and not fee) or r.get("blockiert") or not dep or not start <= dep <= end:
+        # Stornos nicht listen: Smoobu lässt bei Stornos meist den Originalpreis stehen (Echtdaten Betreiber 12.12.2026);
+        # eine Gebührenrechnung wird trotzdem zugeordnet, wenn es sie gibt
+        fee = False
+        if r.get("storniert") or r.get("blockiert") or not dep or not start <= dep <= end:
             continue
         if active_since and arr and arr < active_since:
             continue

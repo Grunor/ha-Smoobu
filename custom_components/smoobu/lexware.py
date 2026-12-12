@@ -65,6 +65,7 @@ DEFAULTS: dict[str, Any] = {
 POLL_EVERY = timedelta(hours=1)
 WEBHOOK_EVENTS = ("invoice.created", "invoice.status.changed", "payment.changed")  # created: v1.22.0b1 (#27)
 BACK_DAYS = 60   # „Rechnung fehlt“ höchstens so weit zurück (Abreise)
+DISCOVER_DAYS = 400  # v1.22.0b4: Belege aus Lexware auch für ältere Buchungen zuordnen (Statistik), Abreise bis so weit zurück
 KEEP_DAYS = 400
 
 
@@ -461,7 +462,7 @@ class LexwareModule:
     # --- In Lexware angelegte Rechnungen (v1.22.0b1, #27) -----------------
     def _open_records(self, today: date) -> list[dict[str, Any]]:
         """Buchungen, zu denen (weitere) Belege in Lexware stehen könnten – auch mit Rechnung (Abschläge)."""
-        since = date.fromisoformat(self.data.get("aktiv_seit") or today.isoformat()) - timedelta(days=BACK_DAYS)
+        since = today - timedelta(days=DISCOVER_DAYS)
         # v1.22.0b3 (Hinweis Betreiber): stornierte Buchungen mit Preis = Stornogebühr → auch dafür gibt es Rechnungen
         return [r for r in self.c.records_all()
                 if (not r.get("storniert") or float(r.get("brutto") or 0) > 0) and not r.get("blockiert") and r.get("anreise")
@@ -471,7 +472,7 @@ class LexwareModule:
 
     async def _vouchers(self, today: date, records: list[dict[str, Any]] | None = None) -> list[dict[str, Any]]:
         """Belegliste ab dem ältesten Buchungseingang der betrachteten Buchungen (Abschläge entstehen oft früh)."""
-        since = date.fromisoformat(self.data.get("aktiv_seit") or today.isoformat()) - timedelta(days=BACK_DAYS)
+        since = today - timedelta(days=DISCOVER_DAYS)
         for r in records or []:
             d = str(r.get("erstellt") or r.get("anreise") or "")[:10]
             if d and d < since.isoformat():

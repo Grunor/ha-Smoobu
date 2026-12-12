@@ -8,6 +8,16 @@ Changes are collected on the `develop` branch under "Unreleased". A release is c
 
 ## Unveröffentlicht / Unreleased
 
+## 1.22.0b4 – 2026-12-12
+
+**Deutsch**
+- Lexware: Belege werden auch älteren Buchungen zugeordnet (Abreise bis 400 Tage zurück) – für vollständige Statistiken; „Rechnung fehlt“ gilt weiter erst ab dem Einschalten.
+- Statistik: Kachel „Preis stornierter Buchungen“ entfernt und Stornos nicht mehr unter „ohne Rechnung“ – Smoobu lässt bei Stornos meist den Originalpreis stehen. Stornogebühren zählen nur, wenn sie auf einer Rechnung bezahlt wurden.
+
+**English**
+- Lexware: vouchers are linked to older bookings too (departure up to 400 days back) for complete statistics.
+- Statistics: removed the "price of cancelled bookings" tile and cancelled bookings from "without invoice" – Smoobu usually keeps the original price; cancellation fees count only when paid on an invoice.
+
 ## 1.22.0b3 – 2026-12-12
 
 **Deutsch**

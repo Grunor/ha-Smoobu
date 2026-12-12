@@ -43,7 +43,7 @@ def test_statistiken():
     op = out["offene_posten"]
     assert op["offen"] == 99 and op["ueberfaellig"] == 99 and op["liste_ueberfaellig"][0]["nummer"] == "RE-9"
     ab = out["abgleich"]
-    assert [(x["buchung_id"], x["storno"]) for x in ab["ohne_rechnung"]] == [(2, False), (4, True)]  # Stornogebühr erwartet Rechnung
+    assert [x["buchung_id"] for x in ab["ohne_rechnung"]] == [2]  # Stornos nicht (Smoobu lässt den Preis stehen)
     assert [x["id"] for x in ab["ohne_buchung"]] == ["b"]
     assert ab["abweichung"][0]["differenz"] == 15.0
     assert {x["monat"]: x["eingang"] for x in out["einnahmen"]} == {"2027-01": 250.0, "2027-02": 115.0}
