@@ -219,6 +219,31 @@ class PhotoDocs:
         self.c.async_update_listeners()
         return m
 
+    async def delete_report(self, mid: str) -> None:
+        """v1.22.2: verworfene Meldung samt Fotos sofort löschen (z. B. Test). Nur „verworfen“ – freigegebene
+        Meldungen haben einen Vermerk beim Gast und eine Notiz in Smoobu und bleiben nachvollziehbar."""
+        m = self.data["meldungen"].get(mid)
+        if m is None:
+            raise ValueError("not_found")
+        if m["status"] != "verworfen":
+            raise ValueError("only_discarded")
+        self.data["meldungen"].pop(mid)
+        used = {n for x in self.data["meldungen"].values() for n in x["fotos"]} | \
+               {n for d in self.data["reinigung"].values() for v in (d.get("fotos") or {}).values() for n in v}
+        drop = {n for n in m["fotos"] if n not in used}
+        for name in drop:
+            self.data["besitzer"].pop(name, None)
+
+        def unlink() -> None:
+            for name in drop:
+                p = self.dir() / name
+                if IMG_RE.fullmatch(name) and p.is_file():
+                    p.unlink(missing_ok=True)
+
+        await self.hass.async_add_executor_job(unlink)
+        await self._save()
+        self.c.async_update_listeners()
+
     def guest_notes(self, record: dict[str, Any]) -> list[dict[str, Any]]:
         keys = _guest_keys(record)
         out = []

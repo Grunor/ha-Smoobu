@@ -2355,7 +2355,8 @@ def ws_fotos_get(hass: HomeAssistant, connection: websocket_api.ActiveConnection
     from .fotodoku import KATEGORIEN  # noqa: PLC0415
 
     out: dict[str, Any] = {"a": docs.on_a, "b": docs.on_b, "ki": bool(c.config_entry.options.get("foto_ki")),
-                           "kategorien": KATEGORIEN, "freigeben": approver}
+                           "kategorien": KATEGORIEN, "freigeben": approver,
+                           "loeschen": "einstellungen" in rights}  # v1.22.2
     see_all = bool(rights & {"reinigung_zuweisen", "einstellungen"})
     uid = getattr(connection.user, "id", None)
     vis = lambda m: see_all or m.get("von_id") == uid  # noqa: E731
@@ -2379,7 +2380,7 @@ def ws_fotos_get(hass: HomeAssistant, connection: websocket_api.ActiveConnection
 
 
 @websocket_api.websocket_command({vol.Required("type"): "smoobu/fotos/set", **_TARGET,
-                                  vol.Required("aktion"): vol.In(["melden", "freigeben", "verwerfen", "erledigt", "punkt", "ki_erledigt"]),
+                                  vol.Required("aktion"): vol.In(["melden", "freigeben", "verwerfen", "erledigt", "punkt", "ki_erledigt", "loeschen"]),
                                   vol.Optional("reinigung"): vol.All(str, vol.Length(max=40)),
                                   vol.Optional("meldung_id"): vol.All(str, vol.Length(max=20)),
                                   vol.Optional("kategorie"): vol.All(str, vol.Length(max=20)),
@@ -2396,7 +2397,7 @@ async def ws_fotos_set(hass: HomeAssistant, connection: websocket_api.ActiveConn
     a = msg["aktion"]
     need = {"melden": {"reinigung"}, "punkt": {"reinigung"}, "freigeben": {"gaeste", "reinigung_zuweisen"},
             "verwerfen": {"gaeste", "reinigung_zuweisen"}, "erledigt": {"gaeste", "reinigung_zuweisen"},
-            "ki_erledigt": {"reinigung_zuweisen"}}[a]
+            "ki_erledigt": {"reinigung_zuweisen"}, "loeschen": {"einstellungen"}}[a]  # v1.22.2: löschen nur mit „Einstellungen“
     ok = need <= rights or (a in ("melden", "punkt") and "reinigung_zuweisen" in rights)
     if not ok:
         connection.send_error(msg["id"], "unauthorized", "Keine Berechtigung")
@@ -2409,6 +2410,9 @@ async def ws_fotos_set(hass: HomeAssistant, connection: websocket_api.ActiveConn
             res = {"dokumentiert": await docs.add_cleaning_photos(msg.get("reinigung") or "", msg.get("punkt") or "", msg["fotos"], user)}
         elif a == "ki_erledigt":
             await docs.ai_finding_done(msg.get("reinigung") or "")
+            res = {"ok": True}
+        elif a == "loeschen":
+            await docs.delete_report(msg.get("meldung_id") or "")
             res = {"ok": True}
         else:
             res = await docs.decide(msg.get("meldung_id") or "", {"freigeben": "freigeben", "verwerfen": "verwerfen",

@@ -22,12 +22,13 @@
  * der Ausgabe maskiert (esc), damit kein fremdes HTML ausgeführt wird.
  */
 
-const SMOOBU_CARDS_VERSION = "1.22.1";
+const SMOOBU_CARDS_VERSION = "1.22.2";
 
 // ---------------------------------------------------------------------------
 // Texte (Deutsch; Englisch für HA-Oberflächen in anderer Sprache)
 // ---------------------------------------------------------------------------
 const EN = {
+  "Endgültig löschen": "Delete permanently", "Meldung und Fotos endgültig löschen?": "Delete report and photos permanently?",
   // v1.22.0b7
   "Nächster automatischer Lauf": "Next automatic run", "Kein automatischer Lauf geplant": "No automatic run scheduled",
   "Automatik ist aus": "automation is off", "KI ist in den Einstellungen gesperrt": "AI is blocked in the settings",
@@ -4210,7 +4211,8 @@ class SmoobuBookingDialog extends HTMLElement {
     return `<div><h3>📸 ${t("Dokumentation Reinigung")}${beta("fotodoku")}</h3>
       ${(F.meldungen || []).map((m) => `<div style="margin-bottom:8px"><b>⚠️ ${esc(t(F.kategorien?.[m.kategorie] || m.kategorie))}</b> · <span class="badge">${t(st[m.status] || m.status)}</span>
         <div class="sub">${fdate(m.zeit)}${m.von ? ` · ${esc(m.von)}` : ""}</div><div>${esc(m.text_freigabe || m.text || "")}</div>
-        ${m.ki?.text ? `<div class="sub">🤖 ${esc(m.ki.text)}</div>` : ""}<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">${thumbs(m._urls || [])}</div></div>`).join("")}
+        ${m.ki?.text ? `<div class="sub">🤖 ${esc(m.ki.text)}</div>` : ""}<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">${thumbs(m._urls || [])}</div>
+        ${m.status === "verworfen" && F.loeschen ? `<div style="margin-top:4px"><button class="btn flat" data-act="fotodel:${esc(m.id)}">🗑 ${t("Endgültig löschen")}</button></div>` : ""}</div>`).join("")}
       ${(F._docs || []).filter((d) => d.urls.length).map((d) => `<div class="sub">${t("Reinigungsfotos")} ${fdate(d.zeit)}</div><div style="display:flex;gap:6px;flex-wrap:wrap">${thumbs(d.urls)}</div>`).join("")}</div>`;
   }
   priceForm(b) {
@@ -4582,6 +4584,13 @@ class SmoobuBookingDialog extends HTMLElement {
     if (a === "addrcancel") { this.addrEdit = false; return this.render(); }
     if (a === "price") { this.priceEdit = true; return this.render(); }
     if (a === "pricecancel") { this.priceEdit = false; return this.render(); }
+    if (a.startsWith("fotodel:")) { // v1.22.2: verworfene Meldung samt Fotos löschen (Recht „Einstellungen“)
+      if (!(await confirmDialog(t("Meldung und Fotos endgültig löschen?")))) return;
+      try {
+        await this.store.ws("smoobu/fotos/set", { ...this.target, entry_id: this.foto?._eid || this.target.entry_id, aktion: "loeschen", meldung_id: a.slice(8) }, { cache: false });
+        toast(t("Gelöscht")); return this.load();
+      } catch (e) { toast(`${t("Fehler")}: ${e.message || e}`); return; }
+    }
     if (a === "pricesave") {
       const b = this.data?.buchung || {}, cur = this.apt?.currency || "EUR";
       const preis = Number(v("p_preis")), anz = v("p_anz");

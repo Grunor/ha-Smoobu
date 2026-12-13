@@ -8,6 +8,14 @@ Changes are collected on the `develop` branch under "Unreleased". A release is c
 
 ## Unveröffentlicht / Unreleased
 
+## 1.22.2 – 2026-12-13
+
+**Deutsch**
+- Foto-Dokumentation: verworfene Auffälligkeiten lassen sich in den Buchungsdetails „Endgültig löschen“ (Meldung und Fotos sofort, Recht „Einstellungen“) – z. B. nach einem Test. Freigegebene Meldungen bleiben nachvollziehbar.
+
+**English**
+- Photo documentation: discarded issue reports can be "Deleted permanently" in the booking details (report and photos immediately, "Settings" right) – e.g. after a test. Approved reports stay traceable.
+
 ## 1.22.1 – 2026-12-13
 
 **Deutsch**

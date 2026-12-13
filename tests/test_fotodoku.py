@@ -66,6 +66,20 @@ async def test_ablauf(hass, setup, hass_ws_client, hass_client, aioclient_mock):
     assert docs.guest_notes({**rec, "id": 999})[0]["text"] == "Glas gesprungen"
     await ws.send_json({"id": 16, "type": "smoobu/fotos/get", "reservation_id": 1})
     assert len((await ws.receive_json())["result"]["meldungen"]) == 1
+    # v1.22.2: löschen nur „verworfen“; freigegebene bleiben
+    await ws.send_json({"id": 17, "type": "smoobu/fotos/set", "aktion": "loeschen", "meldung_id": m["id"]})
+    assert (await ws.receive_json())["error"]["message"] == "only_discarded"
+    await ws.send_json({"id": 18, "type": "smoobu/fotos/set", "aktion": "melden", "reinigung": key, "kategorie": "schaden",
+                        "text": "Test", "fotos": [name]})
+    m2 = (await ws.receive_json())["result"]
+    await ws.send_json({"id": 19, "type": "smoobu/fotos/set", "aktion": "verwerfen", "meldung_id": m2["id"]})
+    assert (await ws.receive_json())["result"]["status"] == "verworfen"
+    await ws.send_json({"id": 20, "type": "smoobu/fotos/get", "reservation_id": 1})
+    assert (await ws.receive_json())["result"]["loeschen"] is True
+    await ws.send_json({"id": 21, "type": "smoobu/fotos/set", "aktion": "loeschen", "meldung_id": m2["id"]})
+    assert (await ws.receive_json())["success"]
+    assert m2["id"] not in docs.data["meldungen"]
+    assert (docs.dir() / name).is_file()  # Foto wird noch von Reinigung/anderer Meldung genutzt → bleibt
 
 
 async def test_reinigungskraft_rechte(hass, setup, hass_ws_client, hass_read_only_user, hass_read_only_access_token):  # noqa: F811
@@ -79,3 +93,5 @@ async def test_reinigungskraft_rechte(hass, setup, hass_ws_client, hass_read_onl
     await ws.send_json({"id": 2, "type": "smoobu/fotos/get"})
     r = (await ws.receive_json())["result"]
     assert r["freigeben"] is False and r["offen"] == []
+    await ws.send_json({"id": 3, "type": "smoobu/fotos/set", "aktion": "loeschen", "meldung_id": "x"})
+    assert (await ws.receive_json())["error"]["code"] == "unauthorized"

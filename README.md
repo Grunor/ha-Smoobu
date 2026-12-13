@@ -636,7 +636,7 @@ Einstellungen → Reinigung & Zugang → Foto-Dokumentation. Beide Teile sind ei
 
 - **Auffälligkeiten:** Im Reinigungsboard über 📸 Schaden, starke Verschmutzung, Fehlendes/Diebstahl, Defekt oder Sonstiges mit Fotos und Text melden. Verwaltung/Betrieb bekommen einen Push und geben in „Wartet auf dich“ frei oder verwerfen. Freigegeben → interne Notiz an der Buchung in Smoobu (für den Gast unsichtbar, ohne Fotos) und Vermerk beim Gast in der Integration, der bei künftigen Buchungen in den Buchungsdetails erscheint. (Smoobu-Gäste lassen sich per API nicht ändern, deshalb lokal.)
 - **Reinigung dokumentieren:** Prüfpunkte je Wohnung (z. B. „Bad komplett“), optional mit Referenzfoto „so soll es aussehen“; je Wohnung wählbar, ob die Fotos Pflicht vor „Erledigt“ sind.
-- **Fotos** werden am Handy verkleinert und nur in Home Assistant gespeichert (`/config/smoobu_fotos/`). Sehen dürfen sie, wer Reinigungen zuweisen darf, und die Person, die sie gemacht hat. Aufbewahrung einstellbar (Standard: Auffälligkeiten 12 Monate nach Abschluss, Reinigungsfotos 30 Tage).
+- **Fotos** werden am Handy verkleinert und nur in Home Assistant gespeichert (`/config/smoobu_fotos/`). Sehen dürfen sie, wer Reinigungen zuweisen darf, und die Person, die sie gemacht hat. Aufbewahrung einstellbar (Standard: Auffälligkeiten 12 Monate nach Abschluss, Reinigungsfotos 30 Tage). Verworfene Meldungen (z. B. ein Test) lassen sich in den Buchungsdetails sofort **„Endgültig löschen“** (Recht „Einstellungen“, ab 1.22.2).
 - **KI (optional, Standard aus):** kurze Einschätzung zu gemeldeten Auffälligkeiten; Vergleich der Reinigungsfotos mit dem Referenzfoto, Abweichungen als Aufgabe. Die Fotos gehen dafür an euren KI-Anbieter.
 
 ### Auslastungsoptimierer (Beta, ab 1.22.0)
@@ -1487,7 +1487,7 @@ Optional module for the [Lexware Office Public API](https://developers.lexware.i
 
 ### Photo documentation for cleaning (beta, since 1.22.0)
 
-Settings → Cleaning & access → Photo documentation; both parts can be switched on separately (off by default). **Issues:** report damage, dirt, missing items/theft, defects with photos from the cleaning board; management approves in "Waiting for you" → internal note on the Smoobu booking and a note on the guest shown at future bookings. **Cleaning checkpoints** per unit, optionally with a reference photo and optionally mandatory before "done". Photos are downsized and stored only in Home Assistant, visible to those who may assign cleanings and to the person who took them; retention adjustable. Optional AI assessment / comparison with the reference photo (off by default).
+Settings → Cleaning & access → Photo documentation; both parts can be switched on separately (off by default). **Issues:** report damage, dirt, missing items/theft, defects with photos from the cleaning board; management approves in "Waiting for you" → internal note on the Smoobu booking and a note on the guest shown at future bookings. **Cleaning checkpoints** per unit, optionally with a reference photo and optionally mandatory before "done". Photos are downsized and stored only in Home Assistant, visible to those who may assign cleanings and to the person who took them; retention adjustable. Discarded reports (e.g. a test) can be **"Deleted permanently"** in the booking details ("Settings" right, since 1.22.2). Optional AI assessment / comparison with the reference photo (off by default).
 
 ### Occupancy optimizer (beta, since 1.22.0)
 
