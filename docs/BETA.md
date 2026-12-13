@@ -9,14 +9,6 @@ Rule (maintainer, 29 Nov 2026): every new feature carries a **BETA** label in th
 
 | ID | Funktion / Feature | seit / since | Wo / where |
 |---|---|---|---|
-| `umsatzsteuer` | Umsatzsteuer (optional) / VAT | 1.20.0b1 | Einstellungen → Umsatzsteuer, Umschalter Finanzen/Statistik |
-| `lexware` | Lexware Office | 1.20.0b1 | Modul, Reiter Lexware, Buchungsdetails, Aufgaben |
-| `bedeutung_bezahlt` | Bedeutung „bezahlt“ je Kanalgruppe / meaning of "paid" | 1.20.0b1 | Reiter Lexware bzw. Preise & Kanäle |
-| `reinigung_planen` | Reinigung später planen mit Sperre / plan cleaning later | 1.20.0b1 | Reinigungsboard, Buchungsdetails |
-| `tuercode_gueltig` | Statischer Türcode mit Gültigkeit und nächstem Code / static door code validity | 1.20.0b1 | Einstellungen → Türcodes |
-| `zugang` | Zugangs-Anleitung für Reinigungskräfte / access guide | 1.20.0b4 | Einstellungen → Benutzer & Rechte |
-| `sperre_titel` | Titel von Sperrzeiten / block titles | 1.20.0b6 | Kalender-Maske, Buchungsdetails |
-| `kalender_neu` | Sperre/Direktbuchung über „＋“ anlegen / add block or booking | 1.20.0b6 | Kalender |
 | `reinigung_anbieten` | Offene Reinigungen per Push anbieten (Button „Übernehmen“) / offer open cleanings | 1.21.0b1 | Einstellungen → Reinigung & Zugang |
 | `arbeitszeiten` | Arbeitszeiten und Abwesenheiten je Reinigungskraft / working hours and absences per cleaner | 1.21.0b2 | Einstellungen → Reinigung & Zugang, Reinigungsboard „Meine Zeiten“ |
 | `adresse` | Anschrift beim Anlegen („＋“) und in den Buchungsdetails (ab 1.22.0b1 aus dem Smoobu-Gast, Änderungen lokal) / guest address | 1.21.0b9 | Kalender-Maske, Buchungsdetails → Gast |
@@ -34,3 +26,5 @@ Rule (maintainer, 29 Nov 2026): every new feature carries a **BETA** label in th
 | `gaestemappe_domain` | Eigene Adresse für die Gästemappe (#31) / own domain for the guest guide | 1.22.0b1 | Einstellungen → Gäste |
 
 Freigegeben (Betreiber, 03.12.2026) / approved: `umbuchen`, `reinigung_nachtragen`, `person_aufbewahren`, `reinigungszeit_person`, `netzanteil` (alle bis einschließlich 1.19 / all up to and including 1.19).
+
+Freigegeben (Betreiber, 12.12.2026, mit 1.22.0) / approved: `umsatzsteuer`, `lexware`, `bedeutung_bezahlt`, `reinigung_planen`, `tuercode_gueltig`, `zugang`, `sperre_titel`, `kalender_neu`.

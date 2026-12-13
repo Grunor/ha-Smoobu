@@ -22,7 +22,7 @@
  * der Ausgabe maskiert (esc), damit kein fremdes HTML ausgeführt wird.
  */
 
-const SMOOBU_CARDS_VERSION = "1.22.0b7";
+const SMOOBU_CARDS_VERSION = "1.22.0";
 
 // ---------------------------------------------------------------------------
 // Texte (Deutsch; Englisch für HA-Oberflächen in anderer Sprache)
@@ -72,7 +72,7 @@ const EN = {
   "Hund erkannt – Anzahl eintragen": "Dog detected – enter number", "Firmenname fehlt": "Company name missing",
   "Summe weicht vom Smoobu-Preis ab": "Total differs from the Smoobu price", "Rechnungsdatum liegt in der Zukunft (vordatiert)": "Invoice date is in the future (forward-dated)",
   "Rest-Preis weicht deutlich vom Artikelpreis ab (Rabatt/Saisonpreis?)": "Remainder price differs clearly from the article price (discount/seasonal price?)",
-  "Lexware (Beta)": "Lexware (beta)", "Lexware einschalten": "Enable Lexware", "API-Key": "API key", "Verbindung": "Connection",
+  "Lexware": "Lexware", "Lexware einschalten": "Enable Lexware", "API-Key": "API key", "Verbindung": "Connection",
   "Verbindung testen & Artikel laden": "Test connection & load articles", "Artikel": "Articles", "verbunden": "connected", "Lexware verbunden": "Lexware connected",
   "Abgleich per Webhook": "Sync via webhook", "Haken in Smoobu setzen": "Set ticks in Smoobu", "Positionen – Direktbuchungen": "Lines – direct bookings",
   "Positionen – Portal-Buchungen": "Lines – portal bookings", "Zeile": "Line", "Vorlage übernehmen": "Use template", "Zahlungstext": "Payment text",
@@ -841,14 +841,6 @@ const BETA = {
   stammgast_vorlieben: ["1.21.0b11", "Vorlieben und Wunschtemperatur von Stammgästen (nur mit Einwilligung, nur lokal)"],
   tuercode_person: ["1.21.0b10", "Persönlicher Türcode je Reinigungskraft – nur im Zeitfenster der zugewiesenen Reinigung im Schloss"],
   adresse: ["1.21.0b9", "Anschrift aus dem Smoobu-Gast; Änderungen werden in Home Assistant gespeichert (ab 1.22.0b1), nicht in Smoobu"],
-  umsatzsteuer: ["1.20.0b1", "Umsatzsteuer: Beträge ohne USt in Finanzen, Statistik und Sensoren"],
-  lexware: ["1.20.0b1", "Lexware-Anbindung ist neu und noch nicht mit einem echten Lexware-Konto bestätigt – jeden Entwurf in Lexware prüfen"],
-  bedeutung_bezahlt: ["1.20.0b1", "Bedeutung des Hakens „bezahlt“ je Kanalgruppe"],
-  reinigung_planen: ["1.20.0b1", "Reinigung später planen – sperrt die Nächte dazwischen automatisch in Smoobu"],
-  tuercode_gueltig: ["1.20.0b1", "Statischer Türcode mit Gültigkeit und nächstem Code"],
-  zugang: ["1.20.0b4", "Zugangs-Anleitung für Reinigungskräfte"],
-  sperre_titel: ["1.20.0b6", "Titel von Sperrzeiten aus Smoobu"],
-  kalender_neu: ["1.20.0b6", "Sperre oder Direktbuchung über die Kalender-Maske anlegen"],
   reinigung_anbieten: ["1.21.0b1", "Offene Reinigungen per Push mit Button „Übernehmen“ anbieten"],
   arbeitszeiten: ["1.21.0b2", "Arbeitszeiten und Abwesenheiten je Reinigungskraft (wirkt auf das Anbieten offener Reinigungen)"],
 };
@@ -7281,7 +7273,7 @@ const SET_TABS = [
   // v1.20.0: Umsatzsteuer (optional) – Grundschalter, „USt-pflichtig seit“, Sätze, Zuordnung, Kosten
   ["umsatzsteuer", "Umsatzsteuer"],
   // v1.20.0 (BETA): Lexware Office – Rechnungsentwürfe, Zahlungsstand, Bedeutung „bezahlt“
-  ["lexware", "Lexware (Beta)"],
+  ["lexware", "Lexware"],
 ];
 // v1.20.0: Regelzeilen – Mengenarten und Bedingungen (Schlüssel wie lexware_regeln.py)
 const LEX_QTY = { pauschal: "pauschal (1)", nacht: "je Nacht", person: "je Person", person_nacht: "je Person und Nacht",
@@ -7302,7 +7294,6 @@ const PUSH_INFO = {
   briefing: ["Tagesbriefing", "Zusammenfassung des Tages zur festen Uhrzeit."],
   luecken: ["Nicht buchbare Lücken", "Lücken, die der Mindestaufenthalt sperrt – zur festen Uhrzeit."],
   // v1.20.0 (BETA)
-  lexware: ["Rechnungen & Zahlungen (Lexware, Beta)", "Zahlungseingang, Anzahlung fehlt (Storno möglich), Restzahlung am Anreisetag offen."],
   tuercode: ["Türcode", "Statischer Türcode läuft bald ab (kein nächster eingetragen) oder eine Buchung hat keinen gültigen Code."],
 };
 const PUSH_TIME = { zahlung: "notify_zahlung_time", briefing: "assist_briefing_time", luecken: "notify_luecken_time" };
@@ -8326,7 +8317,7 @@ class SmoobuSettingsCard extends SmoobuCard {
         ${this.fld("Kosten", this.sw("module_kosten", "Kosten"), "Variable Kosten, Deckungsbeitrag in Finanzen und Statistik, Zählermessung, Nebenkosten-Upload. Aus: nur Umsatz und Provisionen.", "module_kosten")}
         ${this.fld("Preise", this.sw("module_preise", "Preise"), "Bewertung & Empfehlung, Preis- und Last-Minute-Aufgaben, Aufschläge, Genius und Last-Minute-Einstellungen (Reiter Preise & Kanäle). Preise im Kalender setzen bleibt möglich.", "module_preise")}
         ${/* v1.20.0b3 (Wunsch Betreiber 28.11.2026): Lexware als Modul – gleiche Option wie bisher (lexware_enabled), Standard aus */ ""}
-        ${this.fld("Lexware Office (Beta)", this.sw("lexware_enabled", "Lexware Office"), "Rechnungsentwürfe, Zahlungsstand und Hinweise in „Wartet auf dich“ (ab Tarif XL). An: Reiter „Lexware (Beta)“ erscheint – dort API-Key oder Testmodus eintragen.", "lexware_enabled")}</div></div>`;
+        ${this.fld("Lexware Office", this.sw("lexware_enabled", "Lexware Office"), "Rechnungsentwürfe, Zahlungsstand und Hinweise in „Wartet auf dich“ (ab Tarif XL). An: Reiter „Lexware (Beta)“ erscheint – dort API-Key oder Testmodus eintragen.", "lexware_enabled")}</div></div>`;
     return `${mods}${board}${this.optimizerBlock(meta)}<div class="grp"><div class="gh"><div class="grow"><b>${t("Abruf")}</b></div></div><div class="gb">
         ${this.fld("Webhook (Echtzeit)", this.sw("use_webhook", "Webhook"), "Smoobu meldet Änderungen sofort über Nabu Casa.")}
         ${this.fld("Abfrageintervall", this.numIn("scan_interval", 1, 120, 1, "min"), "Zusätzlicher Abgleich neben dem Webhook.", "scan_interval")}

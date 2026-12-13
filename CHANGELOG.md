@@ -8,6 +8,30 @@ Changes are collected on the `develop` branch under "Unreleased". A release is c
 
 ## Unveröffentlicht / Unreleased
 
+## 1.22.0 – 2026-12-13
+
+**Deutsch**
+- Stabiler Release mit allen Änderungen der Betas 1.22.0b1–1.22.0b7. Die wichtigsten Neuerungen:
+  - **Foto-Dokumentation der Reinigung (BETA, #5, optional, Standard aus):** Auffälligkeiten mit Fotos melden und freigeben, Prüfpunkte fotografieren, optionale KI-Auswertung
+  - **Auslastungsoptimierer (BETA, #29)** und optionale **KI-Regelprüfung**; **Stil- und Entscheidungsprofil** des Assistenten (BETA, optional)
+  - **Anschrift (#26, #30, BETA):** korrekt aus dem Smoobu-Gast, Hinweis „Anschrift fehlt“, Autovervollständigung (PLZ/Ort offline, Straßen optional online); **Preis ändern (#28, BETA)**; **Gästemappe unter eigener Domain (#31, BETA)**
+  - **Lexware:** Rechnungen aus Lexware automatisch zuordnen (#27), Abschlags-/Schluss- und weitere Rechnungen sowie Gutschriften je Buchung, ältere Buchungen, Abweichungs-Aufgabe, **Lexware-Statistiken** in Finanzen (BETA)
+  - **Diagnose-Sensor „Warnungen (7 Tage)“**; nächster automatischer Lauf für Stilprofil und KI-Regelprüfung sichtbar
+  - BETA-Kennzeichnung entfernt für Umsatzsteuer, Lexware Office, Bedeutung „bezahlt“, Reinigung später planen, Türcode mit Gültigkeit, Zugangs-Anleitung, Titel von Sperrzeiten und „＋“ im Kalender
+  - README: Einrichtung für alle neuen Funktionen (DE + EN)
+- **Hinweise beim Umstieg von 1.21.x:** keine geänderten Entitäts-IDs; neuer Diagnose-Sensor; nach dem Update Home Assistant neu starten; neue Funktionen sind standardmäßig aus
+
+**English**
+- Stable release with all changes of betas 1.22.0b1–1.22.0b7. Main changes:
+  - **Photo documentation for cleaning (BETA, #5, optional, off by default):** report issues with photos and approve them, photograph checklist items, optional AI review
+  - **Occupancy optimizer (BETA, #29)** and optional **AI rule check**; **style and decision profile** of the assistant (BETA, optional)
+  - **Address (#26, #30, BETA):** correctly taken from the Smoobu guest, "address missing" hint, autocomplete (postal code/place offline, streets optionally online); **change price (#28, BETA)**; **guest guide on your own domain (#31, BETA)**
+  - **Lexware:** match invoices written in Lexware automatically (#27), down-payment/closing/further invoices and credit notes per booking, older bookings, deviation task, **Lexware statistics** in Finances (BETA)
+  - **Diagnostic sensor "Warnings (7 days)"**; next automatic run of style profile and AI rule check shown
+  - BETA label removed for VAT, Lexware Office, meaning of "paid", plan cleaning later, door code validity, access guide, block titles and "＋" in the calendar
+  - README: setup for all new features (DE + EN)
+- **Upgrading from 1.21.x:** no entity ID changes; new diagnostic sensor; restart Home Assistant after the update; new features are off by default
+
 ## 1.22.0b7 – 2026-12-12
 
 **Deutsch**

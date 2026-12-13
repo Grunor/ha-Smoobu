@@ -683,7 +683,7 @@ class SmoobuOptionsFlow(OptionsFlow):
                 # Gleiches für ein geleertes „Daten abrufen seit“ → wieder „Jahre Historie“
                 if not self._general.get(CONF_HISTORY_SINCE):
                     merged.pop(CONF_HISTORY_SINCE, None)
-                # v1.20.0: noch ein Schritt „Lexware Office (Beta)“
+                # v1.20.0: noch ein Schritt „Lexware Office“
                 self._merged = merged
                 return await self.async_step_lexware()
         auto = all_codes(self.hass, {entry.entry_id: {}})

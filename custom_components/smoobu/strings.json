@@ -324,7 +324,7 @@
         "description": "Code per property for dashboard and pushes (up to {max} characters, letters/digits, unique across all Smoobu accounts). Empty = automatic. Automatic codes: {auto}."
       },
       "lexware": {
-        "title": "Lexware Office (beta)",
+        "title": "Lexware Office",
         "description": "Optional: draft invoices in Lexware Office (Public API, plan XL and up) and payment tracking. API key: {key}. Invoice lines (Lexware article per position) are set up in the settings card, tab \"Lexware\". BETA – please review every draft in Lexware.",
         "data": {
           "lexware_enabled": "Enable Lexware",

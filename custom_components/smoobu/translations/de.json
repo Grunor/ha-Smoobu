@@ -324,7 +324,7 @@
         "description": "Kürzel je Wohnung für Dashboard und Pushes (bis {max} Zeichen, Buchstaben/Ziffern, eindeutig über alle Smoobu-Konten). Leer = automatisch. Automatisch wären: {auto}."
       },
       "lexware": {
-        "title": "Lexware Office (Beta)",
+        "title": "Lexware Office",
         "description": "Optional: Rechnungsentwürfe in Lexware Office (Public API, ab Tarif XL) und Zahlungsüberwachung. API-Key: {key}. Die Positionen (Lexware-Artikel je Position) stellst du in der Einstellungskarte im Reiter „Lexware“ ein. BETA – bitte jeden Entwurf in Lexware prüfen.",
         "data": {
           "lexware_enabled": "Lexware einschalten",
