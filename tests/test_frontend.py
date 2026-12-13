@@ -50,3 +50,19 @@ def test_keine_doppelten_methoden_in_klassen():
         body = body.split("\n}\n")[0]
         names = Counter(re.findall(r"\n  (?:async )?([a-zA-Z_]\w*)\([^)]*\) \{", body))
         assert not [n for n, c in names.items() if c > 1 and n not in ("if", "for", "while", "switch")], names
+
+
+def test_buchungsdialog_nutzt_hass_nicht__hass():
+    """1.22.1: Der Buchungsdialog bekommt `el.hass` – `this._hass` ist dort leer (Fehler bei Buchungen mit Fotos)."""
+    js = (Path(__file__).parents[1] / "custom_components/smoobu/www/smoobu-cards.js").read_text()
+    start = js.index("class SmoobuBookingDialog")
+    end = js.index("\nclass ", start + 10)
+    assert "this._hass" not in js[start:end]
+
+
+def test_beta_label_nicht_im_feldtitel():
+    """1.22.1: fld() escaped den Titel – BETA-Abzeichen gehören in den Inhalt, sonst erscheint rohes HTML."""
+    import re
+
+    js = (Path(__file__).parents[1] / "custom_components/smoobu/www/smoobu-cards.js").read_text()
+    assert not re.search(r"this\.fld\(`[^`]*betaInline", js)

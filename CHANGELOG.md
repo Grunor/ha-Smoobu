@@ -8,6 +8,16 @@ Changes are collected on the `develop` branch under "Unreleased". A release is c
 
 ## Unveröffentlicht / Unreleased
 
+## 1.22.1 – 2026-12-13
+
+**Deutsch**
+- Buchungsdetails: Fehler „undefined is not an object (hass.callWS)“ bei Buchungen mit Fotos (Foto-Dokumentation, Fotos vom Gast) behoben.
+- Einstellungen: BETA-Abzeichen bei „Türcode je Reinigungskraft“ wird wieder als Label statt als HTML-Text angezeigt.
+
+**English**
+- Booking details: fixed error "undefined is not an object (hass.callWS)" for bookings with photos (photo documentation, guest photos).
+- Settings: BETA badge for "Door code per cleaner" is shown as a label again instead of HTML text.
+
 ## 1.22.0 – 2026-12-13
 
 **Deutsch**

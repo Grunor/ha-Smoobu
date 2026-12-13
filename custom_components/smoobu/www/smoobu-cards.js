@@ -22,7 +22,7 @@
  * der Ausgabe maskiert (esc), damit kein fremdes HTML ausgeführt wird.
  */
 
-const SMOOBU_CARDS_VERSION = "1.22.0";
+const SMOOBU_CARDS_VERSION = "1.22.1";
 
 // ---------------------------------------------------------------------------
 // Texte (Deutsch; Englisch für HA-Oberflächen in anderer Sprache)
@@ -3915,9 +3915,9 @@ class SmoobuBookingDialog extends HTMLElement {
       if (this.foto) {
         const eid = (this.store.info?.wohnungen || []).find((w) => w.apartment_id === this.data?.buchung?.wohnung_id)?.entry_id || this.target.entry_id;
         this.foto._eid = eid;
-        for (const m of this.foto.meldungen || []) m._urls = await photoUrls(this._hass, eid, m.fotos);
+        for (const m of this.foto.meldungen || []) m._urls = await photoUrls(this.hass, eid, m.fotos);
         this.foto._docs = await Promise.all(Object.values(this.foto.reinigung_docs || {}).map(async (d) =>
-          ({ zeit: d.zeit, urls: await photoUrls(this._hass, eid, Object.values(d.fotos || {}).flat()) })));
+          ({ zeit: d.zeit, urls: await photoUrls(this.hass, eid, Object.values(d.fotos || {}).flat()) })));
       }
       // v1.19.0: Türcode dieser Buchung (nur mit Recht „Gästedaten“, sonst ohne)
       this.door = await this.store.ws("smoobu/doorcode/get", { ...this.target, reservation_id: this.rid }, { cache: false }).catch(() => null);
@@ -3928,7 +3928,7 @@ class SmoobuBookingDialog extends HTMLElement {
       this.guide = await this.store.ws("smoobu/guide/get", { ...this.target, reservation_id: this.rid }, { cache: false }).catch(() => null);
       // v1.21.0b22: Fotos vom Gast – nur angemeldet; für <img> signierte Pfade
       if (this.guide?.fotos?.length) {
-        this.guide.fotosSigned = await Promise.all(this.guide.fotos.map((p) => this._hass.callWS({ type: "auth/sign_path", path: p, expires: 3600 })
+        this.guide.fotosSigned = await Promise.all(this.guide.fotos.map((p) => this.hass.callWS({ type: "auth/sign_path", path: p, expires: 3600 })
           .then((r) => r.path).catch(() => null)));
       }
       // v1.19.0: Reinigung dieser Buchung (Dauer buchbar) – nur mit Recht „Reinigung“, sonst einfach ohne
@@ -8245,7 +8245,7 @@ class SmoobuSettingsCard extends SmoobuCard {
         ${this.fld("Gültig ab", this.numIn("door_code_before_h", 0, 48, 0.5, "h vor Check-in"), "", "door_code_before_h")}
         ${this.fld("Gültig bis", this.numIn("door_code_after_h", 0, 48, 0.5, "h nach Check-out"), "", "door_code_after_h")}
         ${this.fld("In Smoobu-Notiz schreiben", this.sw("door_code_note", "In Smoobu-Notiz schreiben"), "Eigene Zeile „Türcode: … (gültig …)“; der Rest der Notiz bleibt.", "door_code_note")}
-        ${this.fld(`${t("Türcode je Reinigungskraft")}${betaInline("tuercode_person")}`, this.sw("door_code_staff", "Türcode je Reinigungskraft"), "Jede Reinigungskraft bekommt einen festen persönlichen Code. Er steht nur während ihrer zugewiesenen Reinigung im Schloss (ab Check-out bis zur nächsten Anreise) und ist nur für sie selbst sichtbar. Nur bei Schlössern mit Code-Plätzen. Kein Protokoll, wer wann aufgeschlossen hat.", "door_code_staff")}
+        ${this.fld("Türcode je Reinigungskraft", this.sw("door_code_staff", "Türcode je Reinigungskraft") + betaInline("tuercode_person"), "Jede Reinigungskraft bekommt einen festen persönlichen Code. Er steht nur während ihrer zugewiesenen Reinigung im Schloss (ab Check-out bis zur nächsten Anreise) und ist nur für sie selbst sichtbar. Nur bei Schlössern mit Code-Plätzen. Kein Protokoll, wer wann aufgeschlossen hat.", "door_code_staff")}
         ${Object.values(locks).some((l) => l.modus === "statisch") ? this.fld("Erinnerung statischer Code", this.numIn("door_code_static_remind_days", 0, 90, 1, "Tage vor Ablauf"),
           "Aufgabe und Push, wenn der statische Code bald abläuft und noch kein nächster eingetragen ist (0 = aus). Buchungen ohne gültigen Code melden sich immer.", "door_code_static_remind_days") : ""}
         ${rows}${dl("sm-schloesser", meta.schloesser)}${dl("sm-skripte", meta.skripte)}
