@@ -153,6 +153,7 @@ class SmoobuCoordinator(DataUpdateCoordinator[SmoobuData]):
         self._energy = energie.EnergyData(hass)  # v1.19.0: Stundenwerte der Zähler (im Speicher)
         self.doorcodes: Any = None  # v1.19.0: Türcodes (tuercode.DoorCodes)
         self.guestprefs: Any = None  # v1.21.0b11: Stammgast-Vorlieben (stammgast.GuestPrefs)
+        self.automsg: Any = None  # v1.24.0b1: automatische Nachrichten (nachrichten_auto.AutoMessages)
         self.fotos: Any = None  # v1.22.0b1: Foto-Dokumentation Reinigung (fotodoku.PhotoDocs, Roadmap #5)
         self.optimizer: Any = None  # v1.22.0b1: Auslastungsoptimierer (optimierer.Optimizer, Issue #29)
         self.addresses: Any = None  # v1.22.0b1: Gast-Anschriften (adressen.Addresses, Issue #26)

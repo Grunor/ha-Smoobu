@@ -186,6 +186,8 @@ def async_register(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_assistant_job)
     websocket_api.async_register_command(hass, ws_assistant_profile_pending)
     websocket_api.async_register_command(hass, ws_annual_report)
+    websocket_api.async_register_command(hass, ws_automsg_get)
+    websocket_api.async_register_command(hass, ws_automsg_preview)
     websocket_api.async_register_command(hass, ws_assistant_preview)
     websocket_api.async_register_command(hass, ws_settings_get)
     websocket_api.async_register_command(hass, ws_settings_set)
@@ -846,6 +848,50 @@ async def ws_assistant_send(hass: HomeAssistant, connection: websocket_api.Activ
         connection.send_result(msg["id"])
     except (vol.Invalid, SmoobuError) as err:
         connection.send_error(msg["id"], "assistant_error", str(err))
+
+
+def _automsg(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any], right: str) -> Any:
+    try:
+        c, _apt = _resolve(hass, msg)
+    except vol.Invalid as err:
+        connection.send_error(msg["id"], "not_found", str(err))
+        return None
+    if not _guard(connection, msg, [c], right):
+        return None
+    if getattr(c, "automsg", None) is None:
+        connection.send_error(msg["id"], "disabled", "Automatische Nachrichten nicht geladen")
+        return None
+    return c
+
+
+@websocket_api.websocket_command({vol.Required("type"): "smoobu/autonachrichten/get", **_TARGET})
+@callback
+def ws_automsg_get(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """v1.24.0b1: Auslöser, Platzhalter, Protokoll und Fehler der automatischen Nachrichten (Recht „Nachrichten lesen“)."""
+    from .nachrichten_auto import PLACEHOLDERS, TRIGGERS  # noqa: PLC0415
+
+    if (c := _automsg(hass, connection, msg, "nachrichten")) is None:
+        return
+    a = c.automsg
+    connection.send_result(msg["id"], {"an": a.enabled, "ausloeser": TRIGGERS, "platzhalter": list(PLACEHOLDERS),
+                                       "protokoll": a.data["protokoll"][:30], "fehler": a.errors(),
+                                       "regeln": [{"id": r["id"], "name": r["name"]} for r in a.rules()]})
+
+
+@websocket_api.websocket_command({vol.Required("type"): "smoobu/autonachrichten/vorschau", **_TARGET, vol.Required("regel"): dict})
+@callback
+def ws_automsg_preview(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """v1.24.0b1: Text einer (noch ungespeicherten) Regel für die nächste passende Buchung – ohne Senden."""
+    from .nachrichten_auto import validate_rules  # noqa: PLC0415
+
+    if (c := _automsg(hass, connection, msg, "einstellungen")) is None:
+        return
+    try:
+        rule = validate_rules([msg["regel"]], "x")[0]
+    except (TypeError, ValueError) as err:
+        connection.send_error(msg["id"], "invalid", str(err))
+        return
+    connection.send_result(msg["id"], c.automsg.preview(rule))
 
 
 @websocket_api.websocket_command({vol.Required("type"): "smoobu/jahresbericht", **_TARGET,

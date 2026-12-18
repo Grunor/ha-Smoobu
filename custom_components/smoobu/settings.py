@@ -316,6 +316,8 @@ def current(entry: ConfigEntry) -> dict[str, Any]:
         "foto_ki": bool(o.get("foto_ki", False)),
         "verbrauch_melden": bool(o.get("verbrauch_melden", False)),  # v1.23.0b1 (#5)
         "fewo_erinnerung": bool(o.get("fewo_erinnerung", False)),  # v1.23.0b2
+        "auto_nachrichten_an": bool(o.get("auto_nachrichten_an", False)),  # v1.24.0b1
+        "auto_nachrichten": [dict(r) for r in o.get("auto_nachrichten") or []],
         "verbrauch_liste": list(o.get("verbrauch_liste") or _supply_default()),
         # v1.22.0b1 (#29): Auslastungsoptimierer
         "optimizer_mode": o.get("optimizer_mode") or "aus",
@@ -658,6 +660,16 @@ def energy_meta(hass: HomeAssistant, coordinator: Any) -> dict[str, Any]:
 # ---------------------------------------------------------------------------
 # Schreiben: prüfen, zusammenführen, speichern
 # ---------------------------------------------------------------------------
+def _auto_rules(value: Any) -> list[dict[str, Any]]:
+    """v1.24.0b1: Regeln prüfen; `aktiv_seit` setzt die Zusammenführung (braucht die alten Regeln)."""
+    from .nachrichten_auto import validate_rules  # noqa: PLC0415
+
+    try:
+        return validate_rules(value)
+    except (TypeError, ValueError) as err:
+        raise vol.Invalid(str(err)) from err
+
+
 def _supply_default() -> list[str]:
     from .fotodoku import SUPPLY_DEFAULT  # noqa: PLC0415
 
@@ -1195,6 +1207,8 @@ FIELDS: dict[str, Any] = {
     "foto_ki": bool,
     "verbrauch_melden": bool,
     "fewo_erinnerung": bool,
+    "auto_nachrichten_an": bool,
+    "auto_nachrichten": _auto_rules,
     "verbrauch_liste": _supplies,
     "optimizer_mode": vol.In(["aus", "vorschlag", "automatisch"]),
     "optimizer_goal": vol.In(["luecken", "verdichten"]),
@@ -1414,6 +1428,16 @@ def validate(hass: HomeAssistant, entry: ConfigEntry, changes: dict[str, Any], u
     # v1.18.0: Aufgaben-Kategorien bewusst gespeichert → neue Kategorie „einrichtung“ nicht mehr automatisch ergänzen
     if CONF_TASK_CATEGORIES in changes:
         merged["task_categories_rev"] = 4  # v1.19.0: 3 = kennt „reinigung“, v1.21.0b8: 4 = kennt „buchungen“
+    # v1.24.0b1: automatische Nachrichten – „aktiv seit“ erhalten bzw. beim Einschalten setzen (nichts rückwirkend senden)
+    if "auto_nachrichten" in changes or "auto_nachrichten_an" in changes:
+        from homeassistant.util import dt as dt_util  # noqa: PLC0415
+
+        from .nachrichten_auto import validate_rules  # noqa: PLC0415
+
+        now = dt_util.now().isoformat(timespec="minutes")
+        old = [] if not entry.options.get("auto_nachrichten_an") and merged.get("auto_nachrichten_an") \
+            else list(entry.options.get("auto_nachrichten") or [])
+        merged["auto_nachrichten"] = validate_rules(merged.get("auto_nachrichten") or [], now, old)
     # Alte Schalter mitführen (wie der Options-Dialog), damit ein Downgrade dasselbe tut
     merged[CONF_ASSIST_BRIEFING] = merged["notify_briefing"]
     merged[CONF_ASSIST_GAPS] = merged["notify_luecken"]

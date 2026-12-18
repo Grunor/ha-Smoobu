@@ -100,6 +100,7 @@ from .stammgast import GuestPrefs
 from .adressen import Addresses
 from .optimierer import Optimizer
 from .fotodoku import PhotoDocs, PhotoUploadView, PhotoView
+from .nachrichten_auto import AutoMessages
 from .tuercode import DoorCodes, fill as fill_door_code
 from .lexware import LexwareModule
 from .websocket_api import NebenkostenUploadView
@@ -232,6 +233,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: SmoobuConfigEntry) -> bo
     await coordinator.lexware.async_setup()
     coordinator.assistant = SmoobuAssistant(hass, coordinator)
     await coordinator.assistant.async_setup()
+    # v1.24.0b1 (BETA): automatische Nachrichten nach Auslösern (Hauptschalter Standard aus)
+    coordinator.automsg = AutoMessages(hass, coordinator)
+    await coordinator.automsg.async_setup()
 
     # Webhook vor den Plattformen, damit der Webhook-Sensor gleich den
     # richtigen Status zeigt.
@@ -277,6 +281,8 @@ async def async_unload_entry(hass: HomeAssistant, entry: SmoobuConfigEntry) -> b
         await entry.runtime_data.fotos.async_unload()
     if getattr(entry, "runtime_data", None) and getattr(entry.runtime_data, "guide", None):
         await entry.runtime_data.guide.async_unload()
+    if getattr(entry, "runtime_data", None) and getattr(entry.runtime_data, "automsg", None):
+        await entry.runtime_data.automsg.async_unload()
     if webhook_id := entry.data.get(CONF_WEBHOOK_ID):
         webhook.async_unregister(hass, webhook_id)
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)

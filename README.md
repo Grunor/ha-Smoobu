@@ -663,6 +663,18 @@ Seite **Finanzen** → Knopf **„🧾 Jahresbericht <Jahr>“** oben rechts. Da
 - **Gästemappe – Ausflüge:** Ist beim Ort ein Link zu einer **Homepage** eingetragen, erscheint „Webseite“ und zusätzlich „Karte“ (aus Adresse bzw. Name). Karten-Links (Google Maps, Apple, OSM, komoot …) bleiben „Karte“.
 - **Gästemappe – Bewertung & Social Media:** Editor → **„Bewertung & Social Media“**: Bewertungs-Link (z. B. Google Unternehmensprofil → „Nach Rezensionen fragen“ → Link kopieren), Instagram, Facebook, Webseite – alle optional, nur `https://`. Die Links erscheinen als Buttons unter **Kontakt**; der Bewertungs-Link zusätzlich ab dem Abreisetag als „⭐ Jetzt bewerten“ im Abschnitt Abreise.
 
+### Automatische Nachrichten (Beta, ab 1.24.0b1)
+
+Einstellungen → Reiter **„KI-Assistent“** → **„✉️ Automatische Nachrichten“**: Hauptschalter (Standard **aus**), darunter Regeln. Ergänzt die Automatik von Smoobu (keine KI, keine Kosten).
+
+- **Regel anlegen:** Vorlage wählen (**Buchungsbestätigung mit Gästemappe**, **Zahlungserinnerung**, **Danke nach der Abreise**) oder „Leere Regel“. Je Regel: Name, **Auslöser** (Neue Buchung, Stornierung, Zahlung offen X Tage nach Buchung, X Tage vor Anreise, Anreisetag, Abreisetag, X Tage nach Abreise), **Tage** und **Uhrzeit** (bei Terminauslösern), Filter **Kanalgruppe** (alle/Direkt/Portale), **Kanäle** (leer = alle), **Hund** (egal/nur mit/nur ohne), **Sprache** (alle/nur Deutsch/nur nicht Deutsch), **Text** und optional ein englischer Text für Gäste, die nicht Deutsch sprechen.
+- **Platzhalter:** `{vorname}` `{nachname}` `{name}` `{portal}` `{wohnung}` `{anreise}` `{abreise}` `{naechte}` `{personen}` `{erwachsene}` `{kinder}` `{hund}` `{preis}` `{offen}` `{gaestemappe}` (persönlicher Link zur Gästemappe, wenn sie eingeschaltet ist – die Gästemappe wird dann nicht zusätzlich automatisch geschickt).
+- **👁 Vorschau** zeigt den Text für die nächste passende Buchung (ohne zu senden), sonst ein Beispiel.
+- **Was passiert:** Alle 10 Minuten prüft die Integration fällige Nachrichten und sendet sie **direkt** über Smoobu an den Gast – je Regel und Buchung **höchstens einmal**, nur Fälligkeiten **ab Aktivierung** der Regel und höchstens 2 Tage alt (nichts rückwirkend an alte Buchungen).
+- **Ein Auge darauf:** Steht derselbe Text schon im Smoobu-Verlauf (z. B. von Smoobus eigener Automatik), wird nicht doppelt gesendet (Protokoll: „vorhanden“). Schlägt das Senden fehl, versucht die Integration es weiter (2 Tage), meldet es im Sensor „Warnungen“ und als Aufgabe **„Automatische Nachricht nicht gesendet“** in „Wartet auf dich“ (Nachrichten).
+- **Beispiel:** Auslöser „X Tage vor Anreise“, 3 Tage, 10:00, nur Direktbuchungen, Text „Hallo {vorname}, in drei Tagen geht's los – alle Infos: {gaestemappe}“.
+- **Tipp:** Gleiche Nachrichten nicht in Smoobu **und** hier einrichten; später können die Smoobu-Regeln nach und nach hierher umziehen.
+
 ### Auslastungsoptimierer (Beta, ab 1.22.0)
 
 Für mehrere **gleichwertige** Unterkünfte (gleicher Preis, gleiche Größe und Ausstattung). Einstellungen → Allgemein & Abruf → Auslastungsoptimierer: Gruppen bilden, Ziel und Modus wählen.
@@ -1538,6 +1550,18 @@ Settings → Cleaning & access → Photo documentation; both parts can be switch
 - **Guest guide – checkable "Before you leave":** guests can now tap and tick the departure checklist (editor → departure → checklist, one item per line). Stored only on their phone, nothing is sent to you.
 - **Guest guide – day trips:** if a place has a link to a **homepage**, "Website" is shown plus "Map" (from address or name). Map links (Google Maps, Apple, OSM, komoot …) stay "Map".
 - **Guest guide – review & social media:** editor → **"Review & social media"**: review link (e.g. Google Business Profile → "Ask for reviews" → copy link), Instagram, Facebook, website – all optional, `https://` only. Shown as buttons under **Contact**; the review link additionally from departure day as "⭐ Write a review" in the departure section.
+
+### Automatic messages (beta, since 1.24.0b1)
+
+Settings → tab **"AI assistant"** → **"✉️ Automatic messages"**: main switch (default **off**), rules below. Complements Smoobu's own automation (no AI, no cost).
+
+- **Create a rule:** pick a template (**booking confirmation with guest guide**, **payment reminder**, **thank you after departure**) or "Empty rule". Per rule: name, **trigger** (new booking, cancellation, payment open X days after booking, X days before arrival, arrival day, departure day, X days after departure), **days** and **time** (for date triggers), filters **channel group** (all/direct/portals), **channels** (empty = all), **dog** (any/with/without), **language** (all/German only/non-German only), **text** and optionally an English text for non-German guests.
+- **Placeholders:** `{vorname}` (first name) `{nachname}` `{name}` `{portal}` `{wohnung}` (property) `{anreise}` `{abreise}` `{naechte}` (nights) `{personen}` `{erwachsene}` `{kinder}` `{hund}` `{preis}` `{offen}` (open amount) `{gaestemappe}` (personal guest guide link if enabled – the guide is then not sent automatically in addition).
+- **👁 Preview** shows the text for the next matching booking (without sending), otherwise an example.
+- **What happens:** every 10 minutes the integration checks due messages and sends them **directly** via Smoobu – **at most once** per rule and booking, only for due times **after the rule was activated** and at most 2 days old (nothing retroactive).
+- **Keeping an eye on it:** if the same text is already in the Smoobu conversation (e.g. from Smoobu's own automation), it is not sent twice (log: "vorhanden"). If sending fails, the integration keeps trying (2 days), reports it in the "Warnings" sensor and as task **"Automatic message not sent"** in "Waiting for you" (Messages).
+- **Example:** trigger "X days before arrival", 3 days, 10:00, direct bookings only, text "Hi {vorname}, three days to go – all info: {gaestemappe}".
+- **Tip:** don't set up the same message in Smoobu **and** here; Smoobu rules can move here step by step later.
 
 ### Occupancy optimizer (beta, since 1.22.0)
 

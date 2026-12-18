@@ -8,6 +8,12 @@ Changes are collected on the `develop` branch under "Unreleased". A release is c
 
 ## Unveröffentlicht / Unreleased
 
+## 1.24.0b1 – 2026-12-18 (Beta)
+
+- **Automatische Nachrichten (BETA, Standard aus):** Regeln mit Auslöser (Buchung, Storno, Zahlung offen, vor/an/nach dem Aufenthalt), Uhrzeit, Filtern (Kanal, Hund, Sprache) und Platzhaltern inkl. Gästemappe-Link; direkt über Smoobu, je Regel und Buchung einmal, nichts rückwirkend, Doppelt-Erkennung im Verlauf, Fehler als Aufgabe. Vorlagen und Vorschau in den Einstellungen.
+
+- **Automatic messages (BETA, off by default):** rules with trigger (booking, cancellation, payment open, before/on/after the stay), time, filters (channel, dog, language) and placeholders incl. guest guide link; sent directly via Smoobu, once per rule and booking, nothing retroactive, duplicate detection in the conversation, failures as tasks. Templates and preview in the settings.
+
 ## 1.23.0b3 – 2026-12-18 (Beta)
 
 - **Lexware-Rechnungsentwurf:** Positionen in der Vorschau entfernen (✕) und Lexware-Artikel hinzufügen („＋ Position“) – im Buchungspreis enthalten oder zusätzlich berechnet.
