@@ -8,6 +8,12 @@ Changes are collected on the `develop` branch under "Unreleased". A release is c
 
 ## Unveröffentlicht / Unreleased
 
+## 1.23.0b3 – 2026-12-18 (Beta)
+
+- **Lexware-Rechnungsentwurf:** Positionen in der Vorschau entfernen (✕) und Lexware-Artikel hinzufügen („＋ Position“) – im Buchungspreis enthalten oder zusätzlich berechnet.
+
+- **Lexware draft invoice:** remove lines in the preview (✕) and add Lexware items ("＋ Line") – included in the booking price or charged on top.
+
 ## 1.23.0b2 – 2026-12-18 (Beta)
 
 - **Rechnungen in „Wartet auf dich“** nur noch mit Recht „Finanzen“ (Reinigungskräfte sahen „Nicht als erhalten markiert“).

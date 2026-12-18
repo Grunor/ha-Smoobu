@@ -113,3 +113,16 @@ def test_platzhalter_und_regelpruefung():
 def test_ohne_artikel_fehler():
     out = lr.build(_direct(), {"direkt": lr.TEMPLATE["direkt"]}, ART, today=date(2026, 10, 1), portal_channels=PORTALE)
     assert "keine_artikel" in out["fehler"]
+
+
+def test_positionen_entfernen_und_hinzufuegen_v1230b3():
+    """v1.23.0b3: Position entfernen (Regel-Index) und Lexware-Artikel hinzufügen – im Preis oder zusätzlich."""
+    base = lr.build(_direct(), RULES, ART, today=date(2026, 10, 1), portal_channels=PORTALE)
+    hund = next(p["regel"] for p in base["positionen"] if p["name"].startswith("Sonderreinigung"))
+    out = lr.build(_direct(), RULES, ART, today=date(2026, 10, 1), portal_channels=PORTALE, overrides={"entfernen": [hund]})
+    assert not any(p["name"].startswith("Sonderreinigung") for p in out["positionen"])
+    add = lr.build(_direct(), RULES, ART, today=date(2026, 10, 1), portal_channels=PORTALE,
+                   overrides={"extra": [{"artikel": "a-lang", "menge": 1, "zusaetzlich": True}]})
+    assert add["positionen"][-1]["preisquelle"] == "extra" and add["soll"] == 266.0 and add["summen"]["brutto"] == 266.0
+    unknown = lr.build(_direct(), RULES, ART, today=date(2026, 10, 1), portal_channels=PORTALE, overrides={"extra": [{"artikel": "x"}]})
+    assert "artikel_fehlt" in unknown["fehler"]

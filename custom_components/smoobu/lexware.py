@@ -252,6 +252,10 @@ class LexwareModule:
         out["vorhanden"] = self.data["rechnungen"].get(str(booking_id))
         out["soll_anzahlung"] = deposit
         out["testmodus"] = self.mock
+        # v1.23.0b3: Artikel zum Hinzufügen (Vorschau „＋ Position“)
+        out["artikel_liste"] = sorted(({"id": a["id"], "name": a["name"], "brutto": a["brutto"], "einheit": a["einheit"]}
+                                       for a in (regeln.article_info(x) for x in self.articles.values()) if a.get("id")),
+                                      key=lambda a: a["name"].lower())
         out.pop("payload", None)
         return out
 

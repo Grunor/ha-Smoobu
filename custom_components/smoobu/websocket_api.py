@@ -2010,6 +2010,12 @@ _LEX_OV = vol.Schema({
     vol.Optional("anrede"): vol.In(("", "herr", "frau")),
     vol.Optional("gruppe"): vol.In(("direkt", "portal")),
     vol.Optional("neu"): bool,
+    # v1.23.0b3: Positionen entfernen (Regel-Index) und hinzufügen (Lexware-Artikel)
+    vol.Optional("entfernen"): vol.All([vol.Coerce(int)], vol.Length(max=50)),
+    vol.Optional("extra"): vol.All([{vol.Required("artikel"): vol.All(str, vol.Length(max=60)),
+                                     vol.Optional("menge"): vol.All(vol.Coerce(float), vol.Range(min=0, max=1000)),
+                                     vol.Optional("einzel"): vol.Any(None, vol.All(vol.Coerce(float), vol.Range(min=-100000, max=100000))),
+                                     vol.Optional("zusaetzlich"): bool}], vol.Length(max=10)),
     vol.Optional("zeilen"): {vol.Coerce(str): {vol.Optional("menge"): vol.Any(None, vol.Coerce(float)),
                                                 vol.Optional("einzel"): vol.Any(None, vol.Coerce(float))}},
 })

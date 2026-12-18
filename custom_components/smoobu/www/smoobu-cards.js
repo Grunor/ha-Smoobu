@@ -22,7 +22,7 @@
  * der Ausgabe maskiert (esc), damit kein fremdes HTML ausgeführt wird.
  */
 
-const SMOOBU_CARDS_VERSION = "1.23.0b2";
+const SMOOBU_CARDS_VERSION = "1.23.0b3";
 
 // ---------------------------------------------------------------------------
 // Texte (Deutsch; Englisch für HA-Oberflächen in anderer Sprache)
@@ -210,7 +210,7 @@ const EN = {
   "Hund dabei": "Dog included", "Person": "guest", "Tagen": "days", "Die nächsten": "Next", "Wochen": "weeks", "brutto": "gross",
   "ggü. Buchungsstand": "vs. booking status", "Nächten": "nights", "netto": "net", "Prognose": "Forecast", "schon gebucht": "already booked",
   "Erlös je Nacht": "Revenue after commission per night", "spart rund": "saves about", "Anteil am Umsatz": "Share of revenue", "Freie Zeiträume": "Free periods",
-  "Stilprofil-Vorschlag prüfen": "Review style profile proposal", "Neuer Stilprofil-Vorschlag": "New style profile proposal", "Der Assistent nutzt das Profil erst, wenn ihr es übernehmt.": "The assistant only uses the profile once you apply it.", "Vorschlag anzeigen": "Show proposal", "Übernommen": "Applied", "Verworfen": "Discarded", "Vorschlag verwerfen? Der nächste Lauf erstellt einen neuen.": "Discard proposal? The next run creates a new one.", "Aus = Punkt wird nur abgehakt, ohne Foto": "Off = item is only ticked, no photo", "Prüfpunkte Pflicht vor „Erledigt“": "Checklist mandatory before \"Done\"", "Verbrauchsmaterial leer melden": "Report empty supplies", "Materialien": "Supplies", "Ein Material je Zeile (höchstens 30).": "One item per line (max. 30).", "Optional, Standard aus. Reinigungskräfte tippen im 📸-Dialog an, was fehlt – daraus wird eine Aufgabe in „Wartet auf dich“ (Reinigung) für alle, die Reinigungen zuweisen dürfen.": "Optional, off by default. Cleaners tick what is missing in the 📸 dialog – this creates a task in \"Waiting for you\" (Cleaning) for everyone allowed to assign cleanings.", "Prüfpunkte je Wohnung fotografieren oder abhaken (📷 aus = ohne Foto), optional mit Referenzfoto; je Wohnung wählbar, ob Pflicht vor „Erledigt“.": "Photograph or tick checklist items per property (📷 off = no photo), optionally with a reference photo; per property choose whether mandatory before \"Done\".", "Verbrauchsmaterial leer": "Supplies empty", "Hinweis (optional)": "Note (optional)", "⏳ = schon gemeldet. Wird als Aufgabe in „Wartet auf dich“ angezeigt.": "⏳ = already reported. Shown as a task in \"Waiting for you\".", "Leer melden": "Report empty", "Bitte mindestens ein Material wählen": "Please select at least one item", "ist leer": "is empty", "Nachgefüllt": "Refilled", "Jahresbericht": "Annual report", "CSV für die Steuerberatung: Einnahmen, Provisionen, Kurtaxe, USt und variable Kosten je Monat und Kanal": "CSV for your tax advisor: revenue, commissions, tourist tax, VAT and variable costs per month and channel", "Stornierungen mit Preis": "Cancellations with price", "Je Nacht dem Monat zugeordnet (wie Finanzen); Stornierungen mit Preis im Monat der Anreise. Keine Gastdaten. Ersetzt keine Buchhaltung.": "Each night assigned to its month (as in Finance); cancellations with a price in the month of arrival. No guest data. Does not replace bookkeeping.", "Provision + Gebühren": "Commission + fees", "Bewertung & Social Media": "Review & social media", "Webseite": "Website", "Bewertungs-Link": "Review link", "Z. B. Google-Bewertung: Google Unternehmensprofil → „Nach Rezensionen fragen“ → Link kopieren. Erscheint ab dem Abreisetag als „Jetzt bewerten“ und immer unter Kontakt.": "E.g. Google review: Google Business Profile → \"Ask for reviews\" → copy link. Shown from departure day as \"Write a review\" and always under Contact.", "Alle Links optional, nur https. Erscheinen als Buttons unter Kontakt.": "All links optional, https only. Shown as buttons under Contact.", "Erinnerung FeWo-direkt": "FeWo-direkt reminder", "Gebührenrechnung herunterladen": "Download fee invoice", "Zahlungsanforderung im Portal prüfen": "Check payment request in the portal", "Optional, Standard aus. Je Aufenthalt über FeWo-direkt/Vrbo ab der Anreise zwei Aufgaben unter Rechnungen: „Gebührenrechnung herunterladen“ und „Zahlungsanforderung im Portal prüfen“ – mit „Erledigt“ abhaken.": "Optional, off by default. For each FeWo-direkt/Vrbo stay, two tasks under Invoices from arrival: \"Download fee invoice\" and \"Check payment request in the portal\" – tick off with \"Done\".", "Beobachtungszeit nach Preisänderung": "Observation period after price change", "Nach einer übernommenen Empfehlung gibt es für diese Tage so lange keine neue Empfehlung (Standard 7, 0 = aus) – erst zeigen, wie die Nachfrage reagiert.": "After applying a recommendation, no new recommendation for those days during this period (default 7, 0 = off) – first see how demand reacts.", "nächste": "next", "Wartet auf dich": "Waiting for you", "wartet auf Antwort": "awaits reply", "Zahlung offen": "Payment open",
+  "Stilprofil-Vorschlag prüfen": "Review style profile proposal", "Neuer Stilprofil-Vorschlag": "New style profile proposal", "Der Assistent nutzt das Profil erst, wenn ihr es übernehmt.": "The assistant only uses the profile once you apply it.", "Vorschlag anzeigen": "Show proposal", "Übernommen": "Applied", "Verworfen": "Discarded", "Vorschlag verwerfen? Der nächste Lauf erstellt einen neuen.": "Discard proposal? The next run creates a new one.", "Aus = Punkt wird nur abgehakt, ohne Foto": "Off = item is only ticked, no photo", "Prüfpunkte Pflicht vor „Erledigt“": "Checklist mandatory before \"Done\"", "Verbrauchsmaterial leer melden": "Report empty supplies", "Materialien": "Supplies", "Ein Material je Zeile (höchstens 30).": "One item per line (max. 30).", "Optional, Standard aus. Reinigungskräfte tippen im 📸-Dialog an, was fehlt – daraus wird eine Aufgabe in „Wartet auf dich“ (Reinigung) für alle, die Reinigungen zuweisen dürfen.": "Optional, off by default. Cleaners tick what is missing in the 📸 dialog – this creates a task in \"Waiting for you\" (Cleaning) for everyone allowed to assign cleanings.", "Prüfpunkte je Wohnung fotografieren oder abhaken (📷 aus = ohne Foto), optional mit Referenzfoto; je Wohnung wählbar, ob Pflicht vor „Erledigt“.": "Photograph or tick checklist items per property (📷 off = no photo), optionally with a reference photo; per property choose whether mandatory before \"Done\".", "Verbrauchsmaterial leer": "Supplies empty", "Hinweis (optional)": "Note (optional)", "⏳ = schon gemeldet. Wird als Aufgabe in „Wartet auf dich“ angezeigt.": "⏳ = already reported. Shown as a task in \"Waiting for you\".", "Leer melden": "Report empty", "Bitte mindestens ein Material wählen": "Please select at least one item", "ist leer": "is empty", "Nachgefüllt": "Refilled", "Jahresbericht": "Annual report", "CSV für die Steuerberatung: Einnahmen, Provisionen, Kurtaxe, USt und variable Kosten je Monat und Kanal": "CSV for your tax advisor: revenue, commissions, tourist tax, VAT and variable costs per month and channel", "Stornierungen mit Preis": "Cancellations with price", "Je Nacht dem Monat zugeordnet (wie Finanzen); Stornierungen mit Preis im Monat der Anreise. Keine Gastdaten. Ersetzt keine Buchhaltung.": "Each night assigned to its month (as in Finance); cancellations with a price in the month of arrival. No guest data. Does not replace bookkeeping.", "Provision + Gebühren": "Commission + fees", "Bewertung & Social Media": "Review & social media", "Webseite": "Website", "Bewertungs-Link": "Review link", "Z. B. Google-Bewertung: Google Unternehmensprofil → „Nach Rezensionen fragen“ → Link kopieren. Erscheint ab dem Abreisetag als „Jetzt bewerten“ und immer unter Kontakt.": "E.g. Google review: Google Business Profile → \"Ask for reviews\" → copy link. Shown from departure day as \"Write a review\" and always under Contact.", "Alle Links optional, nur https. Erscheinen als Buttons unter Kontakt.": "All links optional, https only. Shown as buttons under Contact.", "Erinnerung FeWo-direkt": "FeWo-direkt reminder", "Gebührenrechnung herunterladen": "Download fee invoice", "Zahlungsanforderung im Portal prüfen": "Check payment request in the portal", "Optional, Standard aus. Je Aufenthalt über FeWo-direkt/Vrbo ab der Anreise zwei Aufgaben unter Rechnungen: „Gebührenrechnung herunterladen“ und „Zahlungsanforderung im Portal prüfen“ – mit „Erledigt“ abhaken.": "Optional, off by default. For each FeWo-direkt/Vrbo stay, two tasks under Invoices from arrival: \"Download fee invoice\" and \"Check payment request in the portal\" – tick off with \"Done\".", "Beobachtungszeit nach Preisänderung": "Observation period after price change", "Nach einer übernommenen Empfehlung gibt es für diese Tage so lange keine neue Empfehlung (Standard 7, 0 = aus) – erst zeigen, wie die Nachfrage reagiert.": "After applying a recommendation, no new recommendation for those days during this period (default 7, 0 = off) – first see how demand reacts.", "zusätzlich berechnet": "charged additionally", "im Buchungspreis": "included in booking price", "Position entfernen": "Remove line", "– Artikel wählen –": "– choose item –", "zusätzlich zum Buchungspreis": "on top of booking price", "Bitte einen Artikel wählen": "Please choose an item", "nächste": "next", "Wartet auf dich": "Waiting for you", "wartet auf Antwort": "awaits reply", "Zahlung offen": "Payment open",
   "Buchung öffnen": "Open booking", "Alles erledigt.": "All done.", "Keine Anreisen geplant.": "No arrivals planned.", "Keine Lücken.": "No gaps.",
   "Reinigung": "Cleaning", "ab": "from", "Heute keine An- oder Abreise": "No arrival or departure today", "Nachricht": "message",
   "unbeantwortet": "unanswered", "gerade eben": "just now", "Reist heute ab": "Leaves today", "Wohnungen im Vergleich": "Properties compared",
@@ -4396,7 +4396,9 @@ class SmoobuBookingDialog extends HTMLElement {
     const r = P.res, ov = P.ov, cur = this.apt?.currency || "EUR";
     if (!r) return `<div class="mvbox"><div class="err">${esc(P.err || t("Fehler"))}</div><div class="row"><button class="btn flat" data-act="lexcancel">${t("Abbrechen")}</button></div></div>`;
     // Positionen gestapelt statt Tabelle: die Spalte im Dialog ist schmal (~400 px), Eingaben bleiben sichtbar
-    const rows = r.positionen.map((p) => `<div class="lexpos"><div><b>${esc(p.name)}</b>${p.preisquelle === "rest" ? ` <span class="sub">· ${t("Rest aus Buchungspreis")}</span>` : ""}</div>
+    // v1.23.0b3: ✕ entfernt eine Position, „＋ Position“ fügt einen Lexware-Artikel hinzu
+    const rows = r.positionen.map((p) => `<div class="lexpos"><div style="display:flex;gap:8px;align-items:center"><b style="flex:1">${esc(p.name)}</b>${p.preisquelle === "rest" ? ` <span class="sub">· ${t("Rest aus Buchungspreis")}</span>` : ""}${p.preisquelle === "extra" ? ` <span class="sub">· ${t(p.zusaetzlich ? "zusätzlich berechnet" : "im Buchungspreis")}</span>` : ""}
+        <button class="lnk" data-lexdel="${esc(String(p.regel))}" title="${esc(t("Position entfernen"))}">✕</button></div>
       <div class="row" style="gap:6px 12px;flex-wrap:wrap;align-items:center">
         <label><input type="number" step="1" min="0" data-lexq="${p.regel}" value="${p.menge}" style="width:64px"> ${esc(p.einheit)}</label>
         <span>× ${p.preisquelle === "rest" ? `<b>${money(r.steuerart === "net" ? p.einzel_netto : p.einzel_brutto, cur, 2)}</b>`
@@ -4423,6 +4425,10 @@ class SmoobuBookingDialog extends HTMLElement {
       <div class="sub">${t("Anschrift")}: ${(() => { const g = r.gast || {}; const x = [g.strasse, [g.plz, g.ort].filter(Boolean).join(" "), g.land].filter(Boolean).join(", ");
         return x ? `${esc(x)}${r.adresse_quelle === "eigene" ? ` · ${t("in Home Assistant eingetragen")}` : r.adresse_quelle === "smoobu" ? ` · ${t("aus Smoobu")}` : ""}` : `<span style="color:var(--sm-warn)">${t("fehlt")}</span>`; })()}</div>
       <div class="lexlist">${rows}</div>
+      ${(r.artikel_liste || []).length ? `<div class="row" style="gap:8px;flex-wrap:wrap;align-items:center">
+        <select data-lex="neu_artikel" style="max-width:240px"><option value="">${t("– Artikel wählen –")}</option>${r.artikel_liste.map((a) => `<option value="${esc(a.id)}">${esc(a.name)} · ${money(a.brutto, cur, 2)}</option>`).join("")}</select>
+        <label><input type="checkbox" data-lex="neu_zus"> ${t("zusätzlich zum Buchungspreis")}</label>
+        <button class="btn flat sm" data-act="lexadd">＋ ${t("Position")}</button></div>` : ""}
       <div class="mvres"><div>${t(r.steuerart === "net" ? "Nettorechnung" : "Bruttorechnung")}${r.rabatt ? ` · ${t("Rabatt")} ${r.rabatt} %` : ""}:
         <b>${money(r.summen.brutto, cur, 2)}</b> (${t("netto")} ${money(r.summen.netto, cur, 2)}, ${t("USt")} ${money(r.summen.steuer, cur, 2)}) · ${t("Smoobu")} ${money(r.soll, cur, 2)}
         ${Math.abs(r.differenz || 0) >= 0.01 ? `<b style="color:var(--sm-bad)"> · ${t("Abweichung")} ${r.differenz > 0 ? "+" : ""}${money(r.differenz, cur, 2)}</b>` : ""}</div>
@@ -4457,6 +4463,12 @@ class SmoobuBookingDialog extends HTMLElement {
       if (z.einzel === p.einzel_brutto || p.preisquelle === "rest") delete z.einzel;
       if (!Object.keys(z).length) delete zeilen[p.regel];
     }
+    // v1.23.0b3: Eingaben zusätzlicher Positionen (Schlüssel „x<n>“) gehören in ov.extra
+    for (const key of Object.keys(zeilen).filter((x) => x.startsWith("x"))) {
+      const ex = ov.extra?.[Number(key.slice(1))];
+      if (ex) { if (zeilen[key].menge !== undefined) ex.menge = zeilen[key].menge; if (zeilen[key].einzel !== undefined) ex.einzel = zeilen[key].einzel; }
+      delete zeilen[key];
+    }
     ov.zeilen = { ...(P.ov.zeilen || {}), ...zeilen };
     if (!Object.keys(ov.zeilen).length) delete ov.zeilen;
     P.ov = ov;
@@ -4489,6 +4501,16 @@ class SmoobuBookingDialog extends HTMLElement {
     }
     if (a === "lexnew") this.lexPrev = { ov: {}, res: null, busy: true, contact: "" };
     else this.lexInputs();
+    if (a === "lexadd") {
+      const P0 = this.lexPrev, sel = this.shadowRoot.querySelector('[data-lex="neu_artikel"]');
+      if (!sel?.value) { toast(t("Bitte einen Artikel wählen")); return; }
+      P0.ov.extra = [...(P0.ov.extra || []), { artikel: sel.value, menge: 1, zusaetzlich: !!this.shadowRoot.querySelector('[data-lex="neu_zus"]')?.checked }].slice(0, 10);
+    }
+    if (a.startsWith("lexdel:")) {
+      const P0 = this.lexPrev, key = a.slice(7);
+      if (key.startsWith("x")) { const ex = [...(P0.ov.extra || [])]; ex.splice(Number(key.slice(1)), 1); P0.ov.extra = ex; if (!ex.length) delete P0.ov.extra; }
+      else P0.ov.entfernen = [...new Set([...(P0.ov.entfernen || []), Number(key)])];
+    }
     const P = this.lexPrev;
     if (a === "lexcreate") {
       if (!(await confirmDialog(t("Rechnungsentwurf in Lexware anlegen?")))) return;
@@ -4537,6 +4559,7 @@ class SmoobuBookingDialog extends HTMLElement {
     const r = this.shadowRoot;
     r.querySelector(".back")?.addEventListener("click", (e) => { if (e.target.classList.contains("back")) this.remove(); });
     r.querySelectorAll("[data-act]").forEach((el) => el.addEventListener("click", () => this.act(el.dataset.act)));
+    r.querySelectorAll("[data-lexdel]").forEach((el) => el.addEventListener("click", () => this.lexAct(`lexdel:${el.dataset.lexdel}`)));  // v1.23.0b3
     r.querySelectorAll("[data-copy]").forEach((el) => el.addEventListener("click", async () => {
       try { await navigator.clipboard.writeText(el.dataset.copy); toast(t("Kopiert")); } catch (e) { toast(el.dataset.copy); }
     }));

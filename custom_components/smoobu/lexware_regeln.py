@@ -305,7 +305,10 @@ def build(
     lines: list[dict[str, Any]] = []
     rest_idx: int | None = None
     line_ov = {int(k): v for k, v in (ov.get("zeilen") or {}).items() if str(k).lstrip("-").isdigit()}
+    removed = {_int(x) for x in ov.get("entfernen") or []}  # v1.23.0b3: Positionen aus der Vorschau entfernt
     for i, rule in enumerate(group_rules):
+        if i in removed:
+            continue
         art = articles.get(rule.get("artikel") or "")
         if not art:
             if rule.get("artikel"):
@@ -333,7 +336,30 @@ def build(
         if price_from == "rest":
             rest_idx = len(lines) - 1
 
-    target = f["preis"]
+    # v1.23.0b3: zusätzliche Positionen aus den Lexware-Artikeln (Vorschau „＋ Position“). Standard: im Buchungspreis
+    # enthalten (der Rest-Posten gleicht aus); „zusätzlich“ erhöht den Rechnungsbetrag über den Smoobu-Preis hinaus.
+    extra_sum = 0.0
+    for j, x in enumerate((ov.get("extra") or [])[:10]):
+        art = articles.get(str((x or {}).get("artikel") or ""))
+        if not art:
+            errors.append("artikel_fehlt")
+            continue
+        info = article_info(art)
+        qty = max(_num(x.get("menge"), 1.0), 0)
+        if qty <= 0:
+            continue
+        unit_gross = _r2(_num(x["einzel"])) if x.get("einzel") is not None else info["brutto"]
+        lines.append({
+            "regel": f"x{j}", "artikel_id": info["id"], "typ": info["typ"], "name": fill(info["name"], values),
+            "beschreibung": fill(info["beschreibung"], values), "menge": qty, "einheit": info["einheit"],
+            "steuersatz": info["steuersatz"], "einzel_brutto": unit_gross,
+            "einzel_netto": round(unit_gross / (1 + info["steuersatz"] / 100), 2),
+            "artikelpreis": info["brutto"], "preisquelle": "extra", "zusaetzlich": bool(x.get("zusaetzlich")),
+        })
+        if x.get("zusaetzlich"):
+            extra_sum += _r2(unit_gross * qty)
+
+    target = _r2(f["preis"] + extra_sum)
     pre_discount = target / (1 - discount / 100) if discount else target
     if rest_idx is not None:
         rest = lines[rest_idx]
