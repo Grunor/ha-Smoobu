@@ -8,6 +8,22 @@ Changes are collected on the `develop` branch under "Unreleased". A release is c
 
 ## Unveröffentlicht / Unreleased
 
+## 1.23.0b2 – 2026-12-18 (Beta)
+
+- **Rechnungen in „Wartet auf dich“** nur noch mit Recht „Finanzen“ (Reinigungskräfte sahen „Nicht als erhalten markiert“).
+- **Buchung ohne Ankunftszeit:** verlangt Smoobu eine, wird die Standard-Check-in-Zeit eingetragen und „Ankunftszeit noch offen“ notiert.
+- **Preisempfehlung:** Beobachtungszeit nach übernommener Änderung (Standard 7 Tage, einstellbar) – keine sofortige neue Empfehlung.
+- **Erinnerung FeWo-direkt (BETA, Standard aus):** je Aufenthalt „Gebührenrechnung herunterladen“ und „Zahlungsanforderung im Portal prüfen“.
+- **Lexware:** fehlende E-Mail aus Smoobu im Gastkontakt ergänzen (zusätzlich, in freier Kategorie).
+- **Gästemappe:** Du-Anrede bei einer Person, Abreise-Checkliste zum Abhaken, Ausflüge mit „Webseite“ und „Karte“, Links zu Bewertung und Social Media.
+
+- **Invoices in "Waiting for you"** only with the "Finance" right (cleaners saw "Not marked as received").
+- **Booking without arrival time:** if Smoobu requires one, the default check-in time is entered and "arrival time still open" noted.
+- **Price recommendation:** observation period after an applied change (default 7 days, adjustable) – no immediate new recommendation.
+- **FeWo-direkt reminder (BETA, off by default):** per stay "Download fee invoice" and "Check payment request in the portal".
+- **Lexware:** add missing e-mail from Smoobu to the guest contact (additionally, in a free category).
+- **Guest guide:** singular address for one guest, checkable departure checklist, day trips with "Website" and "Map", review and social media links.
+
 ## 1.23.0b1 – 2026-12-18 (Beta)
 
 - **Reinigung – Checkliste ohne Fotos (#5):** Prüfpunkte können ohne Foto sein (📷 aus) und werden im 📸-Dialog nur abgehakt; zählen bei „Pflicht vor ‚Erledigt‘“ mit.

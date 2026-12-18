@@ -650,6 +650,18 @@ Seite **Finanzen** → Knopf **„🧾 Jahresbericht <Jahr>“** oben rechts. Da
 - **Recht:** „Finanzen, Statistik und Preise sehen“. Mit „Alle Wohnungen“ in der Kopfleiste enthält der Bericht alle Wohnungen.
 - **Hinweis:** Grundlage sind die Smoobu-Buchungen, nicht der Zahlungseingang – der Bericht ersetzt keine Buchhaltung (z. B. Lexware), hilft aber beim Abgleich.
 
+### Kleine Erweiterungen 1.23.0b2 – Einrichtung
+
+- **Erinnerung FeWo-direkt (Beta):** Einstellungen → Allgemein & Abruf → Aufgaben-Board → Schalter **„Erinnerung FeWo-direkt“** (Standard aus). Für jeden Aufenthalt über FeWo-direkt/Vrbo/HomeAway erscheinen ab der Anreise in „Wartet auf dich“ unter **Rechnungen** zwei Aufgaben: „Gebührenrechnung herunterladen“ und „Zahlungsanforderung im Portal prüfen“ – je mit **„Erledigt“** abhaken (gilt für alle Benutzer). Voraussetzung: Recht „Finanzen, Statistik und Preise sehen“.
+- **Rechnungs-Aufgaben nur mit Finanzrecht:** Die Kategorie **Rechnungen** in „Wartet auf dich“ (z. B. „Nicht als erhalten markiert“, Lexware-Hinweise, offene Zahlungen) sehen nur noch Benutzer mit dem Recht „Finanzen, Statistik und Preise sehen“ – Reinigungskräfte nicht mehr. Nichts einzustellen.
+- **Beobachtungszeit nach Preisänderung:** Einstellungen → Preise & Kanäle → Last-Minute → **„Beobachtungszeit nach Preisänderung“** (Standard **7 Tage**, 0 = aus). Nach einer übernommenen Empfehlung (oder Last-Minute-Preis) gibt es für die geänderten Tage so lange keine neue Empfehlung; der Monat zeigt „halten – Beobachtungszeit bis …“. Rückgängig gemachte Änderungen zählen nicht. Hinweis: Last-Minute schaut bereits auf ein gleitendes Fenster der nächsten Tage („Last-Minute-Fenster“), die Monatsbewertung auf den ganzen Monat.
+- **Buchung ohne Ankunftszeit:** Im Kalender „＋“ → Buchung das Feld „Ankunftszeit (optional)“ einfach leer lassen. Verlangt euer Smoobu-Konto eine Zeit, trägt die Integration die **Standard-Check-in-Zeit** (Einstellungen → Allgemein & Abruf) ein und schreibt in die Notiz „Ankunftszeit noch offen (eingetragen: 16:00)“. Die echte Zeit später in den Buchungsdetails ändern.
+- **Lexware – E-Mail ergänzen:** Beim Erstellen eines Rechnungsentwurfs für einen bestehenden **Gast**kontakt wird die E-Mail aus Smoobu ergänzt, wenn sie dort noch fehlt – als **zusätzliche** Adresse in einer freien Kategorie (privat, sonstige, geschäftlich, Büro); vorhandene E-Mails bleiben. Zwei Adressen in einer Kategorie vermeidet die Integration, weil Lexware solche Kontakte per Schnittstelle sperrt. Firmenkontakte werden nicht geändert. Nichts einzustellen.
+- **Gästemappe – Anrede:** Bei genau **einer** Person spricht die Mappe den Gast mit „du/dein“ an, sonst mit „ihr/euer“ (nur die festen Texte der Integration; eure eigenen Texte bleiben, wie ihr sie schreibt).
+- **Gästemappe – „Bevor ihr geht“ zum Abhaken:** Die Abreise-Checkliste (Editor → Abreise → Checkliste, ein Punkt je Zeile) kann der Gast jetzt antippen und abhaken. Gespeichert wird nur auf seinem Handy, nichts geht an euch.
+- **Gästemappe – Ausflüge:** Ist beim Ort ein Link zu einer **Homepage** eingetragen, erscheint „Webseite“ und zusätzlich „Karte“ (aus Adresse bzw. Name). Karten-Links (Google Maps, Apple, OSM, komoot …) bleiben „Karte“.
+- **Gästemappe – Bewertung & Social Media:** Editor → **„Bewertung & Social Media“**: Bewertungs-Link (z. B. Google Unternehmensprofil → „Nach Rezensionen fragen“ → Link kopieren), Instagram, Facebook, Webseite – alle optional, nur `https://`. Die Links erscheinen als Buttons unter **Kontakt**; der Bewertungs-Link zusätzlich ab dem Abreisetag als „⭐ Jetzt bewerten“ im Abschnitt Abreise.
+
 ### Auslastungsoptimierer (Beta, ab 1.22.0)
 
 Für mehrere **gleichwertige** Unterkünfte (gleicher Preis, gleiche Größe und Ausstattung). Einstellungen → Allgemein & Abruf → Auslastungsoptimierer: Gruppen bilden, Ziel und Modus wählen.
@@ -1512,6 +1524,18 @@ Settings → Cleaning & access → Photo documentation; both parts can be switch
 - **Assignment:** as in Finance, per night to its month (a stay from 30 Dec to 3 Jan counts half in each year); cancellations with a price in the month of the planned arrival. No guest names.
 - **Right:** "View finance, statistics and prices". With "All properties" in the header bar the report covers all properties.
 - **Note:** based on Smoobu bookings, not on payments received – it does not replace bookkeeping (e.g. Lexware) but helps reconcile it.
+
+### Small additions 1.23.0b2 – setup
+
+- **FeWo-direkt reminder (beta):** Settings → General & polling → task board → switch **"FeWo-direkt reminder"** (off by default). For every stay via FeWo-direkt/Vrbo/HomeAway, two tasks appear under **Invoices** in "Waiting for you" from arrival: "Download fee invoice" and "Check payment request in the portal" – tick each off with **"Done"** (applies to all users). Requires the right "View finance, statistics and prices".
+- **Invoice tasks only with finance right:** the **Invoices** category in "Waiting for you" (e.g. "Not marked as received", Lexware hints, open payments) is now only shown to users with the right "View finance, statistics and prices" – no longer to cleaners. Nothing to set up.
+- **Observation period after a price change:** Settings → Prices & channels → Last-minute → **"Observation period after price change"** (default **7 days**, 0 = off). After applying a recommendation (or a last-minute price) there is no new recommendation for the changed days during this period; the month shows "hold – observation period until …". Undone changes don't count. Note: last-minute already looks at a rolling window of the next days ("last-minute window"), the month rating at the whole month.
+- **Booking without arrival time:** in the calendar "＋" → booking, just leave "Arrival time (optional)" empty. If your Smoobu account requires a time, the integration enters the **default check-in time** (Settings → General & polling) and writes "Ankunftszeit noch offen (eingetragen: 16:00)" into the notice. Change the real time later in the booking details.
+- **Lexware – add e-mail:** when creating a draft invoice for an existing **guest** contact, the e-mail from Smoobu is added if missing – as an **additional** address in a free category (private, other, business, office); existing e-mails stay. The integration avoids two addresses in one category because Lexware locks such contacts for API updates. Company contacts are not changed. Nothing to set up.
+- **Guest guide – form of address:** with exactly **one** guest the guide uses the singular German "du/dein", otherwise "ihr/euer" (only the integration's fixed texts; your own texts stay as written).
+- **Guest guide – checkable "Before you leave":** guests can now tap and tick the departure checklist (editor → departure → checklist, one item per line). Stored only on their phone, nothing is sent to you.
+- **Guest guide – day trips:** if a place has a link to a **homepage**, "Website" is shown plus "Map" (from address or name). Map links (Google Maps, Apple, OSM, komoot …) stay "Map".
+- **Guest guide – review & social media:** editor → **"Review & social media"**: review link (e.g. Google Business Profile → "Ask for reviews" → copy link), Instagram, Facebook, website – all optional, `https://` only. Shown as buttons under **Contact**; the review link additionally from departure day as "⭐ Write a review" in the departure section.
 
 ### Occupancy optimizer (beta, since 1.22.0)
 

@@ -197,6 +197,16 @@ def block_body(apartment_id: int, channel_id: Any, arrival: str, departure: str,
     return body
 
 
+ARRIVAL_OPEN = "Ankunftszeit noch offen"
+
+
+def with_default_arrival(body: dict[str, Any], default: str) -> dict[str, Any]:
+    """v1.23.0b2: Standard-Ankunftszeit eintragen (Smoobu verlangt eine) und den Vermerk in die Notiz schreiben."""
+    notice = str(body.get("notice") or "").strip()
+    return {**body, "arrivalTime": default,
+            "notice": notice if ARRIVAL_OPEN in notice else f"{ARRIVAL_OPEN} (eingetragen: {default})\n{notice}".strip()}
+
+
 ADDRESS_KEYS = (("strasse", "street"), ("plz", "postalCode"), ("ort", "location"))
 
 

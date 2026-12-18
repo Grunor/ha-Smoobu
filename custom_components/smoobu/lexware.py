@@ -357,6 +357,14 @@ class LexwareModule:
                 linkable = True
             except LexwareError as err:
                 _LOGGER.debug("Lexware: Rechnungsadresse nicht ergänzt: %s", err.message)
+        # v1.23.0b2: fehlende E-Mail aus Smoobu im Gastkontakt ergänzen (nicht bei Firmenkontakten)
+        upd = kontakt.with_email(c, g, company)
+        if upd is not None:
+            try:
+                res = await self.client.update_contact(contact_id, upd)
+                c = {**c, **upd, "version": res.get("version", c.get("version"))}
+            except LexwareError as err:
+                _LOGGER.debug("Lexware: E-Mail nicht ergänzt: %s", err.message)
         if not linkable:
             notes.append("Kontakt hat keine eindeutige Rechnungsadresse – Anschrift steht direkt auf der Rechnung")
         if company:

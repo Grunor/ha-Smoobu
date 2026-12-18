@@ -56,6 +56,8 @@ class PriceConfig:
     # Last-Minute (Wunsch Betreiber 17.11.2026): Fenster in Tagen vor Anreise und höchster Rabatt in %
     lastminute_days: int = 3
     lastminute_max_discount: float = 10.0
+    # v1.23.0b2: Beobachtungszeit nach einer übernommenen Preisänderung (Tage, 0 = aus)
+    observe_days: int = 7
 
 
 # ---------------------------------------------------------------------------
@@ -189,7 +191,10 @@ def recommend(
     *,
     first: date | None = None,
     months: int = 3,
+    changed: dict[str, str] | None = None,
 ) -> dict[str, Any]:
+    """changed (v1.23.0b2): Tag (ISO) → Zeitpunkt der letzten übernommenen Preisänderung. Innerhalb der
+    Beobachtungszeit (cfg.observe_days) gibt es für diese Tage keine neue Empfehlung."""
     guests = [r for r in records if not r["blockiert"]]
     channels = sorted({r["kanal"] for r in guests if r["kanal"]} | set(cfg.markups))
     # Kanäle mit Buchungen der letzten 24 Monate oder Aufschlag (die anderen sind irrelevant)
@@ -210,6 +215,9 @@ def recommend(
     total = sum(by_lead.values())
     short_share = round((by_lead.get("gleicher Monat", 0) + by_lead.get("1 Monat", 0)) / total * 100) if total else None
 
+    cut = (today - timedelta(days=max(int(cfg.observe_days), 0))).isoformat()
+    recent = {d: t for d, t in (changed or {}).items() if cfg.observe_days and t[:10] > cut and d >= today.isoformat()}
+
     out_months = []
     m0 = _month_start(today)
     for i in range(months):
@@ -218,8 +226,11 @@ def recommend(
             start = _next_month(start)
         out_months.append(_month(records, prices, table, cfg, factors, today, start, _next_month(start), first))
 
+    for m in out_months:
+        observe(m, recent, cfg.observe_days)
     hints = _hints(records, prices, min_stay, table, factors, today, uniform, base_now)
-    lm = _lastminute(records, prices, table, factors, cfg, today, {m["monat"]: m["bewertung"] for m in out_months})
+    lm = _lastminute(records, {d: p for d, p in prices.items() if d not in recent}, table, factors, cfg, today,
+                     {m["monat"]: m["bewertung"] for m in out_months})
     if lm:
         hints.insert(1 if hints and hints[0]["typ"] == "einheitlich" else 0, lm)
     return {
@@ -355,6 +366,21 @@ def _month(records, prices, table: CostTable, cfg: PriceConfig, factors, today: 
         "kosten_je_nacht": table.month(start.month, start.year),
         "empfehlung": {"aktion": action, "prozent": step, "preis_neu": new_price, "grund": reason},
     }
+
+
+def observe(month: dict[str, Any], recent: dict[str, str], days: int) -> None:
+    """v1.23.0b2: Monat mit kürzlich übernommener Preisänderung → „halten“ bis zum Ende der Beobachtungszeit."""
+    times = sorted(t for d, t in recent.items() if d.startswith(month["monat"]))
+    if not times:
+        return
+    last = date.fromisoformat(times[-1][:10])
+    until = last + timedelta(days=days)
+    month["beobachtung"] = {"seit": last.isoformat(), "bis": until.isoformat()}
+    e = month["empfehlung"]
+    if e["aktion"] != "halten":
+        e.update(aktion="halten", prozent=0, preis_neu=None,
+                 grund=f"Preise am {last:%d.%m.} angepasst – Beobachtungszeit bis {until:%d.%m.}, danach neu bewerten. "
+                       f"(Vorher: {e['grund']})")
 
 
 def _hints(records, prices, min_stay, table: CostTable, factors, today: date, uniform: bool,
@@ -580,5 +606,6 @@ def from_options(options: Any, commissions: dict[str, float], commission_other: 
         genius_share=float(o.get(CONF_GENIUS_SHARE, DEFAULT_GENIUS_SHARE)),
         lastminute_days=int(o.get(CONF_LASTMINUTE_DAYS, DEFAULT_LASTMINUTE_DAYS)),
         lastminute_max_discount=float(o.get(CONF_LASTMINUTE_MAX_DISCOUNT, DEFAULT_LASTMINUTE_MAX_DISCOUNT)),
+        observe_days=int(o.get("preis_beobachtung_tage", 7)),
     )
 

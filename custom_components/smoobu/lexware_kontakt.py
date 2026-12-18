@@ -128,6 +128,23 @@ def billing_count(c: dict[str, Any]) -> int:
     return len((c.get("addresses") or {}).get("billing") or [])
 
 
+def with_email(c: dict[str, Any], g: dict[str, str], company: bool = False) -> dict[str, Any] | None:
+    """v1.23.0b2: E-Mail aus Smoobu im Kontakt ergänzen (Nutzlast für PUT). None = schon vorhanden, nicht möglich oder Firma.
+
+    Vorhandene E-Mails bleiben. Eine weitere E-Mail kommt in eine noch **freie** Kategorie (privat, sonstige,
+    geschäftlich, Büro) – zwei Einträge in einer Kategorie würden weitere Änderungen per API sperren (multi_entries)."""
+    mail = str(g.get("email") or "").strip()
+    if company or not mail or "@" not in mail or mail.lower() in contact_emails(c) or multi_entries(c):
+        return None
+    have = c.get("emailAddresses") or {}
+    free = next((k for k in ("private", "other", "business", "office") if not have.get(k)), None)
+    if free is None:
+        return None
+    data = {k: v for k, v in c.items() if k not in ("id", "organizationId", "archived")}
+    data["emailAddresses"] = {**have, free: [mail]}
+    return data
+
+
 def with_billing_address(c: dict[str, Any], g: dict[str, str], default_country: str = "DE") -> dict[str, Any] | None:
     """Kontakt ohne Rechnungsadresse um eine ergänzen (Nutzlast für PUT). None = nicht nötig oder gesperrt.
 

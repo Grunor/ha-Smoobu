@@ -27,3 +27,4 @@ def test_report():
     # Folgejahr: Rest des Aufenthalts, keine Anreise
     nxt = jahresbericht.report(recs, 2027)
     assert nxt["monate"][0]["naechte"] == 2 and nxt["monate"][0]["anreisen"] == 0 and nxt["summe"]["umsatz"] == 200.0
+

@@ -315,6 +315,7 @@ def current(entry: ConfigEntry) -> dict[str, Any]:
         "foto_keep_b_tage": int(o.get("foto_keep_b_tage", 30)),
         "foto_ki": bool(o.get("foto_ki", False)),
         "verbrauch_melden": bool(o.get("verbrauch_melden", False)),  # v1.23.0b1 (#5)
+        "fewo_erinnerung": bool(o.get("fewo_erinnerung", False)),  # v1.23.0b2
         "verbrauch_liste": list(o.get("verbrauch_liste") or _supply_default()),
         # v1.22.0b1 (#29): Auslastungsoptimierer
         "optimizer_mode": o.get("optimizer_mode") or "aus",
@@ -396,6 +397,7 @@ def current(entry: ConfigEntry) -> dict[str, Any]:
         CONF_GENIUS_SHARE: float(o.get(CONF_GENIUS_SHARE, DEFAULT_GENIUS_SHARE)),
         CONF_TASK_CATEGORIES: list(o.get(CONF_TASK_CATEGORIES, DEFAULT_TASK_CATEGORIES)),
         CONF_LASTMINUTE_DAYS: int(o.get(CONF_LASTMINUTE_DAYS, DEFAULT_LASTMINUTE_DAYS)),
+        "preis_beobachtung_tage": int(o.get("preis_beobachtung_tage", 7)),  # v1.23.0b2
         CONF_LASTMINUTE_MAX_DISCOUNT: float(o.get(CONF_LASTMINUTE_MAX_DISCOUNT, DEFAULT_LASTMINUTE_MAX_DISCOUNT)),
         # v1.18.0: Saisons (Statistik/Finanzen: Zeitraum „Saison“, Gruppierung „Saison“)
         "saisons": season_cfg.from_options(o),
@@ -1192,6 +1194,7 @@ FIELDS: dict[str, Any] = {
     "foto_keep_b_tage": _int(1, 365),
     "foto_ki": bool,
     "verbrauch_melden": bool,
+    "fewo_erinnerung": bool,
     "verbrauch_liste": _supplies,
     "optimizer_mode": vol.In(["aus", "vorschlag", "automatisch"]),
     "optimizer_goal": vol.In(["luecken", "verdichten"]),
@@ -1263,6 +1266,7 @@ FIELDS: dict[str, Any] = {
     CONF_GENIUS_SHARE: _num(0, 100),
     CONF_TASK_CATEGORIES: vol.All(_names, [vol.In(TASK_CATEGORIES)]),
     CONF_LASTMINUTE_DAYS: _int(1, 14),
+    "preis_beobachtung_tage": _int(0, 30),
     CONF_LASTMINUTE_MAX_DISCOUNT: _num(0, 30),
     "saisons": season_cfg.validate,
     "direct_extras": _extras,

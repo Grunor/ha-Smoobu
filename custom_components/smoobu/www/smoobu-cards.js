@@ -22,7 +22,7 @@
  * der Ausgabe maskiert (esc), damit kein fremdes HTML ausgeführt wird.
  */
 
-const SMOOBU_CARDS_VERSION = "1.23.0b1";
+const SMOOBU_CARDS_VERSION = "1.23.0b2";
 
 // ---------------------------------------------------------------------------
 // Texte (Deutsch; Englisch für HA-Oberflächen in anderer Sprache)
@@ -210,7 +210,7 @@ const EN = {
   "Hund dabei": "Dog included", "Person": "guest", "Tagen": "days", "Die nächsten": "Next", "Wochen": "weeks", "brutto": "gross",
   "ggü. Buchungsstand": "vs. booking status", "Nächten": "nights", "netto": "net", "Prognose": "Forecast", "schon gebucht": "already booked",
   "Erlös je Nacht": "Revenue after commission per night", "spart rund": "saves about", "Anteil am Umsatz": "Share of revenue", "Freie Zeiträume": "Free periods",
-  "Stilprofil-Vorschlag prüfen": "Review style profile proposal", "Neuer Stilprofil-Vorschlag": "New style profile proposal", "Der Assistent nutzt das Profil erst, wenn ihr es übernehmt.": "The assistant only uses the profile once you apply it.", "Vorschlag anzeigen": "Show proposal", "Übernommen": "Applied", "Verworfen": "Discarded", "Vorschlag verwerfen? Der nächste Lauf erstellt einen neuen.": "Discard proposal? The next run creates a new one.", "Aus = Punkt wird nur abgehakt, ohne Foto": "Off = item is only ticked, no photo", "Prüfpunkte Pflicht vor „Erledigt“": "Checklist mandatory before \"Done\"", "Verbrauchsmaterial leer melden": "Report empty supplies", "Materialien": "Supplies", "Ein Material je Zeile (höchstens 30).": "One item per line (max. 30).", "Optional, Standard aus. Reinigungskräfte tippen im 📸-Dialog an, was fehlt – daraus wird eine Aufgabe in „Wartet auf dich“ (Reinigung) für alle, die Reinigungen zuweisen dürfen.": "Optional, off by default. Cleaners tick what is missing in the 📸 dialog – this creates a task in \"Waiting for you\" (Cleaning) for everyone allowed to assign cleanings.", "Prüfpunkte je Wohnung fotografieren oder abhaken (📷 aus = ohne Foto), optional mit Referenzfoto; je Wohnung wählbar, ob Pflicht vor „Erledigt“.": "Photograph or tick checklist items per property (📷 off = no photo), optionally with a reference photo; per property choose whether mandatory before \"Done\".", "Verbrauchsmaterial leer": "Supplies empty", "Hinweis (optional)": "Note (optional)", "⏳ = schon gemeldet. Wird als Aufgabe in „Wartet auf dich“ angezeigt.": "⏳ = already reported. Shown as a task in \"Waiting for you\".", "Leer melden": "Report empty", "Bitte mindestens ein Material wählen": "Please select at least one item", "ist leer": "is empty", "Nachgefüllt": "Refilled", "Jahresbericht": "Annual report", "CSV für die Steuerberatung: Einnahmen, Provisionen, Kurtaxe, USt und variable Kosten je Monat und Kanal": "CSV for your tax advisor: revenue, commissions, tourist tax, VAT and variable costs per month and channel", "Stornierungen mit Preis": "Cancellations with price", "Je Nacht dem Monat zugeordnet (wie Finanzen); Stornierungen mit Preis im Monat der Anreise. Keine Gastdaten. Ersetzt keine Buchhaltung.": "Each night assigned to its month (as in Finance); cancellations with a price in the month of arrival. No guest data. Does not replace bookkeeping.", "Provision + Gebühren": "Commission + fees", "nächste": "next", "Wartet auf dich": "Waiting for you", "wartet auf Antwort": "awaits reply", "Zahlung offen": "Payment open",
+  "Stilprofil-Vorschlag prüfen": "Review style profile proposal", "Neuer Stilprofil-Vorschlag": "New style profile proposal", "Der Assistent nutzt das Profil erst, wenn ihr es übernehmt.": "The assistant only uses the profile once you apply it.", "Vorschlag anzeigen": "Show proposal", "Übernommen": "Applied", "Verworfen": "Discarded", "Vorschlag verwerfen? Der nächste Lauf erstellt einen neuen.": "Discard proposal? The next run creates a new one.", "Aus = Punkt wird nur abgehakt, ohne Foto": "Off = item is only ticked, no photo", "Prüfpunkte Pflicht vor „Erledigt“": "Checklist mandatory before \"Done\"", "Verbrauchsmaterial leer melden": "Report empty supplies", "Materialien": "Supplies", "Ein Material je Zeile (höchstens 30).": "One item per line (max. 30).", "Optional, Standard aus. Reinigungskräfte tippen im 📸-Dialog an, was fehlt – daraus wird eine Aufgabe in „Wartet auf dich“ (Reinigung) für alle, die Reinigungen zuweisen dürfen.": "Optional, off by default. Cleaners tick what is missing in the 📸 dialog – this creates a task in \"Waiting for you\" (Cleaning) for everyone allowed to assign cleanings.", "Prüfpunkte je Wohnung fotografieren oder abhaken (📷 aus = ohne Foto), optional mit Referenzfoto; je Wohnung wählbar, ob Pflicht vor „Erledigt“.": "Photograph or tick checklist items per property (📷 off = no photo), optionally with a reference photo; per property choose whether mandatory before \"Done\".", "Verbrauchsmaterial leer": "Supplies empty", "Hinweis (optional)": "Note (optional)", "⏳ = schon gemeldet. Wird als Aufgabe in „Wartet auf dich“ angezeigt.": "⏳ = already reported. Shown as a task in \"Waiting for you\".", "Leer melden": "Report empty", "Bitte mindestens ein Material wählen": "Please select at least one item", "ist leer": "is empty", "Nachgefüllt": "Refilled", "Jahresbericht": "Annual report", "CSV für die Steuerberatung: Einnahmen, Provisionen, Kurtaxe, USt und variable Kosten je Monat und Kanal": "CSV for your tax advisor: revenue, commissions, tourist tax, VAT and variable costs per month and channel", "Stornierungen mit Preis": "Cancellations with price", "Je Nacht dem Monat zugeordnet (wie Finanzen); Stornierungen mit Preis im Monat der Anreise. Keine Gastdaten. Ersetzt keine Buchhaltung.": "Each night assigned to its month (as in Finance); cancellations with a price in the month of arrival. No guest data. Does not replace bookkeeping.", "Provision + Gebühren": "Commission + fees", "Bewertung & Social Media": "Review & social media", "Webseite": "Website", "Bewertungs-Link": "Review link", "Z. B. Google-Bewertung: Google Unternehmensprofil → „Nach Rezensionen fragen“ → Link kopieren. Erscheint ab dem Abreisetag als „Jetzt bewerten“ und immer unter Kontakt.": "E.g. Google review: Google Business Profile → \"Ask for reviews\" → copy link. Shown from departure day as \"Write a review\" and always under Contact.", "Alle Links optional, nur https. Erscheinen als Buttons unter Kontakt.": "All links optional, https only. Shown as buttons under Contact.", "Erinnerung FeWo-direkt": "FeWo-direkt reminder", "Gebührenrechnung herunterladen": "Download fee invoice", "Zahlungsanforderung im Portal prüfen": "Check payment request in the portal", "Optional, Standard aus. Je Aufenthalt über FeWo-direkt/Vrbo ab der Anreise zwei Aufgaben unter Rechnungen: „Gebührenrechnung herunterladen“ und „Zahlungsanforderung im Portal prüfen“ – mit „Erledigt“ abhaken.": "Optional, off by default. For each FeWo-direkt/Vrbo stay, two tasks under Invoices from arrival: \"Download fee invoice\" and \"Check payment request in the portal\" – tick off with \"Done\".", "Beobachtungszeit nach Preisänderung": "Observation period after price change", "Nach einer übernommenen Empfehlung gibt es für diese Tage so lange keine neue Empfehlung (Standard 7, 0 = aus) – erst zeigen, wie die Nachfrage reagiert.": "After applying a recommendation, no new recommendation for those days during this period (default 7, 0 = off) – first see how demand reacts.", "nächste": "next", "Wartet auf dich": "Waiting for you", "wartet auf Antwort": "awaits reply", "Zahlung offen": "Payment open",
   "Buchung öffnen": "Open booking", "Alles erledigt.": "All done.", "Keine Anreisen geplant.": "No arrivals planned.", "Keine Lücken.": "No gaps.",
   "Reinigung": "Cleaning", "ab": "from", "Heute keine An- oder Abreise": "No arrival or departure today", "Nachricht": "message",
   "unbeantwortet": "unanswered", "gerade eben": "just now", "Reist heute ab": "Leaves today", "Wohnungen im Vergleich": "Properties compared",
@@ -832,6 +832,7 @@ const BETA = {
   lexware_statistik: ["1.22.0b3", "Lexware-Statistiken: offene Posten, Zahlungsmoral, Abgleich, Einnahmen, Positionen, Stornos, Umsatzsteuer"],
   fotodoku: ["1.22.0b1", "Foto-Dokumentation der Reinigung: Auffälligkeiten melden, Prüfpunkte fotografieren"],
   jahresbericht: ["1.23.0b1", "Jahresbericht für die Steuerberatung (CSV)"],
+  fewo_erinnerung: ["1.23.0b2", "Erinnerung FeWo-direkt: Gebührenrechnung und Zahlungsanforderung je Aufenthalt"],
   verbrauch: ["1.23.0b1", "Verbrauchsmaterial leer melden (Reinigung → Aufgabe in „Wartet auf dich“)"],
   stilprofil: ["1.22.0b1", "Stil- und Entscheidungsprofil des Assistenten (manuell oder alle 3 Monate, mit Bestätigung)"],
   optimierer_ki: ["1.22.0b1", "KI prüft die Regeln des Auslastungsoptimierers und schlägt Änderungen vor (optional)"],
@@ -1757,7 +1758,7 @@ class SmoobuOverviewCard extends SmoobuCard {
     const profT = can("antworten", tg.apartment_id) ? await this.store.ws("smoobu/assistant/profil_offen", tg, { cache: false }).then((r) => r?.vorschlag).catch(() => null) : null;
     const entryOf = (aptId) => (this.store.info?.wohnungen || []).find((w) => w.apartment_id === aptId)?.entry_id;
     if (fotoT) for (const m of fotoT.offen || []) m._urls = await photoUrls(this._hass, entryOf(m.wohnung_id), m.fotos);
-    return { apt, apts, info, today, month, ytd, last12, prevYear, bookings, status, ratesBy, portalOpen, taskState, emp, fin, cleaning, lexT, doorT, prepT, addrT, optT, fotoT, profT };
+    return { apt, apts, info, today, month, ytd, last12, prevYear, bookings, status, ratesBy, portalOpen, portalAll: portalList, taskState, emp, fin, cleaning, lexT, doorT, prepT, addrT, optT, fotoT, profT };
   }
 
   // ---- Kopf ----------------------------------------------------------------
@@ -1997,7 +1998,9 @@ class SmoobuOverviewCard extends SmoobuCard {
     // enthält, was die Aufgabe ausmacht (z. B. Zeitpunkt der letzten Gastnachricht, empfohlener Preis) –
     // ändert sich das, erscheint die Aufgabe wieder. Kategorien sind in den Einstellungen wählbar.
     const tasks = [];
-    const add = (cat, key, html, sort, hint) => tasks.push({ cat, key, html, sort: sort || "9", hint });
+    // v1.23.0b2: Rechnungen/Zahlungen nur für Rollen mit Recht „Finanzen“ (Reinigungskräfte sahen „Nicht als erhalten markiert“)
+    const finOk = can("finanzen", apt?.apartment_id);
+    const add = (cat, key, html, sort, hint) => { if (cat !== "rechnungen" || finOk) tasks.push({ cat, key, html, sort: sort || "9", hint }); };
     // v1.21.0b8 (Wunsch Betreiber 03.12.2026): neue Buchungen aller Kanäle als Hinweis – verschwindet nach
     // NEW_BOOKING_DAYS Tagen von selbst; ohne Sperren und ohne in HA über „＋“ angelegte.
     // v1.21.0b14 (Wunsch Betreiber): zusätzlich „✓ Erledigt“ (ohne „Später“)
@@ -2079,6 +2082,13 @@ class SmoobuOverviewCard extends SmoobuCard {
     open.forEach((b) => add("nachrichten", `msg:${b.id}:${status[b.id].letzte_zeit || ""}`, `<div class="tt">${esc(b.gast)} ${t("wartet auf Antwort")}${this.code(b)}</div>
         ${status[b.id].letzte_text ? `<p>„${esc(status[b.id].letzte_text)}“</p>` : "<p></p>"}
         <div class="ta"><button class="btn" data-id="${b.id}">${t("Antworten")}</button><span class="ago">${ago(status[b.id].letzte_zeit)}</span>`, "0"));
+    // v1.23.0b2 (BETA): FeWo-direkt/Vrbo – je Aufenthalt Gebührenrechnung herunterladen und Zahlung im Portal anfordern
+    const fewoOn = (this.store.info?.wohnungen || []).some((w) => w.fewo_erinnerung);
+    if (fewoOn) (d.portalAll || []).filter((b) => FEWO_RE.test(b.kanal || "") && !b.storniert && !b.blockiert && b.anreise <= today)
+      .forEach((b) => [["gebuehr", "Gebührenrechnung herunterladen"], ["zahlung", "Zahlungsanforderung im Portal prüfen"]].forEach(([k, l]) =>
+        add("rechnungen", `fewo:${k}:${b.id}`, `<div class="tt">🧾 ${t(l)}${beta("fewo_erinnerung")}${this.code(b)}
+          <button class="lnk" style="margin-left:auto" data-id="${b.id}">${t("Buchung öffnen")}</button></div>
+          <p>${esc(b.gast || "")}, ${t("Anreise")} ${fdowLong(b.anreise)} · ${esc(chn(b.kanal))}</p>`, `5${b.anreise}`, true)));
     // Portal-Rechnung noch nicht als erhalten markiert (Anreise erreicht) – älteste zuerst
     // v1.20.0: mit Lexware und „bezahlt = Rechnung gestellt laut Lexware“ setzt HA den Haken selbst → stattdessen Lexware-Aufgaben
     if (!lockP) portalAll.forEach((b) => add("rechnungen", `rechnung:${b.id}`, `<div class="tt">${t(paidIsInvoice(mean.portal) ? "Rechnung nicht als gestellt markiert" : "Nicht als erhalten markiert")}${this.code(b)}
@@ -3035,6 +3045,7 @@ function timesDialog(store, entryId, uid, name, cur) {
 // trotzdem als „erhalten“, sobald er die Rechnung an den Gast geschrieben hat → Status kommt hier allein aus
 // Smoobu „price-paid“ (b.bezahlt). portalPay = Portal-Buchung ohne offenen Betrag (Portal-Kanäle mit offenem
 // Betrag, z. B. FeWo-direkt ohne Ausnahme in den Optionen, laufen weiter über den normalen Weg mit Betrag).
+const FEWO_RE = /fewo|vrbo|homeaway|abritel/i; // v1.23.0b2: FeWo-direkt und Schwesterportale (Expedia-Gruppe)
 const portalPay = (b) => !!b && b.gruppe === "Portal" && !(b.offen > 0);
 const payInfo = (b) => {
   const live = b && !b.blockiert && !b.storniert;
@@ -7672,6 +7683,7 @@ class SmoobuSettingsCard extends SmoobuCard {
         })()}</div></div>
       <div class="grp"><div class="gh"><div class="grow"><b>${t("Last-Minute")}</b>
         <span class="sub">${t("Standard: kein Rabatt. Nur Lücken zwischen zwei Gästen oder Nächte in schwach gebuchten Monaten bekommen einen Vorschlag – nie unter der Untergrenze.")}</span></div></div><div class="gb">
+        ${this.fld("Beobachtungszeit nach Preisänderung", this.numIn("preis_beobachtung_tage", 0, 30, 1, "Tage"), "Nach einer übernommenen Empfehlung gibt es für diese Tage so lange keine neue Empfehlung (Standard 7, 0 = aus) – erst zeigen, wie die Nachfrage reagiert.", "preis_beobachtung_tage")}
         ${this.fld("Last-Minute-Fenster", this.numIn("lastminute_days", 1, 14, 1, "Tage"), "So viele Tage vor Anreise gilt eine freie Nacht als Last-Minute.", "lastminute_days")}
         ${this.fld("Höchster Rabatt", this.numIn("lastminute_max_discount", 0, 30, 1, "%"), "", "lastminute_max_discount")}</div></div>`;
   }
@@ -8202,7 +8214,11 @@ class SmoobuSettingsCard extends SmoobuCard {
           ${list("rueckmeldungen", (i) => `${inp(`rueckmeldungen.${i}.symbol`, "😍", "text", "60px")}${inp(`rueckmeldungen.${i}.text`, "Text", "text", "260px")}${inp(`rueckmeldungen.${i}.text_en`, "English", "text", "220px")}
             <select data-gx="${k(`rueckmeldungen.${i}.art`)}">${[["positiv", "positiv"], ["neutral", "neutral"], ["negativ", "kritisch (dringender Push)"]].map(([v, l]) => `<option value="${v}" ${(c.rueckmeldungen[i].art || "neutral") === v ? "selected" : ""}>${t(l)}</option>`).join("")}</select>`, "Voreinstellung aktiv.")}`)}
         ${sub("Kontakt & Notfall", `${this.fld("Ansprechpartner", `${inp("kontakt_name", "Name", "text", "200px")} ${inp("kontakt_telefon", "+49 …", "tel", "200px")}`, "Mit Anruf- und WhatsApp-Button.", "guide_content")}
-          ${this.fld("Notfall", pair("notfall", "Notruf 112, Arzt, Apotheke …"), "", "guide_content")}`)}</div>`;
+          ${this.fld("Notfall", pair("notfall", "Notruf 112, Arzt, Apotheke …"), "", "guide_content")}`)}
+        ${sub("Bewertung & Social Media", `${this.fld("Bewertungs-Link", inp("link_bewertung", "https://g.page/r/…/review", "url", "320px"), "Z. B. Google-Bewertung: Google Unternehmensprofil → „Nach Rezensionen fragen“ → Link kopieren. Erscheint ab dem Abreisetag als „Jetzt bewerten“ und immer unter Kontakt.", "guide_content")}
+          ${this.fld("Instagram", inp("link_instagram", "https://instagram.com/…", "url", "320px"), "", "guide_content")}
+          ${this.fld("Facebook", inp("link_facebook", "https://facebook.com/…", "url", "320px"), "", "guide_content")}
+          ${this.fld("Webseite", inp("link_webseite", "https://…", "url", "320px"), "Alle Links optional, nur https. Erscheinen als Buttons unter Kontakt.", "guide_content")}`)}</div>`;
     };
     return `<div class="grp ${on ? "" : "off"}"><div class="gh"><div class="grow"><b>📖 ${t("Gästemappe")}${betaInline("gaestemappe")}</b>
         <span class="sub">${t("Je Buchung ein eigener Link auf eine moderne Seite: Aufenthalt, Türcode (erst ab Gültigkeit), Anreise, WLAN mit QR-Code, Wetter, Live-Werte, Haus steuern, Anleitungen, Umgebung, Abreise. Home Assistant liefert sie ohne Anmeldung aus – dafür muss HA von außen erreichbar sein (Nabu Casa oder eigene Domain). Wer den Link hat, sieht den Türcode, solange er gilt.")}</span>
@@ -8368,7 +8384,8 @@ class SmoobuSettingsCard extends SmoobuCard {
     const board = `<div class="grp"><div class="gh"><div class="grow"><b>${t("Aufgaben-Board „Wartet auf dich“")}</b>
         <span class="sub">${t("Welche Kategorien in der Übersicht erscheinen. Erledigt/Später gilt für alle Benutzer.")}</span></div></div>
       <div class="gb">${this.pick("task_categories", TASK_CATS.map(([k]) => k).filter((k) => !TASK_MODULE[k] || d[`module_${TASK_MODULE[k]}`] !== false),
-        (k) => t(Object.fromEntries(TASK_CATS)[k] || k))}${this.err("task_categories")}</div></div>`;
+        (k) => t(Object.fromEntries(TASK_CATS)[k] || k))}${this.err("task_categories")}
+        ${this.fld("Erinnerung FeWo-direkt", this.sw("fewo_erinnerung", "Erinnerung FeWo-direkt") + beta("fewo_erinnerung"), "Optional, Standard aus. Je Aufenthalt über FeWo-direkt/Vrbo ab der Anreise zwei Aufgaben unter Rechnungen: „Gebührenrechnung herunterladen“ und „Zahlungsanforderung im Portal prüfen“ – mit „Erledigt“ abhaken.", "fewo_erinnerung")}</div></div>`;
     // v1.19.0b10 (Wunsch Betreiber 21.11.2026): Module abschaltbar – aus = Seiten, Blöcke, Pushes und Aufgaben weg,
     // Hintergrund-Abläufe stoppen, gespeicherte Daten bleiben. KI-Assistent und Türcodes haben eigene Schalter.
     const mods = `<div class="grp" data-neu="module"><div class="gh"><div class="grow"><b>${t("Module")}${neuBadge("opt-module")}</b>

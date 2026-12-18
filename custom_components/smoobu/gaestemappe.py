@@ -95,6 +95,31 @@ CONF_GUIDE_MESSAGE_EN = "guide_message_en"
 DEFAULT_SEND_DAYS = 3
 MIN_VALID_DAYS = 14  # nur noch Untergrenze (Kompatibilität)
 VALID_AFTER_DAYS = 7
+# v1.23.0b2: Links zu Bewertung und Social Media (Schlüssel → Symbol, DE, EN)
+SOCIAL = {"link_bewertung": ("⭐", "Bewerten", "Leave a review"), "link_instagram": ("📸", "Instagram", "Instagram"),
+          "link_facebook": ("👍", "Facebook", "Facebook"), "link_webseite": ("🌐", "Webseite", "Website")}
+
+# v1.23.0b2: Texte der Gästemappe in der Du-Form (eine Person); Schlüssel = Ihr-Form wie in render()
+DU_FORM = {
+    "Ihr seid hier": "Du bist hier",
+    "Danke für euren Besuch": "Danke für deinen Besuch",
+    "Hier findet ihr alles für euren Aufenthalt.": "Hier findest du alles für deinen Aufenthalt.",
+    "Die Vorhersage für euren Aufenthalt erscheint hier ein paar Tage vor der Anreise.":
+        "Die Vorhersage für deinen Aufenthalt erscheint hier ein paar Tage vor der Anreise.",
+    "Während eures Aufenthalts könnt ihr hier Heizung und Licht bedienen.":
+        "Während deines Aufenthalts kannst du hier Heizung und Licht bedienen.",
+    "Danke! Eure Nachricht ist bei uns angekommen.": "Danke! Deine Nachricht ist bei uns angekommen.",
+    "Es hat euch gefallen? Hier sind die nächsten freien Termine – fragt einfach an.":
+        "Es hat dir gefallen? Hier sind die nächsten freien Termine – frag einfach an.",
+    "Bevor ihr geht": "Bevor du gehst",
+    "Hat es euch gefallen? Über eine Bewertung freuen wir uns sehr.": "Hat es dir gefallen? Über eine Bewertung freuen wir uns sehr.",
+    "Danke! Wir wissen Bescheid, dass ihr abgereist seid. Gute Heimreise!":
+        "Danke! Wir wissen Bescheid, dass du abgereist bist. Gute Heimreise!",
+    "Eure Ansprechperson": "Deine Ansprechperson",
+    "Legt die Gästemappe auf euren Startbildschirm – dann ist alles mit einem Tipp da, auch ohne Suchen im Chat.":
+        "Leg die Gästemappe auf deinen Startbildschirm – dann ist alles mit einem Tipp da, auch ohne Suchen im Chat.",
+}
+
 DEFAULT_MESSAGE = "Hallo {vorname},\n\nhier ist eure digitale Gästemappe mit allen Infos zur Anreise, WLAN und Hausregeln:\n{link}\n\nGute Anreise!"
 DEFAULT_MESSAGE_EN = "Hello {vorname},\n\nhere is your digital guest guide with everything about arrival, Wi-Fi and house rules:\n{link}\n\nSafe travels!"
 PLACEHOLDER_RE = re.compile(r"\{\{\s*g(?:ä|ae|a)stemappe\s*\}\}", re.IGNORECASE)
@@ -244,6 +269,12 @@ def validate_config(cfg: Any) -> dict[str, Any]:
         if not re.match(r"^https://", str(cfg["buchungslink"])):
             raise ValueError("invalid_link")
         out["buchungslink"] = _txt(cfg["buchungslink"], 300)
+    # v1.23.0b2: Bewertung und Social Media (nur https)
+    for k in SOCIAL:
+        if cfg.get(k):
+            if not re.match(r"^https://", str(cfg[k])):
+                raise ValueError("invalid_link")
+            out[k] = _txt(cfg[k], 300)
     if cfg.get("paypal_me"):
         name = str(cfg["paypal_me"]).strip().removeprefix("https://").removeprefix("paypal.me/").removeprefix("www.paypal.me/").strip("/")
         if not re.fullmatch(r"[A-Za-z0-9._-]{2,40}", name):
@@ -385,6 +416,22 @@ def _p(text: str) -> str:
     return "".join(f"<p>{part.replace(chr(10), '<br>')}</p>" for part in esc.split("\n\n") if part.strip())
 
 
+MAP_HOSTS = ("google.com/maps", "google.de/maps", "maps.google.", "goo.gl/maps", "maps.app.goo.gl", "openstreetmap.org",
+             "maps.apple.com", "bing.com/maps", "komoot.", "here.com")
+
+
+def _is_map(url: str) -> bool:
+    """v1.23.0b2: Karten-Link (Google Maps, OSM, Apple, komoot …) statt Homepage."""
+    u = url.lower()
+    return any(h in u for h in MAP_HOSTS)
+
+
+def _safe_url(url: Any) -> str:
+    """Nur http(s)-Links (kein javascript: o. Ä.)."""
+    u = str(url or "").strip()
+    return u if u.lower().startswith(("https://", "http://")) else ""
+
+
 def _maps(q: str) -> str:
     return f"https://www.google.com/maps/search/?api=1&query={quote(q)}"
 
@@ -498,6 +545,8 @@ details[open] summary::after{transform:rotate(-135deg)}details>div{padding:0 0 1
 .photos{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:12px}.photos img{aspect-ratio:4/3;object-fit:cover;width:100%%}
 ul.check{list-style:none;padding:0;margin:4px 0}ul.check li{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}ul.check li:first-child{border-top:0}
 ul.check li::before{content:"";flex:0 0 22px;height:22px;border-radius:7px;box-shadow:inset 0 0 0 2px var(--acc-line)}
+ul.check[data-cklist] li{cursor:pointer;user-select:none}ul.check li.done{opacity:.6;text-decoration:line-through}
+ul.check li.done::before{content:"\\2713";display:grid;place-items:center;color:#fff;background:var(--acc);box-shadow:none;font-weight:700}
 .done{display:flex;gap:10px;align-items:center;background:var(--acc-soft);border-radius:var(--r-m);padding:14px 16px;font-weight:600;margin:10px 0}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chips .btn{min-height:40px;font-size:.9rem;padding:0 14px;box-shadow:none;background:var(--card2);color:var(--ink)}
@@ -544,7 +593,9 @@ def render(ctx: dict[str, Any]) -> str:
             return out
         return re.sub(r"&lt;(/?b)&gt;", r"<\1>", html.escape(out))  # nur <b> zulassen
 
-    L = (lambda de, e: de if lang == "de" else (e if lang == "en" else X(e)))  # noqa: E731
+    # v1.23.0b2: Anrede – bei genau einer Person „du/dein“, sonst „ihr/euer“ (nur eigene Texte, nicht die des Gastgebers)
+    du = lang == "de" and int(rec.get("personen") or 0) == 1
+    L = (lambda de, e: (DU_FORM.get(de, de) if du else de) if lang == "de" else (e if lang == "en" else X(e)))  # noqa: E731
     T = (lambda k: (cfg.get(k) or "") if lang == "de" else ((cfg.get(f"{k}_en") or cfg.get(k) or "") if lang == "en"
          else X(cfg.get(k) or "", raw=True, fallback=cfg.get(f"{k}_en"))))  # noqa: E731
     pick = (lambda row, k: (row.get(k) or "") if lang == "de" else ((row.get(f"{k}_en") or row.get(k) or "") if lang == "en"
@@ -744,10 +795,15 @@ def render(ctx: dict[str, Any]) -> str:
                 continue
             parts.append(f"<div class='cat'>{sym} {L(de, e)}</div>")
             for pl in rows:
-                link = pl.get("link") or _maps(pl.get("adresse") or (pl["name"] + (" " + addr if addr else "")))
+                # v1.23.0b2: Link kann Karte oder Homepage sein – Homepage als „Webseite“, Karte dann aus Adresse/Name
+                link = _safe_url(pl.get("link"))
+                web = link if link and not _is_map(link) else ""
+                maps = link if link and _is_map(link) else _maps(pl.get("adresse") or (pl["name"] + (" " + addr if addr else "")))
                 desc = pick(pl, "text")
+                btns = (f"<a class='btn ghost sm' href='{esc(web)}' target='_blank' rel='noopener'>{L('Webseite', 'Website')}</a>" if web else "") + \
+                       f"<a class='btn ghost sm' href='{esc(maps)}' target='_blank' rel='noopener'>{L('Karte', 'Map')}</a>"
                 parts.append(f"<div class='place'><div><b>{esc(pl['name'])}</b>{f'<p>{esc(desc)}</p>' if desc else ''}</div>"
-                             f"<a class='btn ghost sm' href='{esc(link)}' target='_blank' rel='noopener'>{L('Karte', 'Map')}</a></div>")
+                             f"<div style='display:flex;gap:6px;flex-wrap:wrap'>{btns}</div></div>")
         out["umgebung"] = "".join(parts)
     # --- Abreise ---------------------------------------------------------------
     checklist = [x.strip("-• ").strip() for x in T("checkliste").splitlines() if x.strip()]
@@ -772,16 +828,22 @@ def render(ctx: dict[str, Any]) -> str:
                             f"<button class='btn soft' type='submit'>➕ {L('Aufenthalt verlängern', 'Extend your stay')}{per}</button></form>")
         ab += f"<p class='mut'>{L('Noch nicht genug? Die Wohnung ist danach frei.', 'Not enough yet? The apartment is free afterwards.')}</p><div style='display:grid;gap:10px'>{''.join(rows)}</div>"
     if checklist:
-        ab += f"<h3>{L('Bevor ihr geht', 'Before you leave')}</h3><ul class='check'>{''.join(f'<li>{esc(x)}</li>' for x in checklist)}</ul>"
+        ab += f"<h3>{L('Bevor ihr geht', 'Before you leave')}</h3><ul class='check' data-cklist>{''.join(f'<li role="checkbox" aria-checked="false" tabindex="0">{esc(x)}</li>' for x in checklist)}</ul>"
     if ctx.get("abgereist"):
         ab += f"<div class='done'>✓ {L('Danke! Wir wissen Bescheid, dass ihr abgereist seid. Gute Heimreise!', 'Thank you! We know you have left. Safe travels home!')}</div>"
     elif ctx.get("can_depart") and (phase == "abreise" or (phase == "waehrend" and now.date() >= end.date() - timedelta(days=1))):
         ab += (f"<form method='post' action='{base}/abreise' class='btns'><button class='btn' type='submit' style='width:100%'>👋 {L('Wir sind abgereist', 'We have left')}</button></form>"
                f"<p class='mut' style='text-align:center'>{L('Ein Tipp genügt – so kann die Reinigung früher starten.', 'One tap is enough – so cleaning can start earlier.')}</p>")
+    # v1.23.0b2: Bewertung ab dem Abreisetag hervorheben
+    if cfg.get("link_bewertung") and phase in ("abreise", "danach"):
+        ab += (f"<p class='mut'>{L('Hat es euch gefallen? Über eine Bewertung freuen wir uns sehr.', 'Did you enjoy your stay? We would love a review.')}</p>"
+               f"<div class='btns'><a class='btn' href='{esc(cfg['link_bewertung'])}' target='_blank' rel='noopener'>⭐ {L('Jetzt bewerten', 'Write a review')}</a></div>")
     if ab:
         out["abreise"] = ab
     # --- Kontakt ---------------------------------------------------------------
-    if tel or cfg.get("kontakt_name") or T("notfall"):
+    social = "".join(f"<a class='btn ghost sm' href='{esc(cfg[k])}' target='_blank' rel='noopener'>{sym} {L(de, e)}</a>"
+                     for k, (sym, de, e) in SOCIAL.items() if cfg.get(k))
+    if tel or cfg.get("kontakt_name") or T("notfall") or social:
         kb = ""
         if tel:
             kb = (f"<div class='btns'><a class='btn' href='tel:{tel}'>📞 {L('Anrufen', 'Call')}</a>"
@@ -789,7 +851,7 @@ def render(ctx: dict[str, Any]) -> str:
             quick.append((f"tel:{tel}", "📞", L("Anrufen", "Call")))
         name = f"<div class='tile'><div class='k'>{L('Eure Ansprechperson', 'Your host')}</div><b>{esc(cfg['kontakt_name'])}</b></div>" if cfg.get("kontakt_name") else ""
         notf = f"<h3>🚨 {L('Notfall', 'Emergency')}</h3>{_p(T('notfall'))}" if T("notfall") else ""
-        out["kontakt"] = name + kb + notf
+        out["kontakt"] = name + kb + notf + (f"<div class='btns' style='flex-wrap:wrap'>{social}</div>" if social else "")
 
     # --- Zusammenbauen ---------------------------------------------------------
     sections, tabs = [], []
@@ -841,6 +903,11 @@ document.querySelectorAll('[data-copy]').forEach(function(x){x.addEventListener(
  x.innerHTML='\\u2713';setTimeout(function(){x.innerHTML=o;},1400);}).catch(function(){});});});
 document.querySelectorAll('input[type=file]').forEach(function(f){f.addEventListener('change',function(){
  var s=f.parentNode.querySelector('[data-file]');if(s&&f.files&&f.files[0])s.textContent=f.files[0].name.slice(0,22);});});
+document.querySelectorAll('[data-cklist]').forEach(function(ul){var k='ck:'+location.pathname,st={};
+ try{st=JSON.parse(localStorage.getItem(k)||'{}');}catch(e){}
+ [].forEach.call(ul.querySelectorAll('li'),function(li,i){var set=function(v){li.classList.toggle('done',v);li.setAttribute('aria-checked',v?'true':'false');};
+  set(!!st[i]);var tg=function(){st[i]=!st[i];set(st[i]);try{localStorage.setItem(k,JSON.stringify(st));}catch(e){}};
+  li.addEventListener('click',tg);li.addEventListener('keydown',function(e){if(e.key===' '||e.key==='Enter'){e.preventDefault();tg();}});});});
 var tabs=[].slice.call(document.querySelectorAll('.tabbar a'));if('IntersectionObserver' in window&&tabs.length){
  var io=new IntersectionObserver(function(es){es.forEach(function(e){if(!e.isIntersecting)return;var id='#'+e.target.id;
  tabs.forEach(function(a){a.classList.toggle('on',a.getAttribute('href')===id);});});},{rootMargin:'-45% 0px -50% 0px'});

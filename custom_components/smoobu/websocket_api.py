@@ -287,6 +287,8 @@ def ws_info(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg
                     "zugriff": rechte.describe(connection.user, c.config_entry.options),
                     # v1.19.0b10: abschaltbare Module (Karten blenden Seiten/Blöcke aus)
                     "module": {m: rechte.module_on(c.config_entry.options, m) for m in MODULES},
+                    # v1.23.0b2: Erinnerung FeWo-direkt (Gebührenrechnung, Zahlungsanforderung) je Aufenthalt
+                    "fewo_erinnerung": bool(c.config_entry.options.get("fewo_erinnerung", False)),
                 }
             )
     # v1.17.0: eigene Kürzel aus den Optionen, sonst automatisch (eindeutig über alle Konten)
@@ -433,7 +435,14 @@ async def ws_stats(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
             table = c.data.cost_tables.get(apt) if c.data else None
             if table is None:
                 continue
-            res = stats_recommend(c.records(apt), c.rates_now(apt), table, c.price_config, today, first=c.history_start)
+            # v1.23.0b2: letzte übernommene Änderung je Tag (nicht rückgängig gemacht) → Beobachtungszeit
+            changes = [ch for ch in await c.async_price_changes() if ch["wohnung_id"] == apt]
+            changed: dict[str, str] = {}
+            for ch in reversed(changes):  # älteste zuerst, neuere überschreiben
+                if not ch.get("rueckgaengig"):
+                    changed.update({d["datum"]: ch["zeit"] for d in ch.get("tage") or [] if d.get("datum")})
+            res = stats_recommend(c.records(apt), c.rates_now(apt), table, c.price_config, today, first=c.history_start,
+                                  changed=changed)
             res["wohnung"] = c.apartment_code(apt) if len(pairs) > 1 else ""
             res["apartment_id"] = apt
             # v1.18.0: Übernehmen-Buttons nur mit „preise“; letzte Änderungen für „Rückgängig“
@@ -1240,7 +1249,16 @@ async def ws_booking_create(hass: HomeAssistant, connection: websocket_api.Activ
             data["preis"] = msg.get("preis") if finance and msg.get("preis") is not None else suggestion["preis"]
             if not finance:
                 data.update(anzahlung=None, bezahlt=False)
-            res = await c.client.create_reservation(neuanlage.booking_body(apt, chan, arrival, departure, data))
+            body = neuanlage.booking_body(apt, chan, arrival, departure, data)
+            try:
+                res = await c.client.create_reservation(body)
+            except SmoobuError as err:
+                # v1.23.0b2: Buchung ohne konkrete Ankunftszeit – verlangt das Smoobu-Konto eine, Standard-Check-in
+                # eintragen und in der Notiz vermerken, dass die Zeit noch offen ist
+                if body.get("arrivalTime") or not any(m.split(".")[-1] == "arrivalTime" for m in block_missing_fields(err)):
+                    raise
+                body = neuanlage.with_default_arrival(body, c.default_checkin.strftime("%H:%M"))
+                res = await c.client.create_reservation(body)
             await c.async_mark_own_booking((res or {}).get("id"))
             # v1.22.0b1 (#26): Anschrift zusätzlich lokal – ob Smoobu sie am Gast speichert, hängt vom Konto ab
             if (res or {}).get("id") and getattr(c, "addresses", None) is not None:
