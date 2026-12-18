@@ -22,7 +22,7 @@
  * der Ausgabe maskiert (esc), damit kein fremdes HTML ausgeführt wird.
  */
 
-const SMOOBU_CARDS_VERSION = "1.22.3";
+const SMOOBU_CARDS_VERSION = "1.23.0b1";
 
 // ---------------------------------------------------------------------------
 // Texte (Deutsch; Englisch für HA-Oberflächen in anderer Sprache)
@@ -210,7 +210,7 @@ const EN = {
   "Hund dabei": "Dog included", "Person": "guest", "Tagen": "days", "Die nächsten": "Next", "Wochen": "weeks", "brutto": "gross",
   "ggü. Buchungsstand": "vs. booking status", "Nächten": "nights", "netto": "net", "Prognose": "Forecast", "schon gebucht": "already booked",
   "Erlös je Nacht": "Revenue after commission per night", "spart rund": "saves about", "Anteil am Umsatz": "Share of revenue", "Freie Zeiträume": "Free periods",
-  "Stilprofil-Vorschlag prüfen": "Review style profile proposal", "Neuer Stilprofil-Vorschlag": "New style profile proposal", "Der Assistent nutzt das Profil erst, wenn ihr es übernehmt.": "The assistant only uses the profile once you apply it.", "Vorschlag anzeigen": "Show proposal", "Übernommen": "Applied", "Verworfen": "Discarded", "Vorschlag verwerfen? Der nächste Lauf erstellt einen neuen.": "Discard proposal? The next run creates a new one.", "nächste": "next", "Wartet auf dich": "Waiting for you", "wartet auf Antwort": "awaits reply", "Zahlung offen": "Payment open",
+  "Stilprofil-Vorschlag prüfen": "Review style profile proposal", "Neuer Stilprofil-Vorschlag": "New style profile proposal", "Der Assistent nutzt das Profil erst, wenn ihr es übernehmt.": "The assistant only uses the profile once you apply it.", "Vorschlag anzeigen": "Show proposal", "Übernommen": "Applied", "Verworfen": "Discarded", "Vorschlag verwerfen? Der nächste Lauf erstellt einen neuen.": "Discard proposal? The next run creates a new one.", "Aus = Punkt wird nur abgehakt, ohne Foto": "Off = item is only ticked, no photo", "Prüfpunkte Pflicht vor „Erledigt“": "Checklist mandatory before \"Done\"", "Verbrauchsmaterial leer melden": "Report empty supplies", "Materialien": "Supplies", "Ein Material je Zeile (höchstens 30).": "One item per line (max. 30).", "Optional, Standard aus. Reinigungskräfte tippen im 📸-Dialog an, was fehlt – daraus wird eine Aufgabe in „Wartet auf dich“ (Reinigung) für alle, die Reinigungen zuweisen dürfen.": "Optional, off by default. Cleaners tick what is missing in the 📸 dialog – this creates a task in \"Waiting for you\" (Cleaning) for everyone allowed to assign cleanings.", "Prüfpunkte je Wohnung fotografieren oder abhaken (📷 aus = ohne Foto), optional mit Referenzfoto; je Wohnung wählbar, ob Pflicht vor „Erledigt“.": "Photograph or tick checklist items per property (📷 off = no photo), optionally with a reference photo; per property choose whether mandatory before \"Done\".", "Verbrauchsmaterial leer": "Supplies empty", "Hinweis (optional)": "Note (optional)", "⏳ = schon gemeldet. Wird als Aufgabe in „Wartet auf dich“ angezeigt.": "⏳ = already reported. Shown as a task in \"Waiting for you\".", "Leer melden": "Report empty", "Bitte mindestens ein Material wählen": "Please select at least one item", "ist leer": "is empty", "Nachgefüllt": "Refilled", "Jahresbericht": "Annual report", "CSV für die Steuerberatung: Einnahmen, Provisionen, Kurtaxe, USt und variable Kosten je Monat und Kanal": "CSV for your tax advisor: revenue, commissions, tourist tax, VAT and variable costs per month and channel", "Stornierungen mit Preis": "Cancellations with price", "Je Nacht dem Monat zugeordnet (wie Finanzen); Stornierungen mit Preis im Monat der Anreise. Keine Gastdaten. Ersetzt keine Buchhaltung.": "Each night assigned to its month (as in Finance); cancellations with a price in the month of arrival. No guest data. Does not replace bookkeeping.", "Provision + Gebühren": "Commission + fees", "nächste": "next", "Wartet auf dich": "Waiting for you", "wartet auf Antwort": "awaits reply", "Zahlung offen": "Payment open",
   "Buchung öffnen": "Open booking", "Alles erledigt.": "All done.", "Keine Anreisen geplant.": "No arrivals planned.", "Keine Lücken.": "No gaps.",
   "Reinigung": "Cleaning", "ab": "from", "Heute keine An- oder Abreise": "No arrival or departure today", "Nachricht": "message",
   "unbeantwortet": "unanswered", "gerade eben": "just now", "Reist heute ab": "Leaves today", "Wohnungen im Vergleich": "Properties compared",
@@ -831,6 +831,8 @@ const CSS_VARS = (p) => `--sm-bg:${p.bg};--sm-surf:${p.surf};--sm-surf2:${p.surf
 const BETA = {
   lexware_statistik: ["1.22.0b3", "Lexware-Statistiken: offene Posten, Zahlungsmoral, Abgleich, Einnahmen, Positionen, Stornos, Umsatzsteuer"],
   fotodoku: ["1.22.0b1", "Foto-Dokumentation der Reinigung: Auffälligkeiten melden, Prüfpunkte fotografieren"],
+  jahresbericht: ["1.23.0b1", "Jahresbericht für die Steuerberatung (CSV)"],
+  verbrauch: ["1.23.0b1", "Verbrauchsmaterial leer melden (Reinigung → Aufgabe in „Wartet auf dich“)"],
   stilprofil: ["1.22.0b1", "Stil- und Entscheidungsprofil des Assistenten (manuell oder alle 3 Monate, mit Bestätigung)"],
   optimierer_ki: ["1.22.0b1", "KI prüft die Regeln des Auslastungsoptimierers und schlägt Änderungen vor (optional)"],
   optimierer: ["1.22.0b1", "Auslastungsoptimierer: Direktbuchungen auf gleichwertige Unterkünfte verteilen"],
@@ -2028,6 +2030,13 @@ class SmoobuOverviewCard extends SmoobuCard {
           ${fotoT.freigeben ? `<button class="btn flat" data-fotono="${esc(m.id)}">${t("Verwerfen")}</button>
           <button class="btn" data-fotook="${esc(m.id)}" title="${esc(t("Interne Notiz an der Buchung in Smoobu und Vermerk beim Gast"))}">✓ ${t("Freigeben")}</button>` : ""}`, `0${m.zeit}`);
     }
+    // v1.23.0b1 (BETA, #5): Verbrauchsmaterial leer → nachfüllen
+    for (const m of fotoT?.material || []) {
+      const w = (apts || []).find((a) => a.apartment_id === m.wohnung_id);
+      add("reinigung", `material:${m.id}`, `<div class="tt">🧻 ${esc(m.name)} ${t("ist leer")}${beta("verbrauch")}</div>
+        <p>${w && (apts || []).length > 1 ? `${esc(w.name)} · ` : ""}${m.von ? esc(m.von) : ""}${m.text ? ` – ${esc(m.text)}` : ""}</p>
+        <div class="ta"><span class="ago">${ago(m.zeit)}</span><button class="btn" data-matdone="${esc(m.id)}">✓ ${t("Nachgefüllt")}</button>`, `1${m.zeit}`);
+    }
     for (const f of fotoT?.ki_auffaellig || []) {
       add("reinigung", `fotoki:${f.reinigung}`, `<div class="tt">🤖 ${t("Reinigung prüfen")}${beta("fotodoku")}</div>
         <p>${f.auffaellig.map((x) => `${esc(x.punkt)}: ${esc(x.hinweis)}`).join("<br>")}</p>
@@ -2264,6 +2273,7 @@ class SmoobuOverviewCard extends SmoobuCard {
     };
     root.querySelectorAll("[data-fotook]").forEach((el) => el.addEventListener("click", (e) => { e.stopPropagation(); fotoAct(el, "freigeben", { meldung_id: el.dataset.fotook }); }));
     root.querySelectorAll("[data-fotono]").forEach((el) => el.addEventListener("click", (e) => { e.stopPropagation(); fotoAct(el, "verwerfen", { meldung_id: el.dataset.fotono }); }));
+    root.querySelectorAll("[data-matdone]").forEach((el) => el.addEventListener("click", (e) => { e.stopPropagation(); fotoAct(el, "material_erledigt", { meldung_id: el.dataset.matdone }); }));
     root.querySelectorAll("[data-fotokidone]").forEach((el) => el.addEventListener("click", (e) => { e.stopPropagation(); fotoAct(el, "ki_erledigt", { reinigung: el.dataset.fotokidone }); }));
     const profAct = async (el, ok) => {
       if (!ok && !(await confirmDialog(t("Vorschlag verwerfen? Der nächste Lauf erstellt einen neuen.")))) return;
@@ -3492,6 +3502,23 @@ function chgText(a, b, pp = false) {
 }
 
 class SmoobuAnalyticsCard extends SmoobuCard {
+  // v1.23.0b1 (BETA, #13): Jahresbericht als CSV – Summen je Monat und Kanal, keine Gastdaten
+  async annualReport(year, btn) {
+    if (btn) btn.disabled = true;
+    try {
+      const r = await this.store.ws("smoobu/jahresbericht", { ...this.target, year }, { cache: false });
+      const cols = [["naechte", "Belegte Nächte"], ["anreisen", "Anreisen"], ["umsatz", "Umsatz brutto"], ["provision", "Provision + Gebühren"],
+        ["erloes", "Erlös"], ["kurtaxe", "Kurtaxe"], ...(r.ust_aktiv ? [["ust", "Umsatzsteuer"]] : []),
+        ...(r.kosten ? [["var_kosten", "Variable Kosten"]] : []), ["storno_umsatz", "Stornierungen mit Preis"]];
+      const head = (first) => [t(first), ...cols.map(([, l]) => t(l))];
+      const row = (label, x) => [label, ...cols.map(([k]) => x[k])];
+      const rows = [[`${t("Jahresbericht")} ${year}`], [t("Je Nacht dem Monat zugeordnet (wie Finanzen); Stornierungen mit Preis im Monat der Anreise. Keine Gastdaten. Ersetzt keine Buchhaltung.")], [],
+        head("Monat"), ...r.monate.map((m) => row(`${year}-${String(m.monat).padStart(2, "0")}`, m)), row(t("Summe"), r.summe), [],
+        head("Kanal"), ...r.kanaele.map((k) => row(k.kanal, k))];
+      downloadCsv(`smoobu_jahresbericht_${year}.csv`, rows);
+    } catch (e) { toast(`${t("Fehler")}: ${e?.message || e}`); }
+    if (btn) btn.disabled = false;
+  }
   // compare_count (v1.17.0): Anzahl Vergleichszeiträume, Standard 1 = wie bisher
   // v1.18.0b8: Filterleiste wie Statistik. period: monat|quartal|saison|jahr|custom oder ein Schnellwahl-Schlüssel
   // (vormonat, jahr_bis_heute, letzte_12_monate …, wie bis v1.18.0b7); compare: stichtag (Standard, Entscheidung
@@ -3758,6 +3785,7 @@ class SmoobuAnalyticsCard extends SmoobuCard {
     const ins = this.insights(apt, r);
     return `
       <div class="head"><h2>${esc(this._config.title || t("Finanzen"))}${this.multi ? ` <span class="sub">${t("Alle Wohnungen")}</span>` : ""}</h2>
+        <button class="btn flat sm" data-act="jb" data-year="${esc(String(r.von).slice(0, 4))}" title="${esc(t("CSV für die Steuerberatung: Einnahmen, Provisionen, Kurtaxe, USt und variable Kosten je Monat und Kanal"))}">🧾 ${t("Jahresbericht")} ${esc(String(r.von).slice(0, 4))}${beta("jahresbericht")}</button>
         <span class="sub">${fdate(r.von)} – ${fdate(iso(addDays(D(r.bis), -1)))}${c ? `, ${t("Vergleich")} ${fdate(c.von)} – ${fdate(iso(addDays(D(c.bis), -1)))}${r.stichtag_vergleich ? ` (${t("Stand")} ${fdate(r.stichtag_vergleich)})` : ""}` : ""}</span></div>
       ${filterBarHtml(this, d, { compares: FIN_COMPARE, rasters: FIN_RASTER, quick: true,
         // Mehrfachvergleich (nur Finanzen): Anzahl Vergleichsjahre bzw. -perioden
@@ -3819,6 +3847,7 @@ class SmoobuAnalyticsCard extends SmoobuCard {
     // Filterleiste wie Statistik (v1.18.0b8)
     bindFilterBar(this, root);
     root.querySelectorAll("[data-bid]").forEach((el) => el.addEventListener("click", () => this.openBooking(Number(el.dataset.bid)))); // v1.22.0b3
+    root.querySelector('[data-act="jb"]')?.addEventListener("click", (e) => this.annualReport(Number(e.currentTarget.dataset.year), e.currentTarget));
     root.querySelector('[data-k="ccount"]')?.addEventListener("change", (e) => this.setState({ compareCount: Number(e.target.value) }, true));
     root.querySelectorAll("[data-metric]").forEach((el) => el.addEventListener("click", () => this.setState({ metric: el.dataset.metric })));
     const tip = root.querySelector('[data-k="tip"]');
@@ -8311,18 +8340,21 @@ class SmoobuSettingsCard extends SmoobuCard {
       const c = P[w.id] || { pflicht: false, punkte: [] };
       const rows = (c.punkte || []).map((p, i) => `<div class="row" style="gap:6px;align-items:center">
           <input data-fpn="${esc(w.id)}|${i}" value="${esc(p.name)}" maxlength="80" style="width:min(100%,260px)" placeholder="${esc(t("z. B. Bad komplett"))}">
+          <label title="${esc(t("Aus = Punkt wird nur abgehakt, ohne Foto"))}"><input type="checkbox" data-fpfoto="${esc(w.id)}|${i}" ${p.foto === false ? "" : "checked"}> 📷</label>
           <button class="btn flat sm" data-fpref="${esc(w.id)}|${i}" title="${esc(t("Referenzfoto: so soll es aussehen"))}">${p.bild ? "🖼 ✓" : "🖼 ＋"}</button>
           ${p.bild ? `<button class="lnk" data-fpshow="${esc(p.bild)}">${t("ansehen")}</button><button class="lnk" data-fprefdel="${esc(w.id)}|${i}">${t("Foto entfernen")}</button>` : ""}
           <button class="lnk" data-fpdel="${esc(w.id)}|${i}" title="${t("Entfernen")}">✕</button></div>`).join("");
       return this.fld(`${t("Prüfpunkte")}${apts.length > 1 ? ` · ${w.name}` : ""}`, `<div style="display:grid;gap:6px">${rows || `<div class="sub">${t("Noch keine Prüfpunkte.")}</div>`}
         <div class="row" style="gap:10px"><button class="btn flat sm" data-fpadd="${esc(w.id)}">＋ ${t("Prüfpunkt")}</button>
-        <label><input type="checkbox" data-fppfl="${esc(w.id)}" ${c.pflicht ? "checked" : ""}> ${t("Fotos Pflicht vor „Erledigt“")}</label></div></div>`, "", "foto_pruefpunkte");
+        <label><input type="checkbox" data-fppfl="${esc(w.id)}" ${c.pflicht ? "checked" : ""}> ${t("Prüfpunkte Pflicht vor „Erledigt“")}</label></div></div>`, "", "foto_pruefpunkte");
     }).join("") : "";
     return `<div class="grp"><div class="gh"><div class="grow"><b>📸 ${t("Foto-Dokumentation")}${beta("fotodoku")}</b>
         <span class="sub">${t("Fotos bleiben nur in Home Assistant. Sehen dürfen sie, wer Reinigungen zuweisen darf, und wer sie gemacht hat.")}</span></div></div><div class="gb">
       ${this.fld("Auffälligkeiten melden", this.sw("foto_auffaelligkeiten", "Auffälligkeiten melden"), "Reinigungskräfte melden Schäden, Verschmutzung, Fehlendes oder Defektes mit Fotos. Verwaltung/Betrieb geben frei: dann interne Notiz an der Buchung in Smoobu und Vermerk beim Gast (erscheint bei künftigen Buchungen).", "foto_auffaelligkeiten")}
-      ${this.fld("Reinigung dokumentieren", this.sw("foto_reinigung", "Reinigung dokumentieren"), "Prüfpunkte je Wohnung fotografieren, optional mit Referenzfoto; je Wohnung wählbar, ob Pflicht vor „Erledigt“.", "foto_reinigung")}
+      ${this.fld("Reinigung dokumentieren", this.sw("foto_reinigung", "Reinigung dokumentieren"), "Prüfpunkte je Wohnung fotografieren oder abhaken (📷 aus = ohne Foto), optional mit Referenzfoto; je Wohnung wählbar, ob Pflicht vor „Erledigt“.", "foto_reinigung")}
       ${pts}
+      ${this.fld("Verbrauchsmaterial leer melden", this.sw("verbrauch_melden", "Verbrauchsmaterial leer melden") + beta("verbrauch"), "Optional, Standard aus. Reinigungskräfte tippen im 📸-Dialog an, was fehlt – daraus wird eine Aufgabe in „Wartet auf dich“ (Reinigung) für alle, die Reinigungen zuweisen dürfen.", "verbrauch_melden")}
+      ${d.verbrauch_melden ? this.fld("Materialien", `<textarea data-vlist rows="5" style="width:min(100%,320px)">${esc((d.verbrauch_liste || []).join("\n"))}</textarea>`, "Ein Material je Zeile (höchstens 30).", "verbrauch_liste") : ""}
       ${d.foto_auffaelligkeiten || d.foto_reinigung ? `
       ${this.fld("Aufbewahrung Auffälligkeiten", this.numIn("foto_keep_a_monate", 1, 60, 1, "Monate"), "Nach Abschluss (erledigt/verworfen). Danach werden Fotos und Meldung gelöscht; der Vermerk beim Gast bleibt als Text.", "foto_keep_a_monate")}
       ${this.fld("Aufbewahrung Reinigungsfotos", this.numIn("foto_keep_b_tage", 1, 365, 1, "Tage"), "", "foto_keep_b_tage")}
@@ -8805,6 +8837,13 @@ class SmoobuSettingsCard extends SmoobuCard {
       const [apt, i] = el.dataset.fpn.split("|"), P = fpGet(apt); P[apt].punkte[Number(i)].name = el.value; d.foto_pruefpunkte = P; this.refreshFoot(); }));
     root.querySelectorAll("[data-fppfl]").forEach((el) => el.addEventListener("change", () => {
       const P = fpGet(el.dataset.fppfl); P[el.dataset.fppfl].pflicht = el.checked; d.foto_pruefpunkte = P; this.refreshFoot(); }));
+    // v1.23.0b1 (#5): Prüfpunkt ohne Foto, Liste Verbrauchsmaterial
+    root.querySelectorAll("[data-fpfoto]").forEach((el) => el.addEventListener("change", () => {
+      const [apt, i] = el.dataset.fpfoto.split("|"), P = fpGet(apt), pt = P[apt].punkte[Number(i)];
+      if (el.checked) delete pt.foto; else pt.foto = false;
+      d.foto_pruefpunkte = P; this.refreshFoot(); }));
+    root.querySelector("[data-vlist]")?.addEventListener("input", (e) => {
+      d.verbrauch_liste = e.target.value.split("\n").map((x) => x.trim()).filter(Boolean).slice(0, 30); this.refreshFoot(); });
     root.querySelectorAll("[data-fpref]").forEach((b) => b.addEventListener("click", async () => {
       const [apt, i] = b.dataset.fpref.split("|");
       const files = await pickPhotos(false);
@@ -9136,6 +9175,12 @@ async function photoDialog(card, entryId, key, title = "") {
     const d = await load();
     const pts = d.b ? (d.punkte?.punkte || []) : [];
     const ptHtml = await Promise.all(pts.map(async (pt) => {
+      if (pt.foto === false) {  // v1.23.0b1 (#5): nur abhaken
+        const h = d.haken?.[pt.id];
+        return `<label style="border:1px solid ${p.line};border-radius:12px;padding:10px;display:flex;gap:10px;align-items:center;cursor:pointer">
+          <input type="checkbox" data-tick="${esc(pt.id)}" ${h ? "checked" : ""} style="width:22px;height:22px">
+          <b style="flex:1">${esc(pt.name)}</b>${h ? "✅" : (d.fehlen || []).includes(pt.name) ? `<span style="color:${p.warn}">${t("Pflicht")}</span>` : ""}</label>`;
+      }
       const [ref] = pt.bild ? await photoUrls(hass, entryId, [pt.bild]) : [""];
       const have = await photoUrls(hass, entryId, d.dokumentiert?.[pt.id] || []);
       return `<div style="border:1px solid ${p.line};border-radius:12px;padding:10px;display:grid;gap:6px">
@@ -9154,7 +9199,13 @@ async function photoDialog(card, entryId, key, title = "") {
         <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">${thumbs(aUrls)}<button data-a="afoto" style="${btn(false)}">📷 ${t("Foto hinzufügen")}</button></div>
         <div style="font-size:12px;color:${p.mut}">${t("Geht an Verwaltung/Betrieb zur Freigabe – erst dann wird es beim Gast vermerkt.")}</div>
         <button data-a="melden" style="${btn(true)}">${t("Melden")}</button>${reported}</div>` : ""}
-      ${!pts.length && !d.a ? `<div>${t("Für diese Wohnung sind keine Prüfpunkte eingerichtet.")}</div>` : ""}
+      ${d.v ? `<div style="display:grid;gap:8px;border-top:1px solid ${p.line};padding-top:10px"><div style="font-weight:650">🧻 ${t("Verbrauchsmaterial leer")}${betaInline("verbrauch")}</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">${(d.material_liste || []).map((n) => `<label style="border:1px solid ${p.line};border-radius:999px;padding:4px 10px;display:flex;gap:6px;align-items:center;cursor:pointer">
+          <input type="checkbox" data-mat="${esc(n)}">${esc(n)}${(d.material_offen || []).includes(n) ? " ⏳" : ""}</label>`).join("")}</div>
+        <input data-k="mattxt" maxlength="200" placeholder="${esc(t("Hinweis (optional)"))}" style="${inp}">
+        <div style="font-size:12px;color:${p.mut}">${t("⏳ = schon gemeldet. Wird als Aufgabe in „Wartet auf dich“ angezeigt.")}</div>
+        <button data-a="material" style="${btn(true)}">${t("Leer melden")}</button></div>` : ""}
+      ${!pts.length && !d.a && !d.v ? `<div>${t("Für diese Wohnung sind keine Prüfpunkte eingerichtet.")}</div>` : ""}
       <div style="display:flex;justify-content:flex-end"><button data-a="zu" style="${btn(false)}">${t("Schließen")}</button></div></div>`;
     wrap.querySelectorAll("[data-pt]").forEach((b) => b.addEventListener("click", async () => {
       const files = await pickPhotos(true);
@@ -9166,6 +9217,20 @@ async function photoDialog(card, entryId, key, title = "") {
         toast(t("Gespeichert")); draw();
       } catch (e) { toast(`${t("Fehler")}: ${e?.message || e}`); b.disabled = false; }
     }));
+    wrap.querySelectorAll("[data-tick]").forEach((cb) => cb.addEventListener("change", async () => {
+      cb.disabled = true;
+      try { await card.store.ws("smoobu/fotos/set", { entry_id: entryId, aktion: "haken", reinigung: key, punkt: cb.dataset.tick, erledigt: cb.checked }, { cache: false }); draw(); }
+      catch (e) { cb.checked = !cb.checked; cb.disabled = false; toast(`${t("Fehler")}: ${e?.message || e}`); }
+    }));
+    wrap.querySelector('[data-a="material"]')?.addEventListener("click", async (ev) => {
+      const material = [...wrap.querySelectorAll("[data-mat]:checked")].map((x) => x.dataset.mat);
+      if (!material.length) { toast(t("Bitte mindestens ein Material wählen")); return; }
+      ev.target.disabled = true;
+      try {
+        await card.store.ws("smoobu/fotos/set", { entry_id: entryId, aktion: "material", reinigung: key, material, text: wrap.querySelector('[data-k="mattxt"]')?.value || "" }, { cache: false });
+        toast(t("Gemeldet – danke!")); draw();
+      } catch (e) { ev.target.disabled = false; toast(`${t("Fehler")}: ${e?.message || e}`); }
+    });
     wrap.querySelector('[data-a="afoto"]')?.addEventListener("click", async () => {
       const files = await pickPhotos(true);
       if (!files.length) return;
@@ -9270,7 +9335,7 @@ class SmoobuCleaningCard extends SmoobuCard {
       if (mayDone) acts.push(`<label class="dur" title="${t("Reinigungszeit (leer = Standard)")}"><input type="number" data-cmin="${esc(x.key)}" data-entry="${esc(x.entry_id)}"
         min="1" max="600" step="5" value="${x.minuten ?? ""}" placeholder="${x.standard_minuten_person || r.standard_minuten || 60}"><span class="unit">min</span></label>`);
       const fo = r._fotos?.[x.entry_id];
-      if ((mayDone || r.darf_zuweisen) && fo && (fo.a || fo.b)) acts.push(`<button class="btn flat" data-foto="${esc(x.key)}" data-entry="${esc(x.entry_id)}" data-title="${esc(fdowLong(x.datum))}" title="${esc(t("Foto-Dokumentation"))}">📸</button>`);
+      if ((mayDone || r.darf_zuweisen) && fo && (fo.a || fo.b || fo.v)) acts.push(`<button class="btn flat" data-foto="${esc(x.key)}" data-entry="${esc(x.entry_id)}" data-title="${esc(fdowLong(x.datum))}" title="${esc(t("Foto-Dokumentation"))}">📸</button>`);
       if (mayDone) acts.push(done
         ? `<button class="lnk" data-cl="offen" data-key="${esc(x.key)}" data-entry="${esc(x.entry_id)}">↺ ${t("Wieder offen")}</button>`
         : `<button class="btn" data-cl="erledigt" data-key="${esc(x.key)}" data-entry="${esc(x.entry_id)}">✓ ${t("Erledigt")}</button>`);

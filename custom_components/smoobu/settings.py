@@ -314,6 +314,8 @@ def current(entry: ConfigEntry) -> dict[str, Any]:
         "foto_keep_a_monate": int(o.get("foto_keep_a_monate", 12)),
         "foto_keep_b_tage": int(o.get("foto_keep_b_tage", 30)),
         "foto_ki": bool(o.get("foto_ki", False)),
+        "verbrauch_melden": bool(o.get("verbrauch_melden", False)),  # v1.23.0b1 (#5)
+        "verbrauch_liste": list(o.get("verbrauch_liste") or _supply_default()),
         # v1.22.0b1 (#29): Auslastungsoptimierer
         "optimizer_mode": o.get("optimizer_mode") or "aus",
         "optimizer_goal": o.get("optimizer_goal") or "luecken",
@@ -654,6 +656,21 @@ def energy_meta(hass: HomeAssistant, coordinator: Any) -> dict[str, Any]:
 # ---------------------------------------------------------------------------
 # Schreiben: prüfen, zusammenführen, speichern
 # ---------------------------------------------------------------------------
+def _supply_default() -> list[str]:
+    from .fotodoku import SUPPLY_DEFAULT  # noqa: PLC0415
+
+    return list(SUPPLY_DEFAULT)
+
+
+def _supplies(value: Any) -> list[str]:
+    from .fotodoku import validate_supplies  # noqa: PLC0415
+
+    try:
+        return validate_supplies(value)
+    except (TypeError, ValueError) as err:
+        raise vol.Invalid("invalid") from err
+
+
 def _foto_points(value: Any) -> dict[str, dict[str, Any]]:
     from .fotodoku import validate_points  # noqa: PLC0415
 
@@ -1174,6 +1191,8 @@ FIELDS: dict[str, Any] = {
     "foto_keep_a_monate": _int(1, 60),
     "foto_keep_b_tage": _int(1, 365),
     "foto_ki": bool,
+    "verbrauch_melden": bool,
+    "verbrauch_liste": _supplies,
     "optimizer_mode": vol.In(["aus", "vorschlag", "automatisch"]),
     "optimizer_goal": vol.In(["luecken", "verdichten"]),
     "optimizer_gap_tolerance": _int(0, 7),

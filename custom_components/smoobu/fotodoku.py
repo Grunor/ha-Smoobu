@@ -43,6 +43,12 @@ CONF_POINTS = "foto_pruefpunkte"       # {Wohnungs-ID: {"pflicht": bool, "punkte
 CONF_KEEP_A = "foto_keep_a_monate"
 CONF_KEEP_B = "foto_keep_b_tage"
 CONF_AI = "foto_ki"
+# v1.23.0b1 (#5): „Verbrauchsmaterial leer“ melden – Schalter (Standard aus) und Liste der Materialien
+CONF_SUPPLY = "verbrauch_melden"
+CONF_SUPPLY_LIST = "verbrauch_liste"
+SUPPLY_DEFAULT = ["Toilettenpapier", "Spülmittel", "Müllbeutel", "Kaffee", "Seife", "Spülmaschinentabs"]
+SUPPLY_MAX = 30
+SUPPLY_KEEP = timedelta(days=30)
 KATEGORIEN = {"schaden": "Schaden", "verschmutzung": "Starke Verschmutzung", "fehlt": "Fehlt / Diebstahl",
               "defekt": "Defekt", "sonstiges": "Sonstiges"}
 IMG_TYPES = {"image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp"}
@@ -68,9 +74,23 @@ def validate_points(value: Any) -> dict[str, dict[str, Any]]:
                 continue
             bild = str((p or {}).get("bild") or "")
             points.append({"id": str((p or {}).get("id") or uuid.uuid4().hex[:8])[:16], "name": name,
-                           **({"bild": bild} if IMG_RE.fullmatch(bild) else {})})
+                           **({"bild": bild} if IMG_RE.fullmatch(bild) else {}),
+                           # v1.23.0b1 (#5): Punkt ohne Foto – wird nur abgehakt
+                           **({"foto": False} if (p or {}).get("foto") is False else {})})
         out[str(apt)] = {"pflicht": bool(cfg.get("pflicht")), "punkte": points}
     return out
+
+
+def validate_supplies(value: Any) -> list[str]:
+    """v1.23.0b1: Liste der Verbrauchsmaterialien (Namen, ohne Dubletten)."""
+    if not isinstance(value, list):
+        raise ValueError("invalid")
+    out: list[str] = []
+    for v in value:
+        name = " ".join(str(v or "").split())[:60]
+        if name and name.lower() not in {o.lower() for o in out}:
+            out.append(name)
+    return out[:SUPPLY_MAX]
 
 
 def image_ok(data: bytes, content_type: str) -> str:
@@ -88,7 +108,8 @@ class PhotoDocs:
         self.c = coordinator
         self.entry_id = coordinator.config_entry.entry_id
         self.store: Store = Store(hass, 1, f"{DOMAIN}_fotos_{self.entry_id}")
-        self.data: dict[str, Any] = {"meldungen": {}, "reinigung": {}, "gaeste": {}, "besitzer": {}, "ki": []}
+        self.data: dict[str, Any] = {"meldungen": {}, "reinigung": {}, "gaeste": {}, "besitzer": {}, "ki": [],
+                                 "material": {}}
         self._unsubs: list[Callable[[], None]] = []
 
     @property
@@ -102,6 +123,14 @@ class PhotoDocs:
     @property
     def on_b(self) -> bool:
         return bool(self.opts.get(CONF_B))
+
+    @property
+    def on_supply(self) -> bool:
+        return bool(self.opts.get(CONF_SUPPLY))
+
+    def supplies(self) -> list[str]:
+        v = self.opts.get(CONF_SUPPLY_LIST)
+        return list(v) if isinstance(v, list) and v else list(SUPPLY_DEFAULT)
 
     def dir(self) -> Path:
         return Path(self.hass.config.path("smoobu_fotos", self.entry_id))
@@ -273,8 +302,69 @@ class PhotoDocs:
         cfg = self.points(apt)
         if not cfg["pflicht"]:
             return []
-        have = self.cleaning_docs(key)
-        return [p["name"] for p in cfg["punkte"] if not have.get(p["id"])]
+        have, ticks = self.cleaning_docs(key), self.cleaning_ticks(key)
+        return [p["name"] for p in cfg["punkte"] if not (ticks.get(p["id"]) if p.get("foto") is False else have.get(p["id"]))]
+
+    def cleaning_ticks(self, key: str) -> dict[str, Any]:
+        """v1.23.0b1: abgehakte Prüfpunkte ohne Foto {Punkt-ID: {zeit, von}}."""
+        return dict((self.data["reinigung"].get(key) or {}).get("haken") or {})
+
+    async def tick(self, key: str, point_id: str, done: bool, user: Any) -> dict[str, Any]:
+        """v1.23.0b1 (#5): Prüfpunkt ohne Foto abhaken bzw. Haken entfernen."""
+        if not self.on_b:
+            raise ValueError("disabled")
+        r = self._cleaning(key)
+        if r is None:
+            raise ValueError("not_found")
+        if point_id not in {p["id"] for p in self.points(r.get("wohnung_id"))["punkte"] if p.get("foto") is False}:
+            raise ValueError("unknown_point")
+        doc = self.data["reinigung"].setdefault(key, {"fotos": {}, "zeit": None, "wohnung_id": r.get("wohnung_id")})
+        haken = doc.setdefault("haken", {})
+        if done:
+            haken[point_id] = {"zeit": dt_util.now().isoformat(timespec="minutes"), "von": getattr(user, "name", None)}
+        else:
+            haken.pop(point_id, None)
+        doc["zeit"] = dt_util.now().isoformat(timespec="minutes")
+        await self._save()
+        return haken
+
+    # --- Verbrauchsmaterial (v1.23.0b1, #5) ----------------------------------
+    async def report_supplies(self, key: str, names: list[str], text: str, user: Any) -> list[dict[str, Any]]:
+        """„Leer“ melden – je Material und Wohnung höchstens eine offene Aufgabe (erneute Meldung aktualisiert sie)."""
+        if not self.on_supply:
+            raise ValueError("disabled")
+        r = self._cleaning(key)
+        if r is None:
+            raise ValueError("not_found")
+        allowed = {s.lower(): s for s in self.supplies()}
+        picked = [allowed[n.lower()] for n in names if n.lower() in allowed]
+        if not picked:
+            raise ValueError("unknown_supply")
+        now = dt_util.now().isoformat(timespec="minutes")
+        apt, out = r.get("wohnung_id"), []
+        for name in picked:
+            m = next((x for x in self.data["material"].values()
+                      if x["status"] == "offen" and x["wohnung_id"] == apt and x["name"] == name), None)
+            if m is None:
+                mid = uuid.uuid4().hex[:10]
+                m = self.data["material"][mid] = {"id": mid, "name": name, "wohnung_id": apt, "status": "offen"}
+            m.update({"reinigung": key, "text": " ".join(str(text or "").split())[:200], "zeit": now,
+                      "von": getattr(user, "name", None), "von_id": getattr(user, "id", None)})
+            out.append(m)
+        await self._save()
+        return out
+
+    def open_supplies(self) -> list[dict[str, Any]]:
+        return sorted((m for m in self.data["material"].values() if m["status"] == "offen"), key=lambda m: m["zeit"])
+
+    async def supply_done(self, mid: str, user: Any) -> dict[str, Any]:
+        m = self.data["material"].get(mid)
+        if m is None:
+            raise ValueError("not_found")
+        m.update({"status": "erledigt", "erledigt": dt_util.now().isoformat(timespec="minutes"),
+                  "erledigt_von": getattr(user, "name", None)})
+        await self._save()
+        return m
 
     async def add_cleaning_photos(self, key: str, point_id: str, fotos: list[str], user: Any) -> dict[str, list[str]]:
         if not self.on_b:
@@ -388,6 +478,11 @@ class PhotoDocs:
             if t and t < keep_b:
                 drop |= {n for v in (doc.get("fotos") or {}).values() for n in v}
                 self.data["reinigung"].pop(key)
+        # v1.23.0b1: erledigte Material-Meldungen nach 30 Tagen entfernen
+        old_m = [mid for mid, m in self.data["material"].items() if m["status"] == "erledigt"
+                 and (t := dt_util.parse_datetime(m.get("erledigt") or "")) and t < now - SUPPLY_KEEP]
+        for mid in old_m:
+            self.data["material"].pop(mid)
         # Fotos ohne Verwendung (Upload abgebrochen) nach 2 Tagen; Referenzfotos der Prüfpunkte bleiben
         refs = {p.get("bild") for cfg in (o.get(CONF_POINTS) or {}).values() for p in cfg.get("punkte") or []}
         used = {n for m in self.data["meldungen"].values() for n in m["fotos"]} | \
@@ -408,6 +503,7 @@ class PhotoDocs:
 
         if drop:
             await self.hass.async_add_executor_job(unlink)
+        if drop or old_m:
             await self._save()
 
 

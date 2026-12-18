@@ -185,6 +185,7 @@ def async_register(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_assistant_send)
     websocket_api.async_register_command(hass, ws_assistant_job)
     websocket_api.async_register_command(hass, ws_assistant_profile_pending)
+    websocket_api.async_register_command(hass, ws_annual_report)
     websocket_api.async_register_command(hass, ws_assistant_preview)
     websocket_api.async_register_command(hass, ws_settings_get)
     websocket_api.async_register_command(hass, ws_settings_set)
@@ -836,6 +837,27 @@ async def ws_assistant_send(hass: HomeAssistant, connection: websocket_api.Activ
         connection.send_result(msg["id"])
     except (vol.Invalid, SmoobuError) as err:
         connection.send_error(msg["id"], "assistant_error", str(err))
+
+
+@websocket_api.websocket_command({vol.Required("type"): "smoobu/jahresbericht", **_TARGET,
+                                  vol.Required("year"): vol.All(vol.Coerce(int), vol.Range(min=2000, max=2100))})
+@callback
+def ws_annual_report(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """v1.23.0b1 (#13): Jahresbericht für die Steuer (Summen je Monat und Kanal, keine Gastdaten). Recht „Finanzen“."""
+    from . import jahresbericht  # noqa: PLC0415
+
+    try:
+        pairs = _targets(hass, msg)
+    except vol.Invalid as err:
+        connection.send_error(msg["id"], "not_found", str(err))
+        return
+    if not _guard(connection, msg, [c for c, _ in pairs], "finanzen"):
+        return
+    recs = [r for c, a in pairs for r in c.records_view(a, "brutto")]
+    res = jahresbericht.report(recs, msg["year"])
+    res["kosten"] = any(rechte.module_on(c.config_entry.options, "kosten") for c, _ in pairs)
+    res["ust_aktiv"] = any(ust.opts_of(c.config_entry.options)["modus"] == "regel" for c, _ in pairs)
+    connection.send_result(msg["id"], res)
 
 
 @websocket_api.websocket_command({vol.Required("type"): "smoobu/assistant/profil_offen", **_TARGET})
@@ -2367,7 +2389,8 @@ def ws_fotos_get(hass: HomeAssistant, connection: websocket_api.ActiveConnection
 
     out: dict[str, Any] = {"a": docs.on_a, "b": docs.on_b, "ki": bool(c.config_entry.options.get("foto_ki")),
                            "kategorien": KATEGORIEN, "freigeben": approver,
-                           "loeschen": "einstellungen" in rights}  # v1.22.2
+                           "loeschen": "einstellungen" in rights,  # v1.22.2
+                           "v": docs.on_supply, "material_liste": docs.supplies() if docs.on_supply else []}  # v1.23.0b1
     see_all = bool(rights & {"reinigung_zuweisen", "einstellungen"})
     uid = getattr(connection.user, "id", None)
     vis = lambda m: see_all or m.get("von_id") == uid  # noqa: E731
@@ -2375,7 +2398,8 @@ def ws_fotos_get(hass: HomeAssistant, connection: websocket_api.ActiveConnection
         key = msg["reinigung"]
         r = docs._cleaning(key) if ":" in key else None
         apt = (r or {}).get("wohnung_id")
-        out.update({"punkte": docs.points(apt), "dokumentiert": docs.cleaning_docs(key),
+        out.update({"punkte": docs.points(apt), "dokumentiert": docs.cleaning_docs(key), "haken": docs.cleaning_ticks(key),
+                    "material_offen": [m["name"] for m in docs.open_supplies() if m["wohnung_id"] == apt],
                     "fehlen": docs.missing(key, apt), "meldungen": [m for m in docs.data["meldungen"].values()
                                                                   if m["reinigung"] == key and vis(m)]})
     elif msg.get("reservation_id") is not None:
@@ -2387,11 +2411,15 @@ def ws_fotos_get(hass: HomeAssistant, connection: websocket_api.ActiveConnection
     else:
         out["offen"] = docs.open_reports() if approver else []
         out["ki_auffaellig"] = docs.ai_findings() if see_all else []
+        out["material"] = docs.open_supplies() if "reinigung_zuweisen" in rights else []
     connection.send_result(msg["id"], out)
 
 
 @websocket_api.websocket_command({vol.Required("type"): "smoobu/fotos/set", **_TARGET,
-                                  vol.Required("aktion"): vol.In(["melden", "freigeben", "verwerfen", "erledigt", "punkt", "ki_erledigt", "loeschen"]),
+                                  vol.Required("aktion"): vol.In(["melden", "freigeben", "verwerfen", "erledigt", "punkt", "ki_erledigt", "loeschen",
+                                                                      "haken", "material", "material_erledigt"]),
+                                  vol.Optional("erledigt"): bool,
+                                  vol.Optional("material"): vol.All([vol.All(str, vol.Length(max=60))], vol.Length(max=30)),
                                   vol.Optional("reinigung"): vol.All(str, vol.Length(max=40)),
                                   vol.Optional("meldung_id"): vol.All(str, vol.Length(max=20)),
                                   vol.Optional("kategorie"): vol.All(str, vol.Length(max=20)),
@@ -2408,8 +2436,10 @@ async def ws_fotos_set(hass: HomeAssistant, connection: websocket_api.ActiveConn
     a = msg["aktion"]
     need = {"melden": {"reinigung"}, "punkt": {"reinigung"}, "freigeben": {"gaeste", "reinigung_zuweisen"},
             "verwerfen": {"gaeste", "reinigung_zuweisen"}, "erledigt": {"gaeste", "reinigung_zuweisen"},
-            "ki_erledigt": {"reinigung_zuweisen"}, "loeschen": {"einstellungen"}}[a]  # v1.22.2: löschen nur mit „Einstellungen“
-    ok = need <= rights or (a in ("melden", "punkt") and "reinigung_zuweisen" in rights)
+            "ki_erledigt": {"reinigung_zuweisen"}, "loeschen": {"einstellungen"},  # v1.22.2: löschen nur mit „Einstellungen“
+            # v1.23.0b1 (#5): Punkt ohne Foto abhaken, Verbrauchsmaterial leer melden / nachgefüllt
+            "haken": {"reinigung"}, "material": {"reinigung"}, "material_erledigt": {"reinigung_zuweisen"}}[a]
+    ok = need <= rights or (a in ("melden", "punkt", "haken", "material") and "reinigung_zuweisen" in rights)
     if not ok:
         connection.send_error(msg["id"], "unauthorized", "Keine Berechtigung")
         return
@@ -2419,6 +2449,12 @@ async def ws_fotos_set(hass: HomeAssistant, connection: websocket_api.ActiveConn
             res: Any = await docs.report(msg.get("reinigung") or "", msg.get("kategorie") or "", msg.get("text") or "", msg["fotos"], user)
         elif a == "punkt":
             res = {"dokumentiert": await docs.add_cleaning_photos(msg.get("reinigung") or "", msg.get("punkt") or "", msg["fotos"], user)}
+        elif a == "haken":
+            res = {"haken": await docs.tick(msg.get("reinigung") or "", msg.get("punkt") or "", bool(msg.get("erledigt", True)), user)}
+        elif a == "material":
+            res = {"material": await docs.report_supplies(msg.get("reinigung") or "", msg.get("material") or [], msg.get("text") or "", user)}
+        elif a == "material_erledigt":
+            res = await docs.supply_done(msg.get("meldung_id") or "", user)
         elif a == "ki_erledigt":
             await docs.ai_finding_done(msg.get("reinigung") or "")
             res = {"ok": True}

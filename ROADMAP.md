@@ -14,6 +14,8 @@ Alle Roadmap-Issues / all roadmap issues: [Label `roadmap`](https://github.com/G
 
 | Issue | Funktion / Feature | Stand / Status | Aufwand / Effort |
 |---|---|---|---|
+| [#5](https://github.com/Grunor/ha-Smoobu/issues/5) | Reinigungs-App mit Checkliste und Fotos / Cleaning app with checklist and photos | **Beta** 1.23.0b1: Foto-Doku (1.22.0) + Checkliste ohne Fotos + „Verbrauchsmaterial leer“ → alle Teile umgesetzt; offen: Erfahrungen im Betrieb / all parts implemented, open: field experience | M |
+| [#13](https://github.com/Grunor/ha-Smoobu/issues/13) | Jahresbericht für die Steuer / Annual tax report | **Beta** 1.23.0b1: CSV je Monat und Kanal in Finanzen; offen: PDF, Abgleich mit Lexware-Zahlungen / CSV per month and channel; open: PDF, reconciliation with Lexware payments | S |
 | [#1](https://github.com/Grunor/ha-Smoobu/issues/1) | Digitale Gästemappe per Link / Digital guest guide via link | **Beta** im Release 1.21.0 (Haus steuern, Rückmeldungen mit Foto, Abreise, Extras, Wiederkommen, PayPal, FAQ, Sprache des Gastes per KI); offen: Erfahrungen mit echten Gästen / **beta** in 1.21.0 | M |
 | [#18](https://github.com/Grunor/ha-Smoobu/issues/18) | Das Haus erinnert sich an Stammgäste / The house remembers returning guests | **Beta** im Release 1.21.0 (Vorlieben + Wunschtemperatur mit Einwilligung) / **beta** in 1.21.0 | M |
 | [#21](https://github.com/Grunor/ha-Smoobu/issues/21) | Türcode je Reinigungskraft / Door code per cleaner | **Beta** im Release 1.21.0; offen: Test an einem echten Schloss mit Code-Plätzen / **beta** in 1.21.0 | M |
@@ -23,7 +25,6 @@ Alle Roadmap-Issues / all roadmap issues: [Label `roadmap`](https://github.com/G
 | Issue | Funktion / Feature | Bereich / Area | Aufwand / Effort |
 |---|---|---|---|
 | [#4](https://github.com/Grunor/ha-Smoobu/issues/4) | Haus-Automatik je Buchungsphase / Home automation per booking phase | Betrieb | M |
-| [#5](https://github.com/Grunor/ha-Smoobu/issues/5) | Reinigungs-App mit Checkliste und Fotos / Cleaning app with checklist and photos | Betrieb | M |
 
 ## Später / Later
 
@@ -38,7 +39,6 @@ Alle Roadmap-Issues / all roadmap issues: [Label `roadmap`](https://github.com/G
 | [#10](https://github.com/Grunor/ha-Smoobu/issues/10) | Was-wäre-wenn-Rechner / What-if calculator | Umsatz | S |
 | [#11](https://github.com/Grunor/ha-Smoobu/issues/11) | KI beantwortet eindeutige Gastfragen selbst / AI answers clear guest questions on its own | KI | M |
 | [#12](https://github.com/Grunor/ha-Smoobu/issues/12) | Sprachassistent (Assist) / Voice assistant (Assist) | KI | S |
-| [#13](https://github.com/Grunor/ha-Smoobu/issues/13) | Jahresbericht für die Steuer / Annual tax report | Auswertung | S |
 | [#14](https://github.com/Grunor/ha-Smoobu/issues/14) | Nachhaltigkeitsbericht / Sustainability report | Auswertung | S |
 
 ## Ideen – Haus und Buchung verbinden / Ideas – connecting house and booking

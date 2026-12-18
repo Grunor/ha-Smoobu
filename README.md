@@ -635,9 +635,20 @@ Optionales Modul für die [Lexware Office Public API](https://developers.lexware
 Einstellungen → Reinigung & Zugang → Foto-Dokumentation. Beide Teile sind einzeln einschaltbar (Standard aus).
 
 - **Auffälligkeiten:** Im Reinigungsboard über 📸 Schaden, starke Verschmutzung, Fehlendes/Diebstahl, Defekt oder Sonstiges mit Fotos und Text melden. Verwaltung/Betrieb bekommen einen Push und geben in „Wartet auf dich“ frei oder verwerfen. Freigegeben → interne Notiz an der Buchung in Smoobu (für den Gast unsichtbar, ohne Fotos) und Vermerk beim Gast in der Integration, der bei künftigen Buchungen in den Buchungsdetails erscheint. (Smoobu-Gäste lassen sich per API nicht ändern, deshalb lokal.)
-- **Reinigung dokumentieren:** Prüfpunkte je Wohnung (z. B. „Bad komplett“), optional mit Referenzfoto „so soll es aussehen“; je Wohnung wählbar, ob die Fotos Pflicht vor „Erledigt“ sind.
+- **Reinigung dokumentieren:** Prüfpunkte je Wohnung (z. B. „Bad komplett“), optional mit Referenzfoto „so soll es aussehen“; je Wohnung wählbar, ob die Prüfpunkte Pflicht vor „Erledigt“ sind.
+- **Checkliste ohne Fotos (ab 1.23.0b1):** Beim Prüfpunkt das Häkchen **📷** ausschalten (Standard an = mit Foto). Solche Punkte (z. B. „Fenster zu“, „Heizung auf 17 °C“) hakt die Reinigungskraft im 📸-Dialog nur ab. Mit „Prüfpunkte Pflicht vor ‚Erledigt‘“ müssen auch sie abgehakt sein.
+- **Verbrauchsmaterial leer (Beta, ab 1.23.0b1):** Schalter **„Verbrauchsmaterial leer melden“** (Standard aus), darunter die Liste **„Materialien“** (ein Eintrag je Zeile, vorbelegt mit Toilettenpapier, Spülmittel, Müllbeutel, Kaffee, Seife, Spülmaschinentabs; höchstens 30). Die Reinigungskraft wählt im 📸-Dialog z. B. „Kaffee“ und tippt **„Leer melden“** → in „Wartet auf dich“ (Kategorie Reinigung) erscheint „🧻 Kaffee ist leer“ für alle mit dem Recht „Reinigung zuweisen“; **„Nachgefüllt“** schließt die Aufgabe. Je Material und Wohnung gibt es höchstens eine offene Aufgabe; erledigte werden nach 30 Tagen gelöscht. Voraussetzung: Modul Reinigung. Funktioniert auch ohne die beiden Foto-Schalter.
 - **Fotos** werden am Handy verkleinert und nur in Home Assistant gespeichert (`/config/smoobu_fotos/`). Sehen dürfen sie, wer Reinigungen zuweisen darf, und die Person, die sie gemacht hat. Aufbewahrung einstellbar (Standard: Auffälligkeiten 12 Monate nach Abschluss, Reinigungsfotos 30 Tage). Verworfene Meldungen (z. B. ein Test) lassen sich in den Buchungsdetails sofort **„Endgültig löschen“** (Recht „Einstellungen“, ab 1.22.2).
 - **KI (optional, Standard aus):** kurze Einschätzung zu gemeldeten Auffälligkeiten; Vergleich der Reinigungsfotos mit dem Referenzfoto, Abweichungen als Aufgabe. Die Fotos gehen dafür an euren KI-Anbieter.
+
+### Jahresbericht für die Steuer (Beta, ab 1.23.0b1)
+
+Seite **Finanzen** → Knopf **„🧾 Jahresbericht <Jahr>“** oben rechts. Das Jahr kommt aus dem gewählten Zeitraum (z. B. Filter „Jahr“ auf 2026 stellen). Es wird sofort eine CSV-Datei heruntergeladen (Excel-tauglich, Semikolon, deutsche Dezimalzeichen) – nichts einzuschalten, nichts wird gespeichert oder verschickt.
+
+- **Inhalt:** je Monat und je Kanal belegte Nächte, Anreisen, Umsatz brutto, Provision + Gebühren, Erlös, Kurtaxe, Stornierungen mit Preis; **Umsatzsteuer** nur, wenn unter Umsatzsteuer die Regelbesteuerung eingestellt ist, **variable Kosten** nur mit Modul Kosten. Darunter eine Summenzeile.
+- **Zuordnung:** wie in Finanzen je Nacht auf den Monat (ein Aufenthalt vom 30.12. bis 03.01. zählt zur Hälfte in jedes Jahr), Stornierungen mit Preis im Monat der geplanten Anreise. Keine Gastnamen.
+- **Recht:** „Finanzen, Statistik und Preise sehen“. Mit „Alle Wohnungen“ in der Kopfleiste enthält der Bericht alle Wohnungen.
+- **Hinweis:** Grundlage sind die Smoobu-Buchungen, nicht der Zahlungseingang – der Bericht ersetzt keine Buchhaltung (z. B. Lexware), hilft aber beim Abgleich.
 
 ### Auslastungsoptimierer (Beta, ab 1.22.0)
 
@@ -1488,6 +1499,19 @@ Optional module for the [Lexware Office Public API](https://developers.lexware.i
 ### Photo documentation for cleaning (beta, since 1.22.0)
 
 Settings → Cleaning & access → Photo documentation; both parts can be switched on separately (off by default). **Issues:** report damage, dirt, missing items/theft, defects with photos from the cleaning board; management approves in "Waiting for you" → internal note on the Smoobu booking and a note on the guest shown at future bookings. **Cleaning checkpoints** per unit, optionally with a reference photo and optionally mandatory before "done". Photos are downsized and stored only in Home Assistant, visible to those who may assign cleanings and to the person who took them; retention adjustable. Discarded reports (e.g. a test) can be **"Deleted permanently"** in the booking details ("Settings" right, since 1.22.2). Optional AI assessment / comparison with the reference photo (off by default).
+
+**Checklist without photos (since 1.23.0b1):** untick **📷** on a checklist item (default on = with photo). Such items (e.g. "Windows closed", "Heating at 17 °C") are only ticked in the 📸 dialog; with "Checklist mandatory before 'Done'" they must be ticked too.
+
+**Supplies empty (beta, since 1.23.0b1):** switch **"Report empty supplies"** (off by default) and the list **"Supplies"** below it (one per line, prefilled with toilet paper, washing-up liquid, bin bags, coffee, soap, dishwasher tabs; max. 30). The cleaner picks e.g. "Coffee" in the 📸 dialog and taps **"Report empty"** → "Waiting for you" (category Cleaning) shows "🧻 Coffee is empty" to everyone with the right "Assign cleaning"; **"Refilled"** closes it. At most one open task per item and property; completed ones are deleted after 30 days. Requires the Cleaning module; works without the two photo switches.
+
+### Annual tax report (beta, since 1.23.0b1)
+
+**Finance** page → button **"🧾 Annual report <year>"** at the top right. The year comes from the selected period (e.g. set the filter "Year" to 2026). A CSV file is downloaded right away (semicolon-separated, opens in Excel) – nothing to switch on, nothing is stored or sent.
+
+- **Content:** per month and per channel: occupied nights, arrivals, gross revenue, commission + fees, net revenue, tourist tax, cancellations with a price; **VAT** only if VAT is set up (standard taxation), **variable costs** only with the Costs module; plus a total row.
+- **Assignment:** as in Finance, per night to its month (a stay from 30 Dec to 3 Jan counts half in each year); cancellations with a price in the month of the planned arrival. No guest names.
+- **Right:** "View finance, statistics and prices". With "All properties" in the header bar the report covers all properties.
+- **Note:** based on Smoobu bookings, not on payments received – it does not replace bookkeeping (e.g. Lexware) but helps reconcile it.
 
 ### Occupancy optimizer (beta, since 1.22.0)
 

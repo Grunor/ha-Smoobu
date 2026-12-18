@@ -95,3 +95,44 @@ async def test_reinigungskraft_rechte(hass, setup, hass_ws_client, hass_read_onl
     assert r["freigeben"] is False and r["offen"] == []
     await ws.send_json({"id": 3, "type": "smoobu/fotos/set", "aktion": "loeschen", "meldung_id": "x"})
     assert (await ws.receive_json())["error"]["code"] == "unauthorized"
+
+
+def test_pruefpunkt_ohne_foto_und_materialliste_validieren():
+    """v1.23.0b1 (#5)."""
+    v = fotodoku.validate_points({"1": {"punkte": [{"name": "Fenster zu", "foto": False}, {"name": "Bad", "foto": True}]}})
+    assert v["1"]["punkte"][0]["foto"] is False and "foto" not in v["1"]["punkte"][1]
+    assert fotodoku.validate_supplies([" Seife ", "seife", "", "Kaffee"]) == ["Seife", "Kaffee"]
+    with pytest.raises(ValueError):
+        fotodoku.validate_supplies("Seife")
+
+
+async def test_haken_und_material(hass, setup, hass_ws_client):  # noqa: F811
+    """v1.23.0b1 (#5): Prüfpunkt ohne Foto abhaken (Pflicht), Verbrauchsmaterial leer → Aufgabe → nachgefüllt."""
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    ws = await hass_ws_client(hass)
+    await ws.send_json({"id": 1, "type": "smoobu/settings/set", "entry_id": entry.entry_id, "changes": {
+        "foto_reinigung": True, "verbrauch_melden": True, "verbrauch_liste": ["Seife", "Kaffee"],
+        "foto_pruefpunkte": {"123": {"pflicht": True, "punkte": [{"id": "fenster", "name": "Fenster zu", "foto": False}]}}}})
+    assert (await ws.receive_json())["result"]["ok"]
+    await hass.async_block_till_done()
+    docs = hass.config_entries.async_entries(DOMAIN)[0].runtime_data.fotos
+    key = next(f"1:{r['abreise']}" for r in docs.c.records_all() if r["id"] == 1)
+    assert docs.missing(key, 123) == ["Fenster zu"]
+    await ws.send_json({"id": 2, "type": "smoobu/fotos/set", "aktion": "haken", "reinigung": key, "punkt": "fenster", "erledigt": True})
+    assert "fenster" in (await ws.receive_json())["result"]["haken"]
+    assert docs.missing(key, 123) == []
+    await ws.send_json({"id": 3, "type": "smoobu/fotos/set", "aktion": "haken", "reinigung": key, "punkt": "fenster", "erledigt": False})
+    assert (await ws.receive_json())["result"]["haken"] == {}
+    # Material: unbekanntes abgelehnt, doppelte Meldung = eine Aufgabe
+    await ws.send_json({"id": 4, "type": "smoobu/fotos/set", "aktion": "material", "reinigung": key, "material": ["Gold"]})
+    assert (await ws.receive_json())["error"]["message"] == "unknown_supply"
+    for i in (5, 6):
+        await ws.send_json({"id": i, "type": "smoobu/fotos/set", "aktion": "material", "reinigung": key, "material": ["seife"]})
+        assert (await ws.receive_json())["success"]
+    await ws.send_json({"id": 7, "type": "smoobu/fotos/get"})
+    res = (await ws.receive_json())["result"]
+    assert res["v"] is True and res["material_liste"] == ["Seife", "Kaffee"]
+    assert [m["name"] for m in res["material"]] == ["Seife"]
+    await ws.send_json({"id": 8, "type": "smoobu/fotos/set", "aktion": "material_erledigt", "meldung_id": res["material"][0]["id"]})
+    assert (await ws.receive_json())["result"]["status"] == "erledigt"
+    assert docs.open_supplies() == []

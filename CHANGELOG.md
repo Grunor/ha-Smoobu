@@ -8,6 +8,16 @@ Changes are collected on the `develop` branch under "Unreleased". A release is c
 
 ## Unveröffentlicht / Unreleased
 
+## 1.23.0b1 – 2026-12-18 (Beta)
+
+- **Reinigung – Checkliste ohne Fotos (#5):** Prüfpunkte können ohne Foto sein (📷 aus) und werden im 📸-Dialog nur abgehakt; zählen bei „Pflicht vor ‚Erledigt‘“ mit.
+- **Verbrauchsmaterial leer (#5, BETA):** neuer Schalter (Standard aus) mit Materialliste; Reinigungskräfte melden im 📸-Dialog, was leer ist → Aufgabe „… ist leer“ in „Wartet auf dich“ mit „Nachgefüllt“.
+- **Jahresbericht für die Steuer (#13, BETA):** Finanzen → „🧾 Jahresbericht“ lädt eine CSV mit Nächten, Anreisen, Umsatz, Provision, Erlös, Kurtaxe, ggf. USt und variablen Kosten je Monat und Kanal (keine Gastdaten).
+
+- **Cleaning – checklist without photos (#5):** checklist items can be photo-less (📷 off) and are just ticked in the 📸 dialog; they count for "mandatory before 'Done'".
+- **Supplies empty (#5, BETA):** new switch (off by default) with a supplies list; cleaners report empty items in the 📸 dialog → task "… is empty" in "Waiting for you" with "Refilled".
+- **Annual tax report (#13, BETA):** Finance → "🧾 Annual report" downloads a CSV with nights, arrivals, revenue, commission, net revenue, tourist tax, VAT and variable costs if applicable, per month and channel (no guest data).
+
 ## 1.22.3 – 2026-12-18
 
 - **Stilprofil:** Ein offener Vorschlag erscheint jetzt in „Wartet auf dich“ (Nachrichten) mit Vorschau, „Übernehmen“ und „Verwerfen“ – bisher sah man ihn nur im Assistenten unter „Profil“. Recht „Antworten und KI-Vorschläge“.
