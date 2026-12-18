@@ -972,7 +972,7 @@ class SmoobuWarningsSensor(SmoobuEntity, SensorEntity):
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
         s = self._summary()
-        return {"fehler": s["fehler"], "letzte": s["letzte"]}
+        return {"fehler": s["fehler"], "letzte": s["letzte"], "aktiv_seit": s.get("aktiv_seit")}
 
 
 class SmoobuLastEventSensor(SmoobuEntity, SensorEntity):

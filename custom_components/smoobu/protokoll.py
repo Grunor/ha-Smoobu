@@ -105,12 +105,19 @@ class Protokoll:
         self._lock = threading.Lock()
         self._listeners: list[Any] = []
         self.handler = _Handler(self)
+        self.aktiv_seit: str | None = None
+
+    def _data(self) -> dict[str, Any]:
+        return {"eintraege": self.entries, "aktiv_seit": self.aktiv_seit}
 
     async def async_load(self) -> None:
         data = await self.store.async_load() or {}
         with self._lock:
             self.entries = [e for e in data.get("eintraege") or [] if isinstance(e, dict) and "zeit" in e] + self.entries
         logging.getLogger().addHandler(self.handler)  # root: fängt auch unbehandelte Ausnahmen der Integration
+        # v1.22.3: Start vermerken und Datei sofort anlegen – so ist „0 Warnungen“ von „Protokoll läuft nicht“ unterscheidbar.
+        self.aktiv_seit = dt_util.now().isoformat(timespec="seconds")
+        self.store.async_delay_save(self._data, 5)
 
     def async_stop(self) -> None:
         logging.getLogger().removeHandler(self.handler)
@@ -124,7 +131,7 @@ class Protokoll:
     def _add(self, e: dict[str, Any]) -> None:
         with self._lock:
             self.entries = merge(self.entries, e, dt_util.now())
-        self.store.async_delay_save(lambda: {"eintraege": self.entries}, 30)
+        self.store.async_delay_save(self._data, 30)
         for cb in list(self._listeners):
             cb()
 
@@ -135,7 +142,7 @@ class Protokoll:
 
     def summary(self, days: int = 7) -> dict[str, Any]:
         with self._lock:
-            return summary(list(self.entries), dt_util.now(), days)
+            return {**summary(list(self.entries), dt_util.now(), days), "aktiv_seit": self.aktiv_seit}
 
 
 async def async_setup(hass: HomeAssistant) -> Protokoll:

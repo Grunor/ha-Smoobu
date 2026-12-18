@@ -14,7 +14,6 @@ Alle Roadmap-Issues / all roadmap issues: [Label `roadmap`](https://github.com/G
 
 | Issue | Funktion / Feature | Stand / Status | Aufwand / Effort |
 |---|---|---|---|
-| [#22](https://github.com/Grunor/ha-Smoobu/issues/22) | Lexware Office: Rechnungen und Zahlungen / Lexware Office: invoices and payments | **Stabil** seit 1.22.0 (BETA-Label entfernt; seit 1.20.0b1 enthalten) (Modul unter Allgemein → Module, Testmodus ohne XL-Tarif); offen: Test mit echtem Lexware-XL-Konto / **stable** since 1.22.0 (BETA label removed; included since 1.20.0b1); open: test with a real Lexware XL account | L |
 | [#1](https://github.com/Grunor/ha-Smoobu/issues/1) | Digitale Gästemappe per Link / Digital guest guide via link | **Beta** im Release 1.21.0 (Haus steuern, Rückmeldungen mit Foto, Abreise, Extras, Wiederkommen, PayPal, FAQ, Sprache des Gastes per KI); offen: Erfahrungen mit echten Gästen / **beta** in 1.21.0 | M |
 | [#18](https://github.com/Grunor/ha-Smoobu/issues/18) | Das Haus erinnert sich an Stammgäste / The house remembers returning guests | **Beta** im Release 1.21.0 (Vorlieben + Wunschtemperatur mit Einwilligung) / **beta** in 1.21.0 | M |
 | [#21](https://github.com/Grunor/ha-Smoobu/issues/21) | Türcode je Reinigungskraft / Door code per cleaner | **Beta** im Release 1.21.0; offen: Test an einem echten Schloss mit Code-Plätzen / **beta** in 1.21.0 | M |
@@ -59,6 +58,9 @@ What makes this integration unique: booking data from Smoobu meets real sensor d
 ## Schon umgesetzt / Already done
 
 Siehe / see [CHANGELOG.md](CHANGELOG.md).
+
+**1.22.3 (2026-12-18):**
+- Erinnerung „Stilprofil prüfen“ in „Wartet auf dich“, Warnungen-Sensor mit `aktiv_seit`; Lexware (#22) aus „In Arbeit“ entfernt (stabil seit 1.22.0, offen nur Test mit echtem XL-Konto) / style profile reminder in "Waiting for you", warnings sensor with `aktiv_seit`; Lexware (#22) moved out of "In progress" (stable since 1.22.0)
 
 **1.22.0 (2026-12-13):**
 - Foto-Dokumentation Reinigung (Beta, #5), Auslastungsoptimierer (Beta, #29), Stilprofil und KI-Regelprüfung (Beta) / photo documentation, occupancy optimizer, style profile, AI rule check (beta)

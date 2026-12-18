@@ -22,7 +22,7 @@
  * der Ausgabe maskiert (esc), damit kein fremdes HTML ausgeführt wird.
  */
 
-const SMOOBU_CARDS_VERSION = "1.22.2";
+const SMOOBU_CARDS_VERSION = "1.22.3";
 
 // ---------------------------------------------------------------------------
 // Texte (Deutsch; Englisch für HA-Oberflächen in anderer Sprache)
@@ -210,7 +210,7 @@ const EN = {
   "Hund dabei": "Dog included", "Person": "guest", "Tagen": "days", "Die nächsten": "Next", "Wochen": "weeks", "brutto": "gross",
   "ggü. Buchungsstand": "vs. booking status", "Nächten": "nights", "netto": "net", "Prognose": "Forecast", "schon gebucht": "already booked",
   "Erlös je Nacht": "Revenue after commission per night", "spart rund": "saves about", "Anteil am Umsatz": "Share of revenue", "Freie Zeiträume": "Free periods",
-  "nächste": "next", "Wartet auf dich": "Waiting for you", "wartet auf Antwort": "awaits reply", "Zahlung offen": "Payment open",
+  "Stilprofil-Vorschlag prüfen": "Review style profile proposal", "Neuer Stilprofil-Vorschlag": "New style profile proposal", "Der Assistent nutzt das Profil erst, wenn ihr es übernehmt.": "The assistant only uses the profile once you apply it.", "Vorschlag anzeigen": "Show proposal", "Übernommen": "Applied", "Verworfen": "Discarded", "Vorschlag verwerfen? Der nächste Lauf erstellt einen neuen.": "Discard proposal? The next run creates a new one.", "nächste": "next", "Wartet auf dich": "Waiting for you", "wartet auf Antwort": "awaits reply", "Zahlung offen": "Payment open",
   "Buchung öffnen": "Open booking", "Alles erledigt.": "All done.", "Keine Anreisen geplant.": "No arrivals planned.", "Keine Lücken.": "No gaps.",
   "Reinigung": "Cleaning", "ab": "from", "Heute keine An- oder Abreise": "No arrival or departure today", "Nachricht": "message",
   "unbeantwortet": "unanswered", "gerade eben": "just now", "Reist heute ab": "Leaves today", "Wohnungen im Vergleich": "Properties compared",
@@ -1751,9 +1751,11 @@ class SmoobuOverviewCard extends SmoobuCard {
     const optT = can("belegung", tg.apartment_id) ? await this.store.ws("smoobu/optimizer/get", tg, { cache: false }).catch(() => null) : null;
     // v1.22.0b1 (BETA, #5): Auffälligkeiten zur Freigabe + KI-Hinweise zur Reinigung
     const fotoT = (can("reinigung_zuweisen", tg.apartment_id) || can("gaeste", tg.apartment_id)) ? await this.store.ws("smoobu/fotos/get", tg, { cache: false }).catch(() => null) : null;
+    // v1.22.3: unbestätigter Stilprofil-Vorschlag des Assistenten
+    const profT = can("antworten", tg.apartment_id) ? await this.store.ws("smoobu/assistant/profil_offen", tg, { cache: false }).then((r) => r?.vorschlag).catch(() => null) : null;
     const entryOf = (aptId) => (this.store.info?.wohnungen || []).find((w) => w.apartment_id === aptId)?.entry_id;
     if (fotoT) for (const m of fotoT.offen || []) m._urls = await photoUrls(this._hass, entryOf(m.wohnung_id), m.fotos);
-    return { apt, apts, info, today, month, ytd, last12, prevYear, bookings, status, ratesBy, portalOpen, taskState, emp, fin, cleaning, lexT, doorT, prepT, addrT, optT, fotoT };
+    return { apt, apts, info, today, month, ytd, last12, prevYear, bookings, status, ratesBy, portalOpen, taskState, emp, fin, cleaning, lexT, doorT, prepT, addrT, optT, fotoT, profT };
   }
 
   // ---- Kopf ----------------------------------------------------------------
@@ -1941,7 +1943,7 @@ class SmoobuOverviewCard extends SmoobuCard {
 
   // ---- Listen --------------------------------------------------------------
   lists(d) {
-    const { apt, apts, today, bookings, status, ratesBy, portalOpen = [], lexT = null, prepT = null, addrT = null, optT = null, fotoT = null } = d;
+    const { apt, apts, today, bookings, status, ratesBy, portalOpen = [], lexT = null, prepT = null, addrT = null, optT = null, fotoT = null, profT = null } = d;
     // v1.20.0: Bedeutung des Hakens „bezahlt“ je Kanalgruppe (Einstellungen) – automatisch aus Lexware = keine Buttons
     const mean = lexT?.bedeutung || {};
     const lexOn = !!lexT?.aktiv;
@@ -2030,6 +2032,15 @@ class SmoobuOverviewCard extends SmoobuCard {
       add("reinigung", `fotoki:${f.reinigung}`, `<div class="tt">🤖 ${t("Reinigung prüfen")}${beta("fotodoku")}</div>
         <p>${f.auffaellig.map((x) => `${esc(x.punkt)}: ${esc(x.hinweis)}`).join("<br>")}</p>
         <div class="ta"><span class="ago">${ago(f.zeit)}</span><button class="btn flat" data-fotokidone="${esc(f.reinigung)}">✓ ${t("Erledigt")}</button>`, `1${f.zeit}`);
+    }
+    // v1.22.3: Stilprofil wartet auf Bestätigung – erst danach nutzt der Assistent es
+    if (profT) {
+      add("nachrichten", `stilprofil:${profT.zeit || ""}`, `<div class="tt">🧠 ${t(profT.erstes ? "Stilprofil-Vorschlag prüfen" : "Neuer Stilprofil-Vorschlag")}${beta("stilprofil")}</div>
+        <p>${t("Der Assistent nutzt das Profil erst, wenn ihr es übernehmt.")}${profT.aenderungen ? ` ${esc(profT.aenderungen)}` : ""}</p>
+        <details><summary>${t("Vorschlag anzeigen")}</summary><pre style="white-space:pre-wrap;font:inherit;margin:4px 0">${esc(profT.text)}</pre></details>
+        <div class="ta"><span class="ago">${profT.zeit ? ago(profT.zeit) : ""}</span>
+          <button class="btn flat" data-profno>${t("Verwerfen")}</button>
+          <button class="btn" data-profok>✓ ${t("Übernehmen")}</button>`, `3${profT.zeit || ""}`);
     }
     // v1.22.0b1: KI-Prüfung der Regeln – nur Vorschläge, Übernehmen ändert die Einstellung
     for (const v of optT?.ki || []) {
@@ -2254,6 +2265,14 @@ class SmoobuOverviewCard extends SmoobuCard {
     root.querySelectorAll("[data-fotook]").forEach((el) => el.addEventListener("click", (e) => { e.stopPropagation(); fotoAct(el, "freigeben", { meldung_id: el.dataset.fotook }); }));
     root.querySelectorAll("[data-fotono]").forEach((el) => el.addEventListener("click", (e) => { e.stopPropagation(); fotoAct(el, "verwerfen", { meldung_id: el.dataset.fotono }); }));
     root.querySelectorAll("[data-fotokidone]").forEach((el) => el.addEventListener("click", (e) => { e.stopPropagation(); fotoAct(el, "ki_erledigt", { reinigung: el.dataset.fotokidone }); }));
+    const profAct = async (el, ok) => {
+      if (!ok && !(await confirmDialog(t("Vorschlag verwerfen? Der nächste Lauf erstellt einen neuen.")))) return;
+      el.disabled = true;
+      try { await this.store.ws("smoobu/assistant/job", { ...this.target, job: ok ? "profil_ok" : "profil_nein" }, { cache: false }); toast(ok ? t("Übernommen") : t("Verworfen")); this._reload(); }
+      catch (e) { el.disabled = false; toast(`${t("Fehler")}: ${e?.message || e}`); }
+    };
+    root.querySelectorAll("[data-profok]").forEach((el) => el.addEventListener("click", (e) => { e.stopPropagation(); profAct(el, true); }));
+    root.querySelectorAll("[data-profno]").forEach((el) => el.addEventListener("click", (e) => { e.stopPropagation(); profAct(el, false); }));
     root.querySelectorAll("[data-optkiok]").forEach((el) => el.addEventListener("click", (e) => { e.stopPropagation(); optKi(el, true); }));
     root.querySelectorAll("[data-optkino]").forEach((el) => el.addEventListener("click", (e) => { e.stopPropagation(); optKi(el, false); }));
     root.querySelectorAll("[data-optgo]").forEach((el) => el.addEventListener("click", (e) => { e.stopPropagation(); optAct(el, false); }));

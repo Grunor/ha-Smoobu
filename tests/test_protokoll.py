@@ -48,3 +48,32 @@ def test_naechster_lauf():
     assert next_weekly_run(NOW, None, (4, 37), "2026-12-12T04:37+01:00", 90).isoformat()[:16] == "2027-03-12T04:37"
     # nie gelaufen, Uhrzeit heute vorbei → morgen
     assert next_weekly_run(NOW, None, (4, 37), None, 90).isoformat()[:16] == "2026-12-13T04:37"
+
+
+def test_profile_pending_v1223():
+    """v1.22.3: offener Stilprofil-Vorschlag für „Wartet auf dich“."""
+    from types import SimpleNamespace
+
+    from custom_components.smoobu.assistant import SmoobuAssistant
+
+    def stub(prof):
+        s = SimpleNamespace(data={"profil": prof})
+        s.profile = SmoobuAssistant.profile.fget(s)
+        s._profile_text = lambda: (prof.get("aktiv") or "").strip()
+        return s
+
+    assert SmoobuAssistant.profile_pending(stub({"aktiv": "", "vorschlag": None})) is None
+    r = SmoobuAssistant.profile_pending(stub({"aktiv": "", "vorschlag": {"text": "STIL", "zeit": "2026-01-04T03:47+01:00", "aenderungen": "Erstes Profil"}}))
+    assert r == {"text": "STIL", "zeit": "2026-01-04T03:47+01:00", "aenderungen": "Erstes Profil", "erstes": True}
+    assert SmoobuAssistant.profile_pending(stub({"aktiv": "alt", "vorschlag": {"text": "neu"}}))["erstes"] is False
+
+
+async def test_protokoll_aktiv_seit_v1223(hass):
+    """v1.22.3: Start wird vermerkt und gespeichert, auch ohne Warnungen."""
+    p = protokoll.Protokoll(hass)
+    await p.async_load()
+    try:
+        assert p.aktiv_seit and p.summary(7)["aktiv_seit"] == p.aktiv_seit
+        assert p._data() == {"eintraege": [], "aktiv_seit": p.aktiv_seit}
+    finally:
+        p.async_stop()

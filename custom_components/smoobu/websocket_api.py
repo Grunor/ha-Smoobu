@@ -184,6 +184,7 @@ def async_register(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_assistant_suggest)
     websocket_api.async_register_command(hass, ws_assistant_send)
     websocket_api.async_register_command(hass, ws_assistant_job)
+    websocket_api.async_register_command(hass, ws_assistant_profile_pending)
     websocket_api.async_register_command(hass, ws_assistant_preview)
     websocket_api.async_register_command(hass, ws_settings_get)
     websocket_api.async_register_command(hass, ws_settings_set)
@@ -835,6 +836,16 @@ async def ws_assistant_send(hass: HomeAssistant, connection: websocket_api.Activ
         connection.send_result(msg["id"])
     except (vol.Invalid, SmoobuError) as err:
         connection.send_error(msg["id"], "assistant_error", str(err))
+
+
+@websocket_api.websocket_command({vol.Required("type"): "smoobu/assistant/profil_offen", **_TARGET})
+@callback
+def ws_assistant_profile_pending(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """v1.22.3: unbestätigter Stilprofil-Vorschlag für „Wartet auf dich“ (Recht „antworten“ wie beim Bestätigen)."""
+    try:
+        connection.send_result(msg["id"], {"vorschlag": _assistant(hass, msg, connection, "antworten").profile_pending()})
+    except vol.Invalid as err:
+        connection.send_error(msg["id"], "not_found", str(err))
 
 
 @websocket_api.websocket_command(

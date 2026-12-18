@@ -8,6 +8,16 @@ Changes are collected on the `develop` branch under "Unreleased". A release is c
 
 ## Unveröffentlicht / Unreleased
 
+## 1.22.3 – 2026-12-18
+
+- **Stilprofil:** Ein offener Vorschlag erscheint jetzt in „Wartet auf dich“ (Nachrichten) mit Vorschau, „Übernehmen“ und „Verwerfen“ – bisher sah man ihn nur im Assistenten unter „Profil“. Recht „Antworten und KI-Vorschläge“.
+- **Warnungen-Sensor:** Das Protokoll (`.storage/smoobu_protokoll`) wird beim Start angelegt; neues Attribut `aktiv_seit`. So ist „0 Warnungen“ von „Protokoll läuft nicht“ unterscheidbar.
+- Doku: ROADMAP – Lexware (#22) unter „Schon umgesetzt“.
+
+- **Style profile:** an open suggestion now shows up in "Waiting for you" (Messages) with preview, "Apply" and "Discard" – previously only visible in the assistant under "Profile". Requires the right "Replies and AI suggestions".
+- **Warnings sensor:** the log (`.storage/smoobu_protokoll`) is created at start-up; new attribute `aktiv_seit`, so "0 warnings" can be told apart from "log not running".
+- Docs: ROADMAP – Lexware (#22) moved to "Already done".
+
 ## 1.22.2 – 2026-12-13
 
 **Deutsch**

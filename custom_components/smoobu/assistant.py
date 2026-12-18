@@ -428,6 +428,13 @@ class SmoobuAssistant:
         self._changed()
         return self.profile_public()
 
+    def profile_pending(self) -> dict[str, Any] | None:
+        """v1.22.3: offener Vorschlag (Text, Zeit, Änderungen) oder None – für die Erinnerung in „Wartet auf dich“."""
+        v = self.profile.get("vorschlag")
+        if not isinstance(v, dict) or not v.get("text"):
+            return None
+        return {"text": v["text"], "zeit": v.get("zeit"), "aenderungen": v.get("aenderungen"), "erstes": not self._profile_text()}
+
     def profile_public(self) -> dict[str, Any]:
         return {k: v for k, v in self.profile.items() if k != "ausgewertet"}
 
