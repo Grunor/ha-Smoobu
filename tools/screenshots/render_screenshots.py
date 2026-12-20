@@ -138,7 +138,7 @@ def _shots(base: str, token: str, set_options) -> list[str]:
         card("buchungen", "smoobu-bookings-card")
         card("finanzen", "smoobu-analytics-card")
         card("posteingang", "smoobu-inbox-card", {"message_entity": "sensor.smoobu_letzte_gastenachricht"},
-             prepare=lambda el: el.locator(".item", has_text="Lukas Berg").click(), wait_text="Keine Antwort nötig")
+             prepare=lambda el: el.locator(".item", has_text="Frieda Fernweh").click(), wait_text="Keine Antwort nötig")
         card("assistent", "smoobu-assistant-card")
         # v1.18.0b6: Datenschutz-Stufe im Reiter KI-Assistent + Probelauf „Was geht an die KI?“
         page.set_viewport_size({"width": 1212, "height": 1400})
@@ -157,19 +157,19 @@ def _shots(base: str, token: str, set_options) -> list[str]:
         # Zeitraum „Nächste 12 Monate“: Demo-Buchungen liegen bis ~5 Wochen in der Zukunft – im Dezember sonst
         # außerhalb des Standard-Zeitraums „Jahr“ (Screenshot scheiterte datumsabhängig)
         card("buchungsdetails", "smoobu-bookings-card", {"period": "gesamt"},
-             prepare=lambda el: el.locator("tr[data-id]", has_text="Lukas Berg").first.click(), dialog=True)
+             prepare=lambda el: el.locator("tr[data-id]", has_text="Frieda Fernweh").first.click(), dialog=True)
         # v1.17.0: Buchung mit offener Zahlung + offener Anzahlung → Buttons „Zahlung/Anzahlung erhalten“
         card("buchungsdetails_zahlung", "smoobu-bookings-card", {"period": "gesamt"},
-             prepare=lambda el: el.locator("tr[data-id]", has_text="Lea Kraus").first.click(), dialog=True)
+             prepare=lambda el: el.locator("tr[data-id]", has_text="Hugo Hängematte").first.click(), dialog=True)
 
         # v1.18.0: Umbuchen (Beta) an einer Direktbuchung – Zeitraum um einen Tag verschieben und prüfen
         page.set_viewport_size({"width": 1212, "height": 1300})
         page.evaluate("([t, c, w]) => showCard(t, c, w)", ["smoobu-bookings-card", {"period": "gesamt"}, 1180])
         page.wait_for_function("() => { const r = document.querySelector('smoobu-bookings-card')?.shadowRoot;"
                                " return r && r.querySelector('tr[data-id]'); }", timeout=20000)
-        # Sophie Sommer (Direktbuchung, heute + 5) statt Paul Hoffmann (heute + 38): die Buchungsliste zeigt
-        # standardmäßig nur das laufende Jahr – ab Ende November lag Paul im Folgejahr und fehlte (29.11.2026)
-        page.locator("smoobu-bookings-card").locator("tr[data-id]", has_text="Sophie Sommer").first.click()
+        # Rudi Rucksack (Direktbuchung, heute + 5) statt Wilma Wanderschuh (heute + 38): die Buchungsliste zeigt
+        # standardmäßig nur das laufende Jahr – ab Ende November lag Wilma im Folgejahr und fehlte (29.11.2026)
+        page.locator("smoobu-bookings-card").locator("tr[data-id]", has_text="Rudi Rucksack").first.click()
         page.wait_for_function("() => { const d = document.querySelector('smoobu-booking-dialog');"
                                " return d && d.shadowRoot && d.shadowRoot.querySelector('[data-act=move]'); }", timeout=15000)
         page.evaluate("""() => { const r = document.querySelector('smoobu-booking-dialog').shadowRoot;
@@ -314,7 +314,7 @@ def _shots(base: str, token: str, set_options) -> list[str]:
         page.set_viewport_size({"width": 1212, "height": 900})
         start()
         card("ki_gesperrt_posteingang", "smoobu-inbox-card", {"message_entity": "sensor.smoobu_letzte_gastenachricht"},
-             prepare=lambda el: el.locator(".item", has_text="Lukas Berg").click(), wait_text="KI gesperrt")
+             prepare=lambda el: el.locator(".item", has_text="Frieda Fernweh").click(), wait_text="KI gesperrt")
         card("ki_gesperrt_assistent", "smoobu-assistant-card", wait_text="KI gesperrt")
         browser.close()
         _optimize([OUT / f for f in done])
@@ -381,19 +381,19 @@ def _demo_assistant(a, demo: DemoClient, today: date) -> None:
     ]:
         a.save_knowledge({"thema": thema, "text": text, **extra})
     recs = {r["gast"]: r for r in a.c.records_all() if r.get("gast")}
-    jana = recs["Jana Winter"]["id"]
+    jana = recs["Kalle Kaffeebohne"]["id"]
     a.learn(jana, "Hallo, dürfen wir unseren Hund mitbringen? Er ist ruhig und stubenrein.",
-            "Hallo Jana, sehr gerne! Für den Hund berechnen wir 15 € Endreinigung. Näpfe und eine Decke sind da.",
+            "Hallo Kalle, sehr gerne! Für den Hund berechnen wir 15 € Endreinigung. Näpfe und eine Decke sind da.",
             "verlauf", key="demo1")
-    sophie = recs["Sophie Sommer"]["id"]
+    sophie = recs["Rudi Rucksack"]["id"]
     a.learn(sophie, "Guten Morgen, gibt es ein Kinderbett? Unsere Tochter ist 2 Jahre alt.",
-            "Hallo Sophie, ja, Reisebett und Hochstuhl stellen wir gerne bereit.", "gesendet", key="demo2")
-    lukas = recs["Lukas Berg"]["id"]
+            "Hallo Rudi, ja, Reisebett und Hochstuhl stellen wir gerne bereit.", "gesendet", key="demo2")
+    lukas = recs["Frieda Fernweh"]["id"]
     a.data["vorschlaege"][str(lukas)] = {
-        "id": "demo0001", "buchung_id": lukas, "gast": "Lukas Berg", "anlass": "antwort",
+        "id": "demo0001", "buchung_id": lukas, "gast": "Frieda Fernweh", "anlass": "antwort",
         "gastnachricht": "Hi! Wir kommen erst gegen 20:30 Uhr an – ist das in Ordnung? Und gibt es in der Nähe einen Bäcker?",
         "nachricht_id": None,
-        "antwort": ("Hallo Lukas,\n\n20:30 Uhr ist kein Problem – die Schlüsselbox ist ab 16 Uhr bereit, den Code "
+        "antwort": ("Hallo Jupp,\n\n20:30 Uhr ist kein Problem – die Schlüsselbox ist ab 16 Uhr bereit, den Code "
                     "bekommst Du am Anreisetag. Die Bäckerei am Marktplatz ist 5 Gehminuten entfernt und hat "
                     "sonntags von 7 bis 11 Uhr geöffnet.\n\nGute Fahrt und bis heute Abend!"),
         "absicht": "spaete_anreise", "sprache": "de", "ankunftszeit": "20:30", "abreisezeit": None,
@@ -411,8 +411,8 @@ async def test_render_screenshots(socket_enabled, hass: HomeAssistant, aiohttp_c
     await async_setup_component(hass, "http", {})
     demo = DemoClient(today)
     # v1.19.0: erfundene Reinigungskräfte (Rolle „Reinigung“) und eine eigene Rolle für die Rollen-Matrix
-    petra = await hass.auth.async_create_user("Petra")
-    jonas = await hass.auth.async_create_user("Jonas")
+    petra = await hass.auth.async_create_user("Rosi")
+    jonas = await hass.auth.async_create_user("Hannes")
     roles = {"user_roles": {petra.id: "reinigung", jonas.id: "eigen_haus"},
              "custom_roles": {"eigen_haus": {"name": "Hausmeister", "rechte": ["belegung_sehen", "belegung", "reinigung"]}},
              "cleaning_phones": {petra.id: "notify.mobile_app_demo"}, "cleaning_wages": {petra.id: 18.0},

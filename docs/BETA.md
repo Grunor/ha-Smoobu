@@ -22,6 +22,7 @@ Rule (maintainer, 29 Nov 2026): every new feature carries a **BETA** label in th
 | `jahresbericht` | Jahresbericht für die Steuer als CSV (#13) / annual tax report | 1.23.0b1 | Finanzen |
 | `fewo_erinnerung` | Erinnerung FeWo-direkt: Gebührenrechnung und Zahlungsanforderung je Aufenthalt / FeWo-direkt reminder | 1.23.0b2 | Einstellungen → Allgemein & Abruf, „Wartet auf dich“ |
 | `auto_nachrichten` | Automatische Nachrichten nach Auslösern / automatic messages | 1.24.0b1 | Einstellungen → KI-Assistent, „Wartet auf dich“ |
+| `airbnb_erinnerung` | Erinnerung Airbnb: Gebührenrechnung je Aufenthalt / Airbnb fee invoice reminder | 1.24.0b2 | Einstellungen → Allgemein & Abruf, „Wartet auf dich“ |
 | `optimierer_ki` | KI prüft die Regeln des Optimierers (Vorschläge) / AI reviews optimizer rules | 1.22.0b1 | Einstellungen → Allgemein & Abruf, „Wartet auf dich“ |
 | `optimierer` | Auslastungsoptimierer (#29) / occupancy optimizer | 1.22.0b1 | Einstellungen → Allgemein & Abruf, „Wartet auf dich“ |
 | `anschrift_fehlt` | Hinweis „Anschrift fehlt“ (#26) / "address missing" task | 1.22.0b1 | „Wartet auf dich“ |

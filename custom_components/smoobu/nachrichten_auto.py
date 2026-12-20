@@ -31,6 +31,7 @@ _LOGGER = logging.getLogger(__name__)
 
 CONF_ON = "auto_nachrichten_an"
 CONF_RULES = "auto_nachrichten"
+CONF_AI = "auto_nachrichten_ki"  # v1.24.0b2: zentral – andere Sprachen per KI übersetzen (Standard aus)
 TRIGGERS = {
     "buchung": "Neue Buchung", "storno": "Stornierung", "zahlung_offen": "Zahlung offen (X Tage nach Buchung)",
     "vor_anreise": "X Tage vor Anreise", "anreisetag": "Anreisetag", "abreisetag": "Abreisetag",
@@ -196,9 +197,32 @@ class AutoMessages:
     def _log(self, entry: dict[str, Any]) -> None:
         self.data["protokoll"] = [entry, *self.data["protokoll"]][:LOG_MAX]
 
-    def text_for(self, rule: dict[str, Any], r: dict[str, Any], create: bool = True) -> str:
+    def _tpl(self, rule: dict[str, Any], r: dict[str, Any]) -> str:
         lang = str(r.get("sprache") or "de")[:2].lower()
-        tpl = rule["text_en"] if lang != "de" and rule.get("text_en") else rule["text"]
+        return rule["text_en"] if lang != "de" and rule.get("text_en") else rule["text"]
+
+    async def _translated(self, rule: dict[str, Any], r: dict[str, Any]) -> str:
+        """Vorlage in der Sprache des Gastes: DE/EN aus der Regel, sonst optional per KI (einmal je Sprache, gespeichert
+        im Übersetzungsspeicher der Gästemappe). Fehlen danach Platzhalter, bleibt es bei der englischen/deutschen Vorlage."""
+        tpl = self._tpl(rule, r)
+        lang = str(r.get("sprache") or "de")[:2].lower()
+        guide = getattr(self.c, "guide", None)
+        if not self.opts.get(CONF_AI) or lang in ("de", "en") or guide is None or not re.fullmatch(r"[a-z]{2}", lang):
+            return tpl
+        try:
+            tr = (await guide.translations(lang, {tpl}, wait=120)).get(tpl)
+        except Exception:  # noqa: BLE001 – Übersetzung ist optional
+            return tpl
+        if not tr or set(re.findall(r"\{\w+\}", tr)) != set(re.findall(r"\{\w+\}", tpl)):
+            return tpl
+        return tr
+
+    def guide_on(self) -> bool:
+        guide = getattr(self.c, "guide", None)
+        return bool(guide is not None and getattr(guide, "enabled", False))
+
+    def text_for(self, rule: dict[str, Any], r: dict[str, Any], create: bool = True) -> str:
+        tpl = self._tpl(rule, r)
         return render(tpl, r, self._link(r, tpl, create))
 
     async def async_run(self, now: datetime) -> int:
@@ -228,10 +252,19 @@ class AutoMessages:
         return sent
 
     async def _send(self, rule: dict[str, Any], r: dict[str, Any], key: str, now: datetime) -> int:
-        text = self.text_for(rule, r)
         stamp = now.isoformat(timespec="minutes")
         base = {"zeit": stamp, "regel": rule["id"], "regel_name": rule["name"], "buchung_id": r["id"],
                 "wohnung_id": r.get("wohnung_id")}
+        # v1.24.0b2: {gaestemappe} ohne verfügbaren Link → nicht mit Lücke senden, sondern als Fehler melden
+        if "{gaestemappe}" in self._tpl(rule, r) and not self._link(r, self._tpl(rule, r)):
+            reason = "Gästemappe ist ausgeschaltet" if not self.guide_on() else "Link zur Gästemappe nicht verfügbar (externe Adresse fehlt)"
+            if not any(p["status"] == "fehler" and p["regel"] == rule["id"] and p["buchung_id"] == r["id"] for p in self.data["protokoll"][:20]):
+                _LOGGER.warning("Automatische Nachricht nicht gesendet: Link zur Gästemappe fehlt")
+                self._log({**base, "status": "fehler", "fehler": reason})
+                await self.store.async_save(self.data)
+            return 0
+        tpl = await self._translated(rule, r)
+        text = render(tpl, r, self._link(r, tpl))
         try:
             # „Ein Auge darauf“: derselbe Text schon im Verlauf (z. B. Smoobu-Automatik) → nicht doppelt senden
             history = await self.c.client.get_messages(r["id"])
@@ -274,10 +307,17 @@ class AutoMessages:
             if due is not None and due >= now - GRACE:
                 cand.append((due, r))
         if not cand:
-            sample = {"vorname": "Anna", "gast": "Anna Beispiel", "kanal": "Direct booking", "anreise": "2027-05-01",
+            sample = {"vorname": "Kalle", "gast": "Kalle Kaffeebohne", "kanal": "Direct booking", "anreise": "2027-05-01",
                       "abreise": "2027-05-04", "naechte": 3, "personen": 2, "brutto": 240, "offen": 0, "sprache": "de",
                       "id": 0}
-            return {"text": render(rule["text"], sample, "https://…/gaestemappe"), "faellig": None, "beispiel": True}
+            out = {"text": render(rule["text"], sample, "[Link zur Gästemappe]"), "faellig": None, "beispiel": True}
+            if "{gaestemappe}" in rule["text"] and not self.guide_on():
+                out["hinweis"] = "Die Gästemappe ist ausgeschaltet – diese Regel wird so nicht gesendet."
+            return out
         due, r = min(cand, key=lambda x: x[0])
-        return {"text": self.text_for(rule, r, create=False), "faellig": due.isoformat(timespec="minutes"), "buchung_id": r["id"],
-                "beispiel": False}
+        tpl = self._tpl(rule, r)
+        link = self._link(r, tpl, create=False) or ("[Link zur Gästemappe]" if self.guide_on() else None)
+        out = {"text": render(tpl, r, link), "faellig": due.isoformat(timespec="minutes"), "buchung_id": r["id"], "beispiel": False}
+        if "{gaestemappe}" in tpl and not self.guide_on():
+            out["hinweis"] = "Die Gästemappe ist ausgeschaltet – diese Regel wird so nicht gesendet."
+        return out

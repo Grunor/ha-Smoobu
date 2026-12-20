@@ -291,6 +291,7 @@ def ws_info(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg
                     "module": {m: rechte.module_on(c.config_entry.options, m) for m in MODULES},
                     # v1.23.0b2: Erinnerung FeWo-direkt (Gebührenrechnung, Zahlungsanforderung) je Aufenthalt
                     "fewo_erinnerung": bool(c.config_entry.options.get("fewo_erinnerung", False)),
+                    "airbnb_erinnerung": bool(c.config_entry.options.get("airbnb_erinnerung", False)),  # v1.24.0b2
                 }
             )
     # v1.17.0: eigene Kürzel aus den Optionen, sonst automatisch (eindeutig über alle Konten)

@@ -8,6 +8,16 @@ Changes are collected on the `develop` branch under "Unreleased". A release is c
 
 ## Unveröffentlicht / Unreleased
 
+## 1.24.0b2 – 2026-12-20 (Beta)
+
+- **Automatische Nachrichten:** zentraler Schalter „Andere Sprachen per KI übersetzen“ (Standard aus, nur die Vorlage, keine Gastdaten); Kanalauswahl als Häkchen; mit `{gaestemappe}` bei ausgeschalteter Gästemappe wird nicht gesendet (Hinweis in der Vorschau, Aufgabe).
+- **Erinnerung Airbnb (BETA, Standard aus):** je Aufenthalt „Airbnb-Gebührenrechnung herunterladen“ unter Rechnungen.
+- **Screenshots** der neuen Funktionen (automatische Nachrichten, Jahresbericht, Aufgaben, Foto-Dokumentation, Rechnungspositionen, Gästemappe); Demodaten mit Fantasienamen.
+
+- **Automatic messages:** central switch "Translate other languages with AI" (off by default, template only, no guest data); channel selection as checkboxes; with `{gaestemappe}` and the guest guide switched off nothing is sent (hint in preview, task).
+- **Airbnb reminder (BETA, off by default):** per stay "Download Airbnb fee invoice" under Invoices.
+- **Screenshots** of the new features; demo data with made-up names.
+
 ## 1.24.0b1 – 2026-12-18 (Beta)
 
 - **Automatische Nachrichten (BETA, Standard aus):** Regeln mit Auslöser (Buchung, Storno, Zahlung offen, vor/an/nach dem Aufenthalt), Uhrzeit, Filtern (Kanal, Hund, Sprache) und Platzhaltern inkl. Gästemappe-Link; direkt über Smoobu, je Regel und Buchung einmal, nichts rückwirkend, Doppelt-Erkennung im Verlauf, Fehler als Aufgabe. Vorlagen und Vorschau in den Einstellungen.

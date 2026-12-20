@@ -14,7 +14,7 @@ TZ = dt_util.get_default_time_zone()
 
 def _rec(**kw):
     r = {"id": 1, "blockiert": False, "storniert": False, "gruppe": "Direkt", "kanal": "Direct booking", "hund": False,
-         "sprache": "de", "vorname": "Anna", "gast": "Anna Beispiel", "anreise": "2027-05-10", "abreise": "2027-05-13",
+         "sprache": "de", "vorname": "Kalle", "gast": "Kalle Kaffeebohne", "anreise": "2027-05-10", "abreise": "2027-05-13",
          "naechte": 3, "personen": 2, "brutto": 300.0, "offen": 0.0, "bezahlt": True, "erstellt": "2027-05-01T09:00:00+02:00",
          "wohnung_id": 7}
     r.update(kw)
@@ -50,7 +50,7 @@ def test_faelligkeit_filter_platzhalter():
     assert na.due_at(_rule(ausloeser="storno"), _rec(), TZ) is None
     assert na.matches(_rule(gruppe="portal"), _rec()) is False and na.matches(_rule(hund="ja"), _rec()) is False
     assert na.matches(_rule(sprache="nicht_de"), _rec(sprache="en")) is True
-    assert na.render("Hallo {vorname}, {anreise}, {preis} {x}", _rec()) == "Hallo Anna, 10.05.2027, 300,00 € {x}"
+    assert na.render("Hallo {vorname}, {anreise}, {preis} {x}", _rec()) == "Hallo Kalle, 10.05.2027, 300,00 € {x}"
 
 
 async def test_senden_einmal_doppelt_fehler(hass):
@@ -72,11 +72,11 @@ async def test_senden_einmal_doppelt_fehler(hass):
     a = na.AutoMessages(hass, c)
     now = datetime(2027, 5, 7, 10, 5, tzinfo=tz)
     assert await a.async_run(now) == 1  # vor_anreise fällig; Buchung (01.05.) älter als 2 Tage → nicht nachsenden
-    assert sent == [(1, "Hallo Anna, Anreise 10.05.2027 {unbekannt}")]
+    assert sent == [(1, "Hallo Kalle, Anreise 10.05.2027 {unbekannt}")]
     assert await a.async_run(now + timedelta(minutes=10)) == 0  # nur einmal
     # Doppelt: derselbe Text steht schon im Verlauf → nicht senden, aber als erledigt merken
     a.data["gesendet"].clear()
-    history.append({"message": "<p>Hallo Anna, Anreise 10.05.2027 {unbekannt}</p>"})
+    history.append({"message": "<p>Hallo Kalle, Anreise 10.05.2027 {unbekannt}</p>"})
     assert await a.async_run(now) == 0 and a.data["protokoll"][0]["status"] == "vorhanden"
     # Fehler → Protokoll + Aufgabe, nicht als gesendet markiert
     history.clear()
@@ -105,3 +105,52 @@ async def test_einstellungen_speichern(hass, setup, hass_ws_client):  # noqa: F8
     assert (await ws.receive_json())["result"]["text"].startswith("Hallo")
     await ws.send_json({"id": 3, "type": "smoobu/autonachrichten/get", "entry_id": entry.entry_id})
     assert (await ws.receive_json())["result"]["an"] is True
+
+
+async def test_gaestemappe_aus_nicht_senden(hass):
+    """v1.24.0b2: {gaestemappe} ohne Link (Gästemappe aus) → nicht mit Lücke senden, Fehler melden (einmal)."""
+    tz = dt_util.get_default_time_zone()
+    sent = []
+
+    async def send(bid, text):
+        sent.append(text)
+
+    async def msgs(bid):
+        return []
+
+    rule = _rule(text="Hallo {vorname}: {gaestemappe}")
+    c = SimpleNamespace(config_entry=SimpleNamespace(entry_id="e2", options={"auto_nachrichten_an": True, "auto_nachrichten": [rule]}),
+                        data=True, client=SimpleNamespace(send_message=send, get_messages=msgs), records_all=lambda: [_rec()], guide=None)
+    a = na.AutoMessages(hass, c)
+    now = datetime(2027, 5, 7, 10, 5, tzinfo=tz)
+    assert await a.async_run(now) == 0 and await a.async_run(now) == 0
+    assert sent == [] and len(a.errors()) == 1 and "ausgeschaltet" in a.errors()[0]["fehler"]
+    assert "hinweis" in a.preview(rule)
+
+
+async def test_ki_uebersetzung(hass):
+    """v1.24.0b2: Vorlage per KI in die Gastsprache – nur mit Häkchen, Platzhalter müssen erhalten bleiben."""
+    sent = []
+
+    async def send(bid, text):
+        sent.append(text)
+
+    async def msgs(bid):
+        return []
+
+    class Guide:
+        enabled = False
+
+        async def translations(self, lang, sources, wait=None):
+            return {s: s.replace("Hallo", "Ciao") for s in sources}
+
+    tz = dt_util.get_default_time_zone()
+    rule = _rule(text="Hallo {vorname}")
+    opts = {"auto_nachrichten_an": True, "auto_nachrichten_ki": True, "auto_nachrichten": [rule]}
+    c = SimpleNamespace(config_entry=SimpleNamespace(entry_id="e3", options=opts),
+                        data=True, client=SimpleNamespace(send_message=send, get_messages=msgs),
+                        records_all=lambda: [_rec(sprache="it")], guide=Guide())
+    a = na.AutoMessages(hass, c)
+    assert await a.async_run(datetime(2027, 5, 7, 10, 5, tzinfo=tz)) == 1 and sent == ["Ciao Kalle"]
+    c.config_entry.options = {**opts, "auto_nachrichten_ki": False}
+    assert await a._translated(rule, _rec(sprache="it")) == "Hallo {vorname}"

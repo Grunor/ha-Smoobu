@@ -26,15 +26,13 @@ CHANNELS = {
     "FeWo-direkt": 105,
 }
 BLOCKED = {"id": 199, "name": "Blocked channel"}
-FIRST = ["Jana", "Lukas", "Sophie", "Felix", "Marie", "Jonas", "Lea", "Paul", "Emma", "Ben", "Clara", "Noah",
-         "Hanna", "Elias", "Lina", "Moritz", "Ida", "Anton", "Greta", "Theo", "Mila", "Jakob", "Frieda", "Oskar"]
-LAST = ["Winter", "Berg", "Sommer", "Brandt", "Lindner", "Vogel", "Kraus", "Hoffmann", "Seidel", "Engel",
-        "Roth", "Busch", "Krüger", "Lorenz", "Haas", "Peters", "Graf", "Albrecht", "Franke", "Stein"]
+FIRST = ["Kalle", "Frieda", "Rudi", "Lotte", "Bruno", "Greta", "Hugo", "Wilma", "Fritz", "Hilde", "Otto", "Paula", "Egon", "Trude", "Willi", "Elfi", "Kuno", "Resi", "Hannes", "Lisbeth", "Gustl", "Mia", "Jupp", "Liesl"]
+LAST = ["Kaffeebohne", "Fernweh", "Rucksack", "Leuchtturm", "Brezel", "Gänseblümchen", "Hängematte", "Wanderschuh", "Federkiel", "Himbeer", "Ofenkartoffel", "Pfannkuchen", "Wolkenschaf", "Zimtstern", "Igelfeld", "Apfelstrudel", "Seerose", "Kieselstein", "Laternchen", "Butterbrot"]
 
 
 # Namen des festen Szenarios (kommen in Zufallsbuchungen nicht vor)
-FIXED = {"Jana Winter", "Lukas Berg", "Sophie Sommer", "Felix Brandt", "Marie Lindner", "Jonas Vogel",
-         "Lea Kraus", "Paul Hoffmann", "Emma Seidel", "Ben Engel"}
+FIXED = {"Kalle Kaffeebohne", "Frieda Fernweh", "Rudi Rucksack", "Lotte Leuchtturm", "Bruno Brezel", "Greta Gänseblümchen",
+         "Hugo Hängematte", "Wilma Wanderschuh", "Fritz Federkiel", "Hilde Himbeer"}
 
 
 def _season_price(d: date) -> int:
@@ -162,18 +160,18 @@ def build(today: date, apt: dict[str, Any] | None = None, seed: int = 2026, rid0
     if not scenario:
         return out
     # Szenario rund um heute (für Übersicht, Posteingang und Assistent)
-    booking(today - timedelta(days=3), 3, "Website", name=("Jana", "Winter"), dog=True, check_in="18:00")
-    booking(today, 4, "Airbnb", name=("Lukas", "Berg"), dog=False, check_in="20:30", adults=2)
-    booking(today + timedelta(days=5), 2, "Direct booking", name=("Sophie", "Sommer"), dog=True)
-    booking(today + timedelta(days=9), 3, "Booking.com", name=("Felix", "Brandt"), dog=False)
+    booking(today - timedelta(days=3), 3, "Website", name=("Kalle", "Kaffeebohne"), dog=True, check_in="18:00")
+    booking(today, 4, "Airbnb", name=("Frieda", "Fernweh"), dog=False, check_in="20:30", adults=2)
+    booking(today + timedelta(days=5), 2, "Direct booking", name=("Rudi", "Rucksack"), dog=True)
+    booking(today + timedelta(days=9), 3, "Booking.com", name=("Lotte", "Leuchtturm"), dog=False)
     block(today + timedelta(days=14), 2)
-    booking(today + timedelta(days=19), 5, "FeWo-direkt", name=("Marie", "Lindner"), dog=False)
+    booking(today + timedelta(days=19), 5, "FeWo-direkt", name=("Bruno", "Brezel"), dog=False)
     # Lücke von 1 Nacht bei Mindestaufenthalt 2 → „nicht buchbar“ in Übersicht/Belegungsplan
-    booking(today + timedelta(days=25), 3, "Airbnb", name=("Jonas", "Vogel"), dog=True)
-    booking(today + timedelta(days=29), 2, "Website", name=("Lea", "Kraus"), dog=False)
-    booking(today + timedelta(days=38), 7, "Direct booking", name=("Paul", "Hoffmann"), dog=False)
-    booking(today + timedelta(days=52), 4, "Booking.com", name=("Emma", "Seidel"), dog=True)
-    booking(today + timedelta(days=63), 3, "Airbnb", name=("Ben", "Engel"), dog=False, cancelled=True)
+    booking(today + timedelta(days=25), 3, "Airbnb", name=("Greta", "Gänseblümchen"), dog=True)
+    booking(today + timedelta(days=29), 2, "Website", name=("Hugo", "Hängematte"), dog=False)
+    booking(today + timedelta(days=38), 7, "Direct booking", name=("Wilma", "Wanderschuh"), dog=False)
+    booking(today + timedelta(days=52), 4, "Booking.com", name=("Fritz", "Federkiel"), dog=True)
+    booking(today + timedelta(days=63), 3, "Airbnb", name=("Hilde", "Himbeer"), dog=False, cancelled=True)
     return out
 
 
@@ -195,18 +193,18 @@ def messages(bookings: list[dict[str, Any]], today: date) -> dict[int, list[dict
 
     welcome = ("Hallo {n},\n\nvielen Dank für Deine Buchung! Check-in ab 16 Uhr, Check-out bis 11 Uhr. "
                "Deinen Parkplatz findest Du direkt rechts nach dem Tor.\n\nBis bald!\nDein Gastgeber-Team")
-    jana, lukas, sophie, felix, marie, jonas = (find(n) for n in ("Jana Winter", "Lukas Berg", "Sophie Sommer", "Felix Brandt", "Marie Lindner", "Jonas Vogel"))
+    jana, lukas, sophie, felix, marie, jonas = (find(n) for n in ("Kalle Kaffeebohne", "Frieda Fernweh", "Rudi Rucksack", "Lotte Leuchtturm", "Bruno Brezel", "Greta Gänseblümchen"))
     for b in (jana, lukas, sophie, felix, marie, jonas):
         add(b, 2, welcome.format(n=b["firstname"]), 20, "09:12", "Willkommen in der Ferienwohnung")
     add(jana, 1, "Hallo, dürfen wir unseren Hund mitbringen? Er ist ruhig und stubenrein.", 18, "17:40")
-    add(jana, 2, "Hallo Jana, sehr gerne! Für den Hund berechnen wir 15 € Endreinigung. Näpfe und eine Decke sind da.", 18, "19:02")
+    add(jana, 2, "Hallo Kalle, sehr gerne! Für den Hund berechnen wir 15 € Endreinigung. Näpfe und eine Decke sind da.", 18, "19:02")
     add(jana, 1, "Super, danke! Wir freuen uns.", 18, "19:15")
     add(lukas, 1, "Hi! Wir kommen erst gegen 20:30 Uhr an – ist das in Ordnung? Und gibt es in der Nähe einen Bäcker?", 1, "16:05")
     add(sophie, 1, "Guten Morgen, gibt es ein Kinderbett? Unsere Tochter ist 2 Jahre alt.", 2, "08:31")
-    add(sophie, 2, "Hallo Sophie, ja, Reisebett und Hochstuhl stellen wir gerne bereit.", 2, "09:10")
+    add(sophie, 2, "Hallo Rudi, ja, Reisebett und Hochstuhl stellen wir gerne bereit.", 2, "09:10")
     add(felix, 1, "Vielen Dank für die schnelle Bestätigung!", 6, "21:03")
     add(marie, 1, "Hallo, kann man bei Ihnen das E-Auto laden?", 4, "12:44")
-    add(marie, 2, "Hallo Marie, ja – an der Garage gibt es eine Wallbox (11 kW), Abrechnung nach Verbrauch.", 4, "13:20")
+    add(marie, 2, "Hallo Bruno, ja – an der Garage gibt es eine Wallbox (11 kW), Abrechnung nach Verbrauch.", 4, "13:20")
     return out
 
 

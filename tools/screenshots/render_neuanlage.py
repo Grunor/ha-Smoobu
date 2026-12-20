@@ -82,7 +82,7 @@ def _shots(base: str, token: str, free: tuple[str, str]) -> list[str]:
         dlg.locator("button[data-g]").first.click()
         page.wait_for_timeout(500)
         dlg = page.locator("body > div").filter(has_text="Neue Direktbuchung").last
-        assert dlg.locator('[data-f="vorname"]').input_value() == "Paul"
+        assert dlg.locator('[data-f="vorname"]').input_value() == "Wilma"
         assert dlg.locator('[data-f="email"]').input_value().endswith("@example.com")
         assert page.locator("[data-g]").count() == 0
         # v1.21.0b4: Preisberechnung mit Zusatzoptionen – 1 Hund, Babybett angehakt, eine Position geändert

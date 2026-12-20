@@ -88,7 +88,8 @@ async def test_render_fotodoku(socket_enabled, hass: HomeAssistant, aiohttp_clie
     with patch("custom_components.smoobu.SmoobuClient", lambda *a, **k: demo):
         entry = MockConfigEntry(domain=DOMAIN, unique_id="1000", title="Demo",
                                 data={"api_key": "demo", "api_secret": "demo", "user_id": 1000},
-                                options={"use_webhook": False, "foto_auffaelligkeiten": True, "foto_reinigung": True})
+                                options={"use_webhook": False, "foto_auffaelligkeiten": True, "foto_reinigung": True,
+                                         "verbrauch_melden": True})
         entry.add_to_hass(hass)
         assert await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done()
@@ -97,7 +98,8 @@ async def test_render_fotodoku(socket_enabled, hass: HomeAssistant, aiohttp_clie
         user = await hass.auth.async_get_owner() or (await hass.auth.async_get_users())[0]
         ref = await c.fotos.save_image(_jpg((200, 215, 230)), "image/jpeg", user.id)
         hass.config_entries.async_update_entry(entry, options={**entry.options, "foto_pruefpunkte": {str(apt): {"pflicht": True, "punkte": [
-            {"id": "bad", "name": "Bad komplett", "bild": ref}, {"id": "kueche", "name": "Küche und Herd"}, {"id": "betten", "name": "Betten"}]}}})
+            {"id": "bad", "name": "Bad komplett", "bild": ref}, {"id": "kueche", "name": "Küche und Herd"}, {"id": "betten", "name": "Betten"},
+            {"id": "fenster", "name": "Fenster geschlossen", "foto": False}, {"id": "heizung", "name": "Heizung auf 17 °C", "foto": False}]}}})
         await hass.async_block_till_done()
         c = entry.runtime_data
         items = await c.cleaning.items(None, user)
@@ -106,6 +108,8 @@ async def test_render_fotodoku(socket_enabled, hass: HomeAssistant, aiohttp_clie
         await c.fotos.add_cleaning_photos(key, "bad", [shot], user)
         dmg = await c.fotos.save_image(_jpg((150, 110, 90)), "image/jpeg", user.id)
         await c.fotos.report(key, "schaden", "Kratzer in der Tischplatte (Esstisch, vorne links)", [dmg], user)
+        await c.fotos.tick(key, "fenster", True, user)  # v1.23.0b1: Punkt ohne Foto abgehakt
+        await c.fotos.report_supplies(key, ["Kaffee"], "", user)  # v1.23.0b1: Verbrauchsmaterial leer
         client = await aiohttp_client(hass.http.app)
         base = f"http://127.0.0.1:{client.server.port}"
         files = await hass.async_add_executor_job(_shots, base, hass_access_token, entry.entry_id, key)

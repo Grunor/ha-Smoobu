@@ -69,7 +69,7 @@ async def test_render_zugang(socket_enabled, hass: HomeAssistant, aiohttp_client
     hass.config.external_url = "https://abcd1234example.ui.nabu.casa"
     await async_setup_component(hass, "http", {})
     demo = DemoClient(today)
-    await hass.auth.async_update_user(hass_read_only_user, name="Petra")
+    await hass.auth.async_update_user(hass_read_only_user, name="Rosi")
     opts = {"default_checkin": "16:00", "default_checkout": "11:00", "use_webhook": False,
             "user_roles": {hass_read_only_user.id: "reinigung"}, "zugang_sprachen": {hass_read_only_user.id: "de"},
             "zugang_kontakt_name": "Thomas", "zugang_kontakt_telefon": "0170 1234567"}

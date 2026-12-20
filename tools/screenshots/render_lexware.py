@@ -92,6 +92,13 @@ def _shots(base: str, token: str, names: dict[str, str]) -> list[str]:
         page.wait_for_function("() => document.querySelector('smoobu-booking-dialog').shadowRoot.querySelector('[data-act=lexcreate]')", timeout=15000)
         page.wait_for_timeout(500)
         section("lexware_vorschau.png")
+        # v1.23.0b3: Position hinzufügen (zusätzlich zum Buchungspreis)
+        page.evaluate("""() => { const r = document.querySelector('smoobu-booking-dialog').shadowRoot;
+            const s = r.querySelector('[data-lex=neu_artikel]'); s.value = [...s.options].find((o) => o.text.includes('Langzeit')).value;
+            r.querySelector('[data-lex=neu_zus]').checked = true; r.querySelector('[data-act=lexadd]').click(); }""")
+        page.wait_for_function("() => document.querySelector('smoobu-booking-dialog').shadowRoot.textContent.includes('zusätzlich berechnet')", timeout=15000)
+        page.wait_for_timeout(500)
+        section("lexware_positionen.png")
         page.evaluate("() => document.querySelector('smoobu-booking-dialog')?.remove()")
         # 3) Einstellungen, Reiter Lexware
         page.evaluate("([t, c, w]) => showCard(t, c, w)", ["smoobu-settings-card", {"tab": "lexware"}, 1180])

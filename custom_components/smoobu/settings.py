@@ -316,7 +316,9 @@ def current(entry: ConfigEntry) -> dict[str, Any]:
         "foto_ki": bool(o.get("foto_ki", False)),
         "verbrauch_melden": bool(o.get("verbrauch_melden", False)),  # v1.23.0b1 (#5)
         "fewo_erinnerung": bool(o.get("fewo_erinnerung", False)),  # v1.23.0b2
+        "airbnb_erinnerung": bool(o.get("airbnb_erinnerung", False)),  # v1.24.0b2
         "auto_nachrichten_an": bool(o.get("auto_nachrichten_an", False)),  # v1.24.0b1
+        "auto_nachrichten_ki": bool(o.get("auto_nachrichten_ki", False)),  # v1.24.0b2
         "auto_nachrichten": [dict(r) for r in o.get("auto_nachrichten") or []],
         "verbrauch_liste": list(o.get("verbrauch_liste") or _supply_default()),
         # v1.22.0b1 (#29): Auslastungsoptimierer
@@ -1207,7 +1209,9 @@ FIELDS: dict[str, Any] = {
     "foto_ki": bool,
     "verbrauch_melden": bool,
     "fewo_erinnerung": bool,
+    "airbnb_erinnerung": bool,
     "auto_nachrichten_an": bool,
+    "auto_nachrichten_ki": bool,
     "auto_nachrichten": _auto_rules,
     "verbrauch_liste": _supplies,
     "optimizer_mode": vol.In(["aus", "vorschlag", "automatisch"]),

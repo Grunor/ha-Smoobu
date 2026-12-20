@@ -631,6 +631,9 @@ Optionales Modul für die [Lexware Office Public API](https://developers.lexware
 
 ![Lexware: Rechnung in den Buchungsdetails](docs/screenshots/lexware_rechnung.png) ![Lexware: Vorschau](docs/screenshots/lexware_vorschau.png)
 
+![Rechnungsentwurf – Positionen hinzufügen/entfernen](https://raw.githubusercontent.com/Grunor/ha-Smoobu/main/docs/screenshots/lexware_positionen.png)
+
+
 ### Foto-Dokumentation Reinigung (Beta, ab 1.22.0)
 
 Einstellungen → Reinigung & Zugang → Foto-Dokumentation. Beide Teile sind einzeln einschaltbar (Standard aus).
@@ -642,6 +645,9 @@ Einstellungen → Reinigung & Zugang → Foto-Dokumentation. Beide Teile sind ei
 - **Fotos** werden am Handy verkleinert und nur in Home Assistant gespeichert (`/config/smoobu_fotos/`). Sehen dürfen sie, wer Reinigungen zuweisen darf, und die Person, die sie gemacht hat. Aufbewahrung einstellbar (Standard: Auffälligkeiten 12 Monate nach Abschluss, Reinigungsfotos 30 Tage). Verworfene Meldungen (z. B. ein Test) lassen sich in den Buchungsdetails sofort **„Endgültig löschen“** (Recht „Einstellungen“, ab 1.22.2).
 - **KI (optional, Standard aus):** kurze Einschätzung zu gemeldeten Auffälligkeiten; Vergleich der Reinigungsfotos mit dem Referenzfoto, Abweichungen als Aufgabe. Die Fotos gehen dafür an euren KI-Anbieter.
 
+![Foto-Dokumentation – Prüfpunkte, Checkliste, Verbrauchsmaterial](https://raw.githubusercontent.com/Grunor/ha-Smoobu/main/docs/screenshots/fotodoku_dialog.png) ![Foto-Dokumentation – Freigabe](https://raw.githubusercontent.com/Grunor/ha-Smoobu/main/docs/screenshots/fotodoku_freigabe.png)
+
+
 ### Jahresbericht für die Steuer (Beta, ab 1.23.0b1)
 
 Seite **Finanzen** → Knopf **„🧾 Jahresbericht <Jahr>“** oben rechts. Das Jahr kommt aus dem gewählten Zeitraum (z. B. Filter „Jahr“ auf 2026 stellen). Es wird sofort eine CSV-Datei heruntergeladen (Excel-tauglich, Semikolon, deutsche Dezimalzeichen) – nichts einzuschalten, nichts wird gespeichert oder verschickt.
@@ -651,8 +657,12 @@ Seite **Finanzen** → Knopf **„🧾 Jahresbericht <Jahr>“** oben rechts. Da
 - **Recht:** „Finanzen, Statistik und Preise sehen“. Mit „Alle Wohnungen“ in der Kopfleiste enthält der Bericht alle Wohnungen.
 - **Hinweis:** Grundlage sind die Smoobu-Buchungen, nicht der Zahlungseingang – der Bericht ersetzt keine Buchhaltung (z. B. Lexware), hilft aber beim Abgleich.
 
+![Finanzen – Jahresbericht](https://raw.githubusercontent.com/Grunor/ha-Smoobu/main/docs/screenshots/finanzen_jahresbericht.png)
+
+
 ### Kleine Erweiterungen 1.23.0b2 – Einrichtung
 
+- **Erinnerung Airbnb (Beta, ab 1.24.0b2):** gleicher Ort, Schalter **„Erinnerung Airbnb“** (Standard aus). Je Aufenthalt über Airbnb ab der Anreise unter **Rechnungen**: „Airbnb-Gebührenrechnung herunterladen“ (Rechnung über die Servicegebühr, z. B. für die Buchhaltung) – mit **„Erledigt“** abhaken.
 - **Erinnerung FeWo-direkt (Beta):** Einstellungen → Allgemein & Abruf → Aufgaben-Board → Schalter **„Erinnerung FeWo-direkt“** (Standard aus). Für jeden Aufenthalt über FeWo-direkt/Vrbo/HomeAway erscheinen ab der Anreise in „Wartet auf dich“ unter **Rechnungen** zwei Aufgaben: „Gebührenrechnung herunterladen“ und „Zahlungsanforderung im Portal prüfen“ – je mit **„Erledigt“** abhaken (gilt für alle Benutzer). Voraussetzung: Recht „Finanzen, Statistik und Preise sehen“.
 - **Rechnungs-Aufgaben nur mit Finanzrecht:** Die Kategorie **Rechnungen** in „Wartet auf dich“ (z. B. „Nicht als erhalten markiert“, Lexware-Hinweise, offene Zahlungen) sehen nur noch Benutzer mit dem Recht „Finanzen, Statistik und Preise sehen“ – Reinigungskräfte nicht mehr. Nichts einzustellen.
 - **Beobachtungszeit nach Preisänderung:** Einstellungen → Preise & Kanäle → Last-Minute → **„Beobachtungszeit nach Preisänderung“** (Standard **7 Tage**, 0 = aus). Nach einer übernommenen Empfehlung (oder Last-Minute-Preis) gibt es für die geänderten Tage so lange keine neue Empfehlung; der Monat zeigt „halten – Beobachtungszeit bis …“. Rückgängig gemachte Änderungen zählen nicht. Hinweis: Last-Minute schaut bereits auf ein gleitendes Fenster der nächsten Tage („Last-Minute-Fenster“), die Monatsbewertung auf den ganzen Monat.
@@ -662,6 +672,9 @@ Seite **Finanzen** → Knopf **„🧾 Jahresbericht <Jahr>“** oben rechts. Da
 - **Gästemappe – „Bevor ihr geht“ zum Abhaken:** Die Abreise-Checkliste (Editor → Abreise → Checkliste, ein Punkt je Zeile) kann der Gast jetzt antippen und abhaken. Gespeichert wird nur auf seinem Handy, nichts geht an euch.
 - **Gästemappe – Ausflüge:** Ist beim Ort ein Link zu einer **Homepage** eingetragen, erscheint „Webseite“ und zusätzlich „Karte“ (aus Adresse bzw. Name). Karten-Links (Google Maps, Apple, OSM, komoot …) bleiben „Karte“.
 - **Gästemappe – Bewertung & Social Media:** Editor → **„Bewertung & Social Media“**: Bewertungs-Link (z. B. Google Unternehmensprofil → „Nach Rezensionen fragen“ → Link kopieren), Instagram, Facebook, Webseite – alle optional, nur `https://`. Die Links erscheinen als Buttons unter **Kontakt**; der Bewertungs-Link zusätzlich ab dem Abreisetag als „⭐ Jetzt bewerten“ im Abschnitt Abreise.
+
+![Wartet auf dich – Erinnerungen Airbnb und FeWo-direkt](https://raw.githubusercontent.com/Grunor/ha-Smoobu/main/docs/screenshots/wartet_rechnungen.png)
+
 
 ### Automatische Nachrichten (Beta, ab 1.24.0b1)
 
@@ -673,7 +686,12 @@ Einstellungen → Reiter **„KI-Assistent“** → **„✉️ Automatische Nac
 - **Was passiert:** Alle 10 Minuten prüft die Integration fällige Nachrichten und sendet sie **direkt** über Smoobu an den Gast – je Regel und Buchung **höchstens einmal**, nur Fälligkeiten **ab Aktivierung** der Regel und höchstens 2 Tage alt (nichts rückwirkend an alte Buchungen).
 - **Ein Auge darauf:** Steht derselbe Text schon im Smoobu-Verlauf (z. B. von Smoobus eigener Automatik), wird nicht doppelt gesendet (Protokoll: „vorhanden“). Schlägt das Senden fehl, versucht die Integration es weiter (2 Tage), meldet es im Sensor „Warnungen“ und als Aufgabe **„Automatische Nachricht nicht gesendet“** in „Wartet auf dich“ (Nachrichten).
 - **Beispiel:** Auslöser „X Tage vor Anreise“, 3 Tage, 10:00, nur Direktbuchungen, Text „Hallo {vorname}, in drei Tagen geht's los – alle Infos: {gaestemappe}“.
+- **Andere Sprachen per KI (Schalter, Standard aus, ab 1.24.0b2):** unter den Regeln. Für Gäste, die weder Deutsch noch Englisch sprechen, übersetzt die KI die **Vorlage** (nur Text mit Platzhaltern, keine Gastdaten) einmal je Sprache und speichert sie; etwa 300–800 Tokens je Übersetzung. Aus: englischer Text, sonst deutscher. Voraussetzung: KI im Reiter „KI-Assistent“ eingerichtet.
+- **Gästemappe aus:** Enthält eine Regel `{gaestemappe}`, die Gästemappe ist aber ausgeschaltet, wird die Nachricht **nicht** gesendet (kein leerer Link) – Hinweis in der Vorschau und Aufgabe in „Wartet auf dich“.
 - **Tipp:** Gleiche Nachrichten nicht in Smoobu **und** hier einrichten; später können die Smoobu-Regeln nach und nach hierher umziehen.
+
+![Automatische Nachrichten – Regeln und Vorschau](https://raw.githubusercontent.com/Grunor/ha-Smoobu/main/docs/screenshots/automatische_nachrichten.png) ![Wartet auf dich – Fehlversand und Stilprofil](https://raw.githubusercontent.com/Grunor/ha-Smoobu/main/docs/screenshots/wartet_nachrichten.png)
+
 
 ### Auslastungsoptimierer (Beta, ab 1.22.0)
 
@@ -1522,6 +1540,9 @@ Optional module for the [Lexware Office Public API](https://developers.lexware.i
 
 ![Lexware: invoice in the booking details](docs/screenshots/lexware_rechnung.png) ![Lexware: preview](docs/screenshots/lexware_vorschau.png)
 
+![Draft invoice – add/remove lines](https://raw.githubusercontent.com/Grunor/ha-Smoobu/main/docs/screenshots/lexware_positionen.png)
+
+
 ### Photo documentation for cleaning (beta, since 1.22.0)
 
 Settings → Cleaning & access → Photo documentation; both parts can be switched on separately (off by default). **Issues:** report damage, dirt, missing items/theft, defects with photos from the cleaning board; management approves in "Waiting for you" → internal note on the Smoobu booking and a note on the guest shown at future bookings. **Cleaning checkpoints** per unit, optionally with a reference photo and optionally mandatory before "done". Photos are downsized and stored only in Home Assistant, visible to those who may assign cleanings and to the person who took them; retention adjustable. Discarded reports (e.g. a test) can be **"Deleted permanently"** in the booking details ("Settings" right, since 1.22.2). Optional AI assessment / comparison with the reference photo (off by default).
@@ -1529,6 +1550,9 @@ Settings → Cleaning & access → Photo documentation; both parts can be switch
 **Checklist without photos (since 1.23.0b1):** untick **📷** on a checklist item (default on = with photo). Such items (e.g. "Windows closed", "Heating at 17 °C") are only ticked in the 📸 dialog; with "Checklist mandatory before 'Done'" they must be ticked too.
 
 **Supplies empty (beta, since 1.23.0b1):** switch **"Report empty supplies"** (off by default) and the list **"Supplies"** below it (one per line, prefilled with toilet paper, washing-up liquid, bin bags, coffee, soap, dishwasher tabs; max. 30). The cleaner picks e.g. "Coffee" in the 📸 dialog and taps **"Report empty"** → "Waiting for you" (category Cleaning) shows "🧻 Coffee is empty" to everyone with the right "Assign cleaning"; **"Refilled"** closes it. At most one open task per item and property; completed ones are deleted after 30 days. Requires the Cleaning module; works without the two photo switches.
+
+![Photo documentation – checklist and supplies](https://raw.githubusercontent.com/Grunor/ha-Smoobu/main/docs/screenshots/fotodoku_dialog.png) ![Photo documentation – approval](https://raw.githubusercontent.com/Grunor/ha-Smoobu/main/docs/screenshots/fotodoku_freigabe.png)
+
 
 ### Annual tax report (beta, since 1.23.0b1)
 
@@ -1539,8 +1563,12 @@ Settings → Cleaning & access → Photo documentation; both parts can be switch
 - **Right:** "View finance, statistics and prices". With "All properties" in the header bar the report covers all properties.
 - **Note:** based on Smoobu bookings, not on payments received – it does not replace bookkeeping (e.g. Lexware) but helps reconcile it.
 
+![Finance – annual report](https://raw.githubusercontent.com/Grunor/ha-Smoobu/main/docs/screenshots/finanzen_jahresbericht.png)
+
+
 ### Small additions 1.23.0b2 – setup
 
+- **Airbnb reminder (beta, since 1.24.0b2):** same place, switch **"Airbnb reminder"** (off by default). For each Airbnb stay from arrival under **Invoices**: "Download Airbnb fee invoice" (service fee invoice, e.g. for bookkeeping) – tick off with **"Done"**.
 - **FeWo-direkt reminder (beta):** Settings → General & polling → task board → switch **"FeWo-direkt reminder"** (off by default). For every stay via FeWo-direkt/Vrbo/HomeAway, two tasks appear under **Invoices** in "Waiting for you" from arrival: "Download fee invoice" and "Check payment request in the portal" – tick each off with **"Done"** (applies to all users). Requires the right "View finance, statistics and prices".
 - **Invoice tasks only with finance right:** the **Invoices** category in "Waiting for you" (e.g. "Not marked as received", Lexware hints, open payments) is now only shown to users with the right "View finance, statistics and prices" – no longer to cleaners. Nothing to set up.
 - **Observation period after a price change:** Settings → Prices & channels → Last-minute → **"Observation period after price change"** (default **7 days**, 0 = off). After applying a recommendation (or a last-minute price) there is no new recommendation for the changed days during this period; the month shows "hold – observation period until …". Undone changes don't count. Note: last-minute already looks at a rolling window of the next days ("last-minute window"), the month rating at the whole month.
@@ -1550,6 +1578,9 @@ Settings → Cleaning & access → Photo documentation; both parts can be switch
 - **Guest guide – checkable "Before you leave":** guests can now tap and tick the departure checklist (editor → departure → checklist, one item per line). Stored only on their phone, nothing is sent to you.
 - **Guest guide – day trips:** if a place has a link to a **homepage**, "Website" is shown plus "Map" (from address or name). Map links (Google Maps, Apple, OSM, komoot …) stay "Map".
 - **Guest guide – review & social media:** editor → **"Review & social media"**: review link (e.g. Google Business Profile → "Ask for reviews" → copy link), Instagram, Facebook, website – all optional, `https://` only. Shown as buttons under **Contact**; the review link additionally from departure day as "⭐ Write a review" in the departure section.
+
+![Waiting for you – Airbnb and FeWo-direkt reminders](https://raw.githubusercontent.com/Grunor/ha-Smoobu/main/docs/screenshots/wartet_rechnungen.png)
+
 
 ### Automatic messages (beta, since 1.24.0b1)
 
@@ -1561,7 +1592,12 @@ Settings → tab **"AI assistant"** → **"✉️ Automatic messages"**: main sw
 - **What happens:** every 10 minutes the integration checks due messages and sends them **directly** via Smoobu – **at most once** per rule and booking, only for due times **after the rule was activated** and at most 2 days old (nothing retroactive).
 - **Keeping an eye on it:** if the same text is already in the Smoobu conversation (e.g. from Smoobu's own automation), it is not sent twice (log: "vorhanden"). If sending fails, the integration keeps trying (2 days), reports it in the "Warnings" sensor and as task **"Automatic message not sent"** in "Waiting for you" (Messages).
 - **Example:** trigger "X days before arrival", 3 days, 10:00, direct bookings only, text "Hi {vorname}, three days to go – all info: {gaestemappe}".
+- **Other languages via AI (switch, off by default, since 1.24.0b2):** below the rules. For guests who speak neither German nor English, the AI translates the **template** (text with placeholders only, no guest data) once per language and caches it; about 300–800 tokens per translation. Off: English text, otherwise German. Requires AI set up in the "AI assistant" tab.
+- **Guest guide off:** if a rule contains `{gaestemappe}` but the guest guide is switched off, the message is **not** sent (no empty link) – hint in the preview and a task in "Waiting for you".
 - **Tip:** don't set up the same message in Smoobu **and** here; Smoobu rules can move here step by step later.
+
+![Automatic messages – rules and preview](https://raw.githubusercontent.com/Grunor/ha-Smoobu/main/docs/screenshots/automatische_nachrichten.png) ![Waiting for you – failed message and style profile](https://raw.githubusercontent.com/Grunor/ha-Smoobu/main/docs/screenshots/wartet_nachrichten.png)
+
 
 ### Occupancy optimizer (beta, since 1.22.0)
 
