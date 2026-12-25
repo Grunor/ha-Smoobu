@@ -449,6 +449,11 @@ class LexwareModule:
                 changed = True
                 await self._after_change(int(key), rec, before)
         await self.async_check(today)
+        if (self.data.get("abgleich") or {}).get("stand") != today.isoformat():
+            try:  # v1.24.0: einmal am Tag den Abgleich auffrischen (2 Abrufe, zwischengespeichert)
+                await self.stats(date(today.year, 1, 1), today)
+            except ValueError as err:
+                _LOGGER.debug("Lexware-Abgleich: %s", err)
         self.status.update({"verbunden": True, "fehler": None, "stand": dt_util.now().isoformat()})
         if changed:
             await self._save()
@@ -691,6 +696,12 @@ class LexwareModule:
         out = lexware_stats.build(vouchers=vouchers, details=det, rechnungen=self.data["rechnungen"], records=self.c.records_all(),
                                   start=start, end=end, today=today, active_since=since)
         out["details_fehlen"] = len(todo)
+        # v1.24.0: Anzahl „Rechnung ohne Buchung“ für die Aufgabe in „Wartet auf dich“ merken (laufendes Jahr)
+        if start == date(today.year, 1, 1):
+            ab = {"ohne_buchung": int(out.get("anzahl_ohne_buchung") or 0), "stand": today.isoformat()}
+            if self.data.get("abgleich") != ab:
+                self.data["abgleich"] = ab
+                await self._save()
         return out
 
     def invoice_nets(self) -> dict[int, float]:
@@ -834,6 +845,11 @@ class LexwareModule:
                 out.append({**base, "art": "abweichung", "belege_summe": ev["belege_summe"], "abweichung": ev["abweichung"],
                             "nummern": [n for n in [ev.get("nummer"), *(a.get("nummer") for a in ev.get("weitere") or [])] if n],
                             "link": ev.get("link")})
+        # v1.24.0: Rechnungen ohne Buchung (Abgleich laufendes Jahr) als eine Sammel-Aufgabe → Finanzen
+        ab = self.data.get("abgleich") or {}
+        if int(ab.get("ohne_buchung") or 0) > 0:
+            out.append({"art": "ohne_buchung", "anzahl": int(ab["ohne_buchung"]), "anreise": ab.get("stand") or today.isoformat(),
+                        "buchung_id": None})
         return sorted(out, key=lambda x: x["anreise"])
 
     # --- Webhook ----------------------------------------------------------

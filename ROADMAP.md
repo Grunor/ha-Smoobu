@@ -14,12 +14,9 @@ Alle Roadmap-Issues / all roadmap issues: [Label `roadmap`](https://github.com/G
 
 | Issue | Funktion / Feature | Stand / Status | Aufwand / Effort |
 |---|---|---|---|
-| [#34](https://github.com/Grunor/ha-Smoobu/issues/34) | Automatische Nachrichten nach Auslösern / automatic messages by trigger | **Beta** 1.24.0b1: ergänzt die Smoobu-Automatik; offen: Smoobu-Regeln später ganz ersetzen / complements Smoobu's automation; open: replace Smoobu rules later | L |
-| [#5](https://github.com/Grunor/ha-Smoobu/issues/5) | Reinigungs-App mit Checkliste und Fotos / Cleaning app with checklist and photos | **Beta** 1.23.0b1: Foto-Doku (1.22.0) + Checkliste ohne Fotos + „Verbrauchsmaterial leer“ → alle Teile umgesetzt; offen: Erfahrungen im Betrieb / all parts implemented, open: field experience | M |
-| [#13](https://github.com/Grunor/ha-Smoobu/issues/13) | Jahresbericht für die Steuer / Annual tax report | **Beta** 1.23.0b1: CSV je Monat und Kanal in Finanzen; offen: PDF, Abgleich mit Lexware-Zahlungen / CSV per month and channel; open: PDF, reconciliation with Lexware payments | S |
-| [#1](https://github.com/Grunor/ha-Smoobu/issues/1) | Digitale Gästemappe per Link / Digital guest guide via link | **Beta** im Release 1.21.0 (Haus steuern, Rückmeldungen mit Foto, Abreise, Extras, Wiederkommen, PayPal, FAQ, Sprache des Gastes per KI); offen: Erfahrungen mit echten Gästen / **beta** in 1.21.0 | M |
-| [#18](https://github.com/Grunor/ha-Smoobu/issues/18) | Das Haus erinnert sich an Stammgäste / The house remembers returning guests | **Beta** im Release 1.21.0 (Vorlieben + Wunschtemperatur mit Einwilligung) / **beta** in 1.21.0 | M |
-| [#21](https://github.com/Grunor/ha-Smoobu/issues/21) | Türcode je Reinigungskraft / Door code per cleaner | **Beta** im Release 1.21.0; offen: Test an einem echten Schloss mit Code-Plätzen / **beta** in 1.21.0 | M |
+| [#34](https://github.com/Grunor/ha-Smoobu/issues/34) | Automatische Nachrichten nach Auslösern / automatic messages by trigger | **Beta** seit 1.24.0b1, im Release 1.24.0 (mit „Probe an mich“): ergänzt die Smoobu-Automatik; offen: Smoobu-Regeln später ganz ersetzen / complements Smoobu's automation; open: replace Smoobu rules later | L |
+| [#5](https://github.com/Grunor/ha-Smoobu/issues/5) | Reinigungs-App mit Checkliste und Fotos / Cleaning app with checklist and photos | **Beta** im Release 1.24.0: Foto-Doku (stabil seit 1.24.0) + Checkliste ohne Fotos + „Verbrauchsmaterial leer“ → alle Teile umgesetzt; offen: Erfahrungen im Betrieb / all parts implemented, open: field experience | M |
+| [#13](https://github.com/Grunor/ha-Smoobu/issues/13) | Jahresbericht für die Steuer / Annual tax report | **Beta** im Release 1.24.0: CSV je Monat und Kanal in Finanzen; offen: PDF, Abgleich mit Lexware-Zahlungen / CSV per month and channel; open: PDF, reconciliation with Lexware payments | S |
 
 ## Als Nächstes / Next
 
@@ -59,6 +56,10 @@ What makes this integration unique: booking data from Smoobu meets real sensor d
 ## Schon umgesetzt / Already done
 
 Siehe / see [CHANGELOG.md](CHANGELOG.md).
+
+**1.24.0 (2026-12-25):**
+- Stabil ohne BETA: Digitale Gästemappe (#1), Stammgäste (#18), Türcode je Reinigungskraft (#21), Foto-Dokumentation, Stilprofil, Lexware-Statistik, Anschrift, Offene Reinigungen anbieten, Arbeitszeiten / now stable without BETA: guest guide, returning guests, door code per cleaner, photo documentation, style profile, Lexware statistics, address, offer open cleanings, working hours
+- Neu in Beta: automatische Nachrichten (#34, mit „Probe an mich“), Jahresbericht (#13), Verbrauchsmaterial (#5), Erinnerungen FeWo-direkt/Airbnb, Lexware-Rechnungen ohne Buchung als Aufgabe / new in beta: automatic messages, annual report, supplies, FeWo-direkt/Airbnb reminders, Lexware invoices without booking task
 
 **1.22.3 (2026-12-18):**
 - Erinnerung „Stilprofil prüfen“ in „Wartet auf dich“, Warnungen-Sensor mit `aktiv_seit`; Lexware (#22) aus „In Arbeit“ entfernt (stabil seit 1.22.0, offen nur Test mit echtem XL-Konto) / style profile reminder in "Waiting for you", warnings sensor with `aktiv_seit`; Lexware (#22) moved out of "In progress" (stable since 1.22.0)

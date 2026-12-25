@@ -188,6 +188,7 @@ def async_register(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_annual_report)
     websocket_api.async_register_command(hass, ws_automsg_get)
     websocket_api.async_register_command(hass, ws_automsg_preview)
+    websocket_api.async_register_command(hass, ws_automsg_probe)
     websocket_api.async_register_command(hass, ws_assistant_preview)
     websocket_api.async_register_command(hass, ws_settings_get)
     websocket_api.async_register_command(hass, ws_settings_set)
@@ -893,6 +894,31 @@ def ws_automsg_preview(hass: HomeAssistant, connection: websocket_api.ActiveConn
         connection.send_error(msg["id"], "invalid", str(err))
         return
     connection.send_result(msg["id"], c.automsg.preview(rule))
+
+
+@websocket_api.websocket_command({vol.Required("type"): "smoobu/autonachrichten/probe", **_TARGET, vol.Required("regel"): dict})
+@websocket_api.async_response
+async def ws_automsg_probe(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """v1.24.0: Probe-Versand – Text der Regel (wie Vorschau) als Push an die Gastgeber-Empfänger, nie an den Gast."""
+    from .nachrichten_auto import validate_rules  # noqa: PLC0415
+    from .notifications import opt_recipients  # noqa: PLC0415
+
+    if (c := _automsg(hass, connection, msg, "einstellungen")) is None:
+        return
+    try:
+        rule = validate_rules([msg["regel"]], "x")[0]
+    except (TypeError, ValueError) as err:
+        connection.send_error(msg["id"], "invalid", str(err))
+        return
+    notifier = getattr(c, "notifier", None)
+    to = opt_recipients(dict(c.config_entry.options), "nachricht") if notifier else []
+    if not to:
+        connection.send_error(msg["id"], "no_recipients", "Keine Push-Empfänger für „Gästenachricht“ eingestellt")
+        return
+    prev = c.automsg.preview(rule)
+    await notifier.send("nachricht", f"Probe: {rule.get('name') or 'Automatische Nachricht'}", prev["text"],
+                        {"tag": f"smoobu_probe_{rule['id']}"}, urgent=True, check_enabled=False, to=to)
+    connection.send_result(msg["id"], {**prev, "empfaenger": len(to)})
 
 
 @websocket_api.websocket_command({vol.Required("type"): "smoobu/jahresbericht", **_TARGET,

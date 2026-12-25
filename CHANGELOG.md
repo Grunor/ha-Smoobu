@@ -8,6 +8,32 @@ Changes are collected on the `develop` branch under "Unreleased". A release is c
 
 ## Unveröffentlicht / Unreleased
 
+## 1.24.0 – 2026-12-25
+
+Stabiles Release – fasst die Betas 1.23.0b1–b3 und 1.24.0b1–b2 zusammen.
+
+- **Automatische Nachrichten (BETA, Standard aus):** Regeln mit Auslöser, Uhrzeit, Filtern und Platzhaltern, Versand direkt über Smoobu, Vorlagen, Doppelt-Schutz, optionale KI-Übersetzung. Neu: **„📲 Probe an mich“** schickt den Text als Push an euch – nie an den Gast.
+- **Lexware:** Rechnungsentwurf mit Positionen entfernen/hinzufügen; fehlende E-Mail im Kontakt ergänzen. Neu (BETA): **Rechnungen ohne Buchung** als Sammel-Aufgabe in „Wartet auf dich“ (täglicher Abgleich des laufenden Jahres).
+- **Reinigung:** Prüfpunkte ohne Foto zum Abhaken, Verbrauchsmaterial leer melden (BETA).
+- **Finanzen:** Jahresbericht für die Steuer als CSV (BETA); Rechnungen in „Wartet auf dich“ nur mit Recht Finanzen; Erinnerungen FeWo-direkt und Airbnb (BETA, Standard aus).
+- **Gästemappe:** Du-Anrede bei einer Person, Abreise-Checkliste zum Abhaken, Webseite/Karte bei Ausflügen, Bewertungs- und Social-Media-Links.
+- **Preise und Buchungen:** Beobachtungszeit nach übernommener Preisempfehlung (Standard 7 Tage); Buchung ohne Ankunftszeit.
+- **BETA-Label entfernt** (Freigabe Betreiber): Offene Reinigungen anbieten, Arbeitszeiten, Anschrift, Türcode je Reinigungskraft, Stammgäste, Gästemappe, Lexware-Statistik, Foto-Dokumentation, Stilprofil, KI-Regelprüfung Optimierer.
+- **Doku und Prüfung:** README (DE + EN) ergänzt, alle Screenshots neu mit Fantasienamen, neue CI-Prüfung „Datenschutz Screenshots“ (Texterkennung: E-Mail, IBAN, Telefon, Sperrnamen aus einem Secret).
+
+Kein Neustart-Sonderfall, keine geänderten Entitäts-IDs, keine neuen Abhängigkeiten.
+
+- **Automatic messages (BETA, off by default):** rules with trigger, time, filters and placeholders, sent directly via Smoobu, templates, duplicate protection, optional AI translation. New: **"📲 Test to me"** sends the text as a push to you – never to the guest.
+- **Lexware:** draft invoice with removable/addable lines; missing e-mail added to the contact. New (BETA): **invoices without booking** as a single task in "Waiting for you" (daily reconciliation of the current year).
+- **Cleaning:** checklist items without photo, report empty supplies (BETA).
+- **Finance:** annual tax report as CSV (BETA); invoices in "Waiting for you" only with the Finance right; FeWo-direkt and Airbnb reminders (BETA, off by default).
+- **Guest guide:** informal address for one guest, departure checklist, website/map for trips, review and social media links.
+- **Prices and bookings:** observation period after an applied price recommendation (default 7 days); booking without arrival time.
+- **BETA label removed** (maintainer approval): offer open cleanings, working hours, address, door code per cleaner, returning guests, guest guide, Lexware statistics, photo documentation, style profile, AI optimizer review.
+- **Docs and checks:** README (DE + EN) updated, all screenshots re-rendered with made-up names, new CI check "privacy of screenshots" (OCR: e-mail, IBAN, phone, blocked names from a secret).
+
+No special restart, no changed entity IDs, no new dependencies.
+
 ## 1.24.0b2 – 2026-12-20 (Beta)
 
 - **Automatische Nachrichten:** zentraler Schalter „Andere Sprachen per KI übersetzen“ (Standard aus, nur die Vorlage, keine Gastdaten); Kanalauswahl als Häkchen; mit `{gaestemappe}` bei ausgeschalteter Gästemappe wird nicht gesendet (Hinweis in der Vorschau, Aufgabe).

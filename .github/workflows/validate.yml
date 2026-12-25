@@ -53,3 +53,17 @@ jobs:
         run: pip install -r requirements_test.txt
       - name: Tests
         run: python -m pytest -q
+
+  # v1.24.0: Datenschutz der Screenshots per Texterkennung (E-Mail, IBAN, Telefon; Sperrnamen aus dem
+  # Secret SMOOBU_SPERRNAMEN – echte Namen nie ins Repo; Treffer werden ohne Wert ausgegeben)
+  datenschutz:
+    name: Datenschutz Screenshots
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: tesseract
+        run: sudo apt-get update && sudo apt-get install -y tesseract-ocr tesseract-ocr-deu
+      - name: Prüfung / check
+        env:
+          SMOOBU_SPERRNAMEN: ${{ secrets.SMOOBU_SPERRNAMEN }}
+        run: python3 tools/datenschutz_ocr.py

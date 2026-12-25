@@ -105,6 +105,22 @@ async def test_einstellungen_speichern(hass, setup, hass_ws_client):  # noqa: F8
     assert (await ws.receive_json())["result"]["text"].startswith("Hallo")
     await ws.send_json({"id": 3, "type": "smoobu/autonachrichten/get", "entry_id": entry.entry_id})
     assert (await ws.receive_json())["result"]["an"] is True
+    # v1.24.0: Probe an mich – ohne Empfänger Fehler, mit Empfänger Push (nie an den Gast)
+    from pytest_homeassistant_custom_component.common import async_mock_service
+
+    await ws.send_json({"id": 4, "type": "smoobu/autonachrichten/probe", "entry_id": entry.entry_id,
+                        "regel": {"ausloeser": "buchung", "text": "Hallo {vorname}"}})
+    assert (await ws.receive_json())["error"]["code"] == "no_recipients"
+    calls = async_mock_service(hass, "notify", "handy_test")
+    hass.config_entries.async_update_entry(entry, options={**entry.options, "notify_nachricht_to": ["notify.handy_test"]})
+    await hass.async_block_till_done()
+    await ws.send_json({"id": 5, "type": "smoobu/autonachrichten/probe", "entry_id": entry.entry_id,
+                        "regel": {"ausloeser": "buchung", "name": "Test", "text": "Hallo {vorname}"}})
+    res = (await ws.receive_json())["result"]
+    await hass.async_block_till_done()
+    assert res["empfaenger"] == 1 and calls and calls[0].data["message"].startswith("Hallo")
+    assert calls[0].data["title"] == "Probe: Test"
+    assert not hass.config_entries.async_entries(DOMAIN)[0].runtime_data.automsg.data["gesendet"]
 
 
 async def test_gaestemappe_aus_nicht_senden(hass):

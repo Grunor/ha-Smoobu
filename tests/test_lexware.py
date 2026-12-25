@@ -91,6 +91,12 @@ async def test_lexware_ablauf(hass: HomeAssistant, setup, aioclient_mock, hass_w
     res = await _call(ws, 11, type="smoobu/lexware/tasks", entry_id=entry.entry_id)
     arten = {(t["buchung_id"], t["art"]) for t in res["result"]["aufgaben"]}
     assert (1, "rechnung_fehlt") in arten and not any(b == 2 for b, _a in arten)
+    # v1.24.0: Rechnungen ohne Buchung → eine Sammel-Aufgabe; Abgleich des laufenden Jahres merkt sich die Anzahl
+    lex.data["abgleich"] = {"ohne_buchung": 2, "stand": "2026-12-25"}
+    sammel = [t for t in lex.tasks() if t["art"] == "ohne_buchung"]
+    assert len(sammel) == 1 and sammel[0]["anzahl"] == 2
+    lex.data["abgleich"] = {"ohne_buchung": 0, "stand": "2026-12-25"}
+    assert not any(t["art"] == "ohne_buchung" for t in lex.tasks())
 
     # Verbindungstest im Testmodus
     res = await _call(ws, 12, type="smoobu/lexware/test", entry_id=entry.entry_id)
