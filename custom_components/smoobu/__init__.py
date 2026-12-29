@@ -95,7 +95,7 @@ from .assistant import SmoobuAssistant
 from .notifications import SmoobuNotifier
 from .reinigung import CleaningBoard
 from .nebenkosten import UtilityBills
-from .gaestemappe import GuestGuide, GuestGuideImageView, GuestGuideView, GuestPhotoView, fill as fill_guide
+from .gaestemappe import GuestGuide, GuestGuideImageView, GuestGuideView, GuestPhotoView, REMOVED_KEYS as GUIDE_REMOVED, fill as fill_guide, has_placeholder as guide_placeholder
 from .stammgast import GuestPrefs
 from .adressen import Addresses
 from .optimierer import Optimizer
@@ -206,10 +206,20 @@ def _remove_old_entities(hass: HomeAssistant, entry: ConfigEntry) -> None:
             reg.async_remove(ent.entity_id)
 
 
+@callback
+def _clean_guide_options(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """HACS-Review: WLAN-Zugang, Live-Werte und Steuerung stehen nicht mehr in der Gästemappe → aus den Optionen löschen."""
+    old = entry.options.get("guide_content") or {}
+    new = {apt: {k: v for k, v in cfg.items() if k not in GUIDE_REMOVED} for apt, cfg in old.items() if isinstance(cfg, dict)}
+    if new != old:
+        hass.config_entries.async_update_entry(entry, options={**entry.options, "guide_content": new})
+
+
 async def async_setup_entry(hass: HomeAssistant, entry: SmoobuConfigEntry) -> bool:
     # v1.20.0: vor dem Anlegen der Plattformen, damit die Entitäten gleich mit der neuen ID starten
     _migrate_entity_ids(hass, entry)
     _remove_old_entities(hass, entry)
+    _clean_guide_options(hass, entry)
     client = SmoobuClient(
         async_get_clientsession(hass), entry.data[CONF_API_KEY], entry.data[CONF_API_SECRET]
     )
@@ -592,16 +602,20 @@ def _register_services(hass: HomeAssistant) -> None:
         await _require(call, coordinator, "antworten")
         to_guest = call.data.get(ATTR_RECIPIENT, "guest") == "guest"
         try:
+            # HACS-Review: Links zur Gästemappe nur durch Admins bzw. deren Automationen (ohne Benutzer)
+            user = await hass.auth.async_get_user(call.context.user_id) if call.context.user_id else None
+            may_link = call.context.user_id is None or bool(user and user.is_admin)
+            if to_guest and not may_link and guide_placeholder(call.data[ATTR_MESSAGE]):
+                raise Unauthorized(context=call.context, permission="smoobu.gaestemappe_link")
             if to_guest and not call.data.get(ATTR_SUBJECT) and coordinator.assistant:
                 # Über den Assistenten: Antwort wird als Lernbeispiel gespeichert
-                await coordinator.assistant.send(call.data[ATTR_RESERVATION_ID], call.data[ATTR_MESSAGE])
+                await coordinator.assistant.send(call.data[ATTR_RESERVATION_ID], call.data[ATTR_MESSAGE], may_link=may_link)
                 return
             text = call.data[ATTR_MESSAGE]
             if to_guest and coordinator.doorcodes:  # v1.19.0: Platzhalter {{ turcode }} lokal ersetzen
                 text = fill_door_code(text, coordinator.doorcodes.code_for_send(call.data[ATTR_RESERVATION_ID]))
-            if to_guest and getattr(coordinator, "guide", None) and coordinator.guide.enabled:  # v1.21.0b12
-                text = fill_guide(text, coordinator.guide.link_for(call.data[ATTR_RESERVATION_ID]))
-                await coordinator.guide.ensure_saved()
+            if to_guest and guide_placeholder(text) and getattr(coordinator, "guide", None) and coordinator.guide.enabled:  # v1.21.0b12
+                text = fill_guide(text, await coordinator.guide.issue_link(call.data[ATTR_RESERVATION_ID]))
             await coordinator.client.send_message(
                 call.data[ATTR_RESERVATION_ID],
                 text,

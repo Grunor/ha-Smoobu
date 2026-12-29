@@ -11,6 +11,11 @@ Changes are collected on the `develop` branch under "Unreleased". A release is c
 Sicherheit und Datenschutz (Rückmeldung aus dem HACS-Review):
 
 - **Entfernt (inkompatibel):** Sensoren „Türcode aktueller/nächster Gast“, „E-Mail“ und „Telefon“ sowie die Attribute `email`, `telefon` und `smoobu_rohdaten`. Alte Einträge werden beim Start entfernt. Kalender ohne Telefon und E-Mail.
+- **Gästemappe (inkompatibel):** Türcode, WLAN, Live-Werte und „Haus steuern“ sind von der öffentlichen Seite entfernt, das Ereignis `smoobu_gast_steuerung` entfällt. Diese Angaben werden beim Update aus den Einstellungen gelöscht – **WLAN-Zugang vorher notieren**.
+- **Gästemappe:** Vom Link wird nur noch ein Hash gespeichert; bereits verschickte Links bleiben gültig. Neue Links und die Testansicht erzeugt nur ein Admin. Automatischer Versand bleibt möglich, Standard ist jetzt aus, einschalten kann ihn nur ein Admin.
+- **Türcodes:** Stand und „Neu erzeugen“ nur für Admins; der Code wird in den Buchungsdetails nicht mehr angezeigt (er steht in der Smoobu-Notiz). Statische Codes sehen und ändern nur Admins.
+- **Neu:** Platzhalter `{tuercode}` in automatischen Nachrichten.
+- **Behoben:** Links aus automatischen Nachrichten gingen nach einem Neustart verloren; die Gästemappe wurde trotz `{gaestemappe}` in einer Regel zusätzlich verschickt.
 - Die Türcode-Zeile der Smoobu-Notiz erscheint nicht mehr in Sensoren, Attributen, Kalender und Karten.
 - Diagnose-Download schwärzt jetzt auch die Optionen (Lexware-Schlüssel, WLAN-Passwort, Türcodes, Benutzer).
 - Dateiprüfungen für Fotos und Belege blockieren Home Assistant nicht mehr.
@@ -18,6 +23,11 @@ Sicherheit und Datenschutz (Rückmeldung aus dem HACS-Review):
 Security and privacy (feedback from the HACS review):
 
 - **Removed (breaking):** sensors "door code current/next guest", "email" and "phone", and the attributes `email`, `telefon` and `smoobu_rohdaten`. Old registry entries are removed on start. Calendar without phone and email.
+- **Guest guide (breaking):** door code, Wi-Fi, live values and home control are removed from the public page, the event `smoobu_gast_steuerung` is gone. The update deletes these entries from the settings – **note your Wi-Fi details first**.
+- **Guest guide:** only a hash of the link is stored; links already sent stay valid. Only an admin can create new links and the preview. Automatic sending is still possible, is now off by default and can only be switched on by an admin.
+- **Door codes:** status and "renew" for admins only; the code is no longer shown in the booking details (it is in the Smoobu note). Only admins see and change static codes.
+- **New:** placeholder `{tuercode}` (door code) in automatic messages.
+- **Fixed:** links from automatic messages were lost after a restart; the guest guide was sent additionally despite `{gaestemappe}` in a rule.
 - The door code line of the Smoobu note no longer appears in sensors, attributes, calendar and cards.
 - The diagnostics download now redacts the options as well (Lexware key, Wi-Fi password, door codes, users).
 - File checks for photos and bills no longer block Home Assistant.

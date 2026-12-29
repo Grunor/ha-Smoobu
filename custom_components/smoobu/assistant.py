@@ -68,6 +68,7 @@ from .const import (
     ai_allowed,
 )
 from . import privacy
+from .gaestemappe import fill as fill_guide, has_placeholder
 from .tuercode import fill as fill_door_code
 from .models import free_gaps, strip_html
 from .notifications import opt_enabled, opt_recipients
@@ -860,17 +861,16 @@ GÄSTENACHRICHT: {guest or '(keine – Nachricht aus Anlass oben schreiben)'}
         await self._push_message(rid, latest)
 
     # --- Senden / Push-Aktionen -------------------------------------------------
-    async def send(self, rid: int, text: str, source: str = "gesendet") -> None:
+    async def send(self, rid: int, text: str, source: str = "gesendet", may_link: bool = False) -> None:
         # v1.19.0: Türcode erst hier lokal einsetzen; gelernt wird mit Platzhalter (Code geht nie an die KI)
         doors = getattr(self.c, "doorcodes", None)
         code = doors.code_for_send(rid) if doors else None
         out = fill_door_code(text, code) if doors else text
         guide = getattr(self.c, "guide", None)
-        if guide and guide.enabled:  # v1.21.0b12: {{ gaestemappe }} lokal ersetzen
-            from .gaestemappe import fill as fill_guide  # noqa: PLC0415
-
-            out = fill_guide(out, guide.link_for(rid))
-            await guide.ensure_saved()
+        if guide and guide.enabled and has_placeholder(out):  # v1.21.0b12: {{ gaestemappe }} lokal ersetzen
+            if not may_link:  # HACS-Review: Links nur durch Admins
+                raise SmoobuError("Den Link zur Gästemappe dürfen nur Admins senden")
+            out = fill_guide(out, await guide.issue_link(rid))
         await self.c.client.send_message(rid, out)
         if code:
             text = re.sub(rf"(?<![0-9A-Za-z]){re.escape(code)}(?![0-9A-Za-z])", "{{ turcode }}", text)
@@ -913,7 +913,9 @@ GÄSTENACHRICHT: {guest or '(keine – Nachricht aus Anlass oben schreiben)'}
         try:
             if kind == "SENDEN":
                 text = event.data.get("reply_text") or sug["antwort"]
-                await self.send(rid, text)
+                uid = event.context.user_id
+                user = await self.hass.auth.async_get_user(uid) if uid else None
+                await self.send(rid, text, may_link=bool(user and user.is_admin))
                 await self._notify("✅ Gesendet", f"Antwort an {sug['gast']} gesendet.", {"tag": f"smoobu_vorschlag_{rid}"}, always=True)
             elif kind == "IGNORIEREN":
                 sug["status"] = "ignoriert"

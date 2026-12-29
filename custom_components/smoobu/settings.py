@@ -647,10 +647,8 @@ def energy_meta(hass: HomeAssistant, coordinator: Any) -> dict[str, Any]:
     except ImportError:
         ext = None
     return {"schloesser": sorted(locks, key=key), "skripte": sorted(scripts, key=key), "thermostate": sorted(climates, key=key), "externe_url": ext,
-            # v1.21.0b15: Gästemappe – Wetter, Live-Werte, Steuerung
+            # v1.21.0b15: Gästemappe – Wetter
             "wetter_entitaeten": sorted([item(s) for s in hass.states.async_all("weather")], key=key),
-            "live_entitaeten": sorted([item(s) for s in hass.states.async_all(("sensor", "binary_sensor", "climate"))], key=key)[:600],
-            "steuer_entitaeten": sorted([item(s) for s in hass.states.async_all(("climate", "light", "switch", "input_boolean"))], key=key),
             "energie_zaehler": sorted(meters, key=key), "energie_preise": sorted(prices, key=key),
             "energie_zeitstempel": sorted(stamps, key=key), "energie_messung": measured["strom"],
             "messung_wasser": measured["wasser"], "messung_heizung": measured["heizung"],
@@ -1047,9 +1045,13 @@ def _ust_costs(value: Any) -> dict[str, str]:
     return dict(value)
 
 
-def public(values: dict[str, Any]) -> dict[str, Any]:
-    """Werte für die Karte: API-Key nie im Klartext, nur ob einer gespeichert ist (v1.20.0)."""
+def public(values: dict[str, Any], user: Any = None) -> dict[str, Any]:
+    """Werte für die Karte: API-Key nie im Klartext, nur ob einer gespeichert ist (v1.20.0).
+    Statische Türcodes sehen nur Admins (HACS-Review)."""
     out = dict(values)
+    if not (user and user.is_admin):
+        out[CONF_DOOR_LOCKS] = {apt: {k: v for k, v in cfg.items() if k not in ("code", "naechster_code")}
+                                for apt, cfg in (out.get(CONF_DOOR_LOCKS) or {}).items()}
     out["lexware_api_key_gesetzt"] = bool(out.get(lex.CONF_LEX_KEY))
     out[lex.CONF_LEX_KEY] = ""
     return out
@@ -1353,6 +1355,16 @@ def validate(hass: HomeAssistant, entry: ConfigEntry, changes: dict[str, Any], u
                     CONF_FOCUS_ROLES):  # v1.19.0b7: Fokus-Modus ebenfalls nur Admins
             if key in changes and key not in errors and values[key] != before[key]:
                 errors[key] = "admin_only"
+        # HACS-Review: Türcodes und die Ausgabe von Links zur Gästemappe nur durch Admins
+        for key in (CONF_DOOR_LOCKS, CONF_GUIDE_ENABLED, CONF_GUIDE_SEND_DAYS, CONF_GUIDE_BASE_URL):
+            if key in changes and key not in errors and values[key] != before[key]:
+                errors[key] = "admin_only"
+        if {"auto_nachrichten", "auto_nachrichten_an"} & set(changes) and "auto_nachrichten" not in errors and (values["auto_nachrichten"] != before["auto_nachrichten"]
+                                                 or values["auto_nachrichten_an"] != before["auto_nachrichten_an"]):
+            from .nachrichten_auto import SECRET  # noqa: PLC0415
+
+            if any(p in f"{r.get('text')} {r.get('text_en')}" for r in [*values["auto_nachrichten"], *before["auto_nachrichten"]] for p in SECRET):
+                errors["auto_nachrichten"] = "admin_only"
 
     # v1.19.0: Rollen müssen existieren. Gelöschte eigene Rolle: Benutzer damit bekommen die Standardrolle;
     # ist sie selbst die Standardrolle, wird das abgelehnt (sonst fiele jeder still auf „Betrieb“ zurück).

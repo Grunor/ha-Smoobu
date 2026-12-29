@@ -170,3 +170,52 @@ async def test_ki_uebersetzung(hass):
     assert await a.async_run(datetime(2027, 5, 7, 10, 5, tzinfo=tz)) == 1 and sent == ["Ciao Kalle"]
     c.config_entry.options = {**opts, "auto_nachrichten_ki": False}
     assert await a._translated(rule, _rec(sprache="it")) == "Hallo {vorname}"
+
+
+async def test_link_und_tuercode(hass):
+    """HACS-Review: Link je Versand neu und als gesendet vermerkt; Türcode als Platzhalter; Vorschau ohne beides."""
+    sent, history, marked, tries = [], [], [], []
+
+    async def send(bid, text):
+        tries.append(text)
+        if len(tries) == 1:
+            raise RuntimeError("down")
+        sent.append(text)
+
+    async def msgs(bid):
+        return history
+
+    class Guide:
+        enabled, n = True, 0
+
+        def base_url(self):
+            return "https://ha.example.org"
+
+        async def issue_link(self, bid):
+            self.n += 1
+            return f"https://ha.example.org/x{self.n}"
+
+        async def mark_sent(self, bid, stamp):
+            marked.append(bid)
+
+    doors = SimpleNamespace(enabled=True, code_for_send=lambda bid: "482913")
+    rule = _rule(text="Hallo {vorname}, Mappe {gaestemappe} und Code {tuercode} für eure Anreise am {anreise}")
+    c = SimpleNamespace(config_entry=SimpleNamespace(entry_id="e4", options={"auto_nachrichten_an": True, "auto_nachrichten": [rule]}),
+                        data=True, client=SimpleNamespace(send_message=send, get_messages=msgs), records_all=lambda: [_rec()],
+                        guide=Guide(), doorcodes=doors)
+    a = na.AutoMessages(hass, c)
+    now = datetime(2027, 5, 7, 10, 5, tzinfo=dt_util.get_default_time_zone())
+    assert await a.async_run(now) == 0 and not marked
+    assert await a.async_run(now) == 1 and marked == [1]
+    assert sent == ["Hallo Kalle, Mappe https://ha.example.org/x2 und Code 482913 für eure Anreise am 10.05.2027"]
+    assert "482913" not in str(a.data)
+    # schon im Verlauf (mit anderem Link) → nicht doppelt
+    a.data["gesendet"].clear()
+    history.append({"message": sent[0]})
+    assert await a.async_run(now) == 0 and a.data["protokoll"][0]["status"] == "vorhanden"
+    # ohne Code nicht mit Lücke senden
+    history.clear()
+    a.data["gesendet"].clear()
+    a.data["protokoll"].clear()
+    doors.code_for_send = lambda bid: None
+    assert await a.async_run(now) == 0 and "Türcode" in a.errors()[0]["fehler"]

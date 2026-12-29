@@ -32,7 +32,7 @@ HARNESS = Path(__file__).parent / "harness.html"
 CFG = {
     "farbe": "#2f6b55", "willkommen": "Schön, dass ihr da seid!", "adresse": "Am Demoweg 1, 12345 Beispielstadt",
     "anreise": "Parkplatz direkt vor dem Haus (Stellplatz 3). Der Eingang ist links neben der Garage.",
-    "wlan_name": "Ferienwohnung-Demo", "wlan_passwort": "SonneMeer2026", "wetter": "weather.demo",
+    "wetter": "weather.demo",
     "anleitungen": [{"titel": "Sauna", "symbol": "🧖", "text": "Schalter rechts neben der Tür, nach 30 Minuten warm."},
                     {"titel": "Kaffeemaschine", "symbol": "☕", "text": "Bohnen oben einfüllen, Wassertank hinten."},
                     {"titel": "Fernseher", "symbol": "📺", "text": "Fernbedienung im Korb, Quelle HDMI 1 für Streaming."}],
@@ -45,9 +45,6 @@ CFG = {
     "kontakt_name": "Rosi Rosenkohl (Gastgeberin)", "kontakt_telefon": "+49 170 0000000", "notfall": "Notruf 112 · Ärztlicher Bereitschaftsdienst 116117",
     "eigene": [{"symbol": "🚲", "titel": "Fahrräder", "text": "Zwei Räder stehen im Schuppen, Schloss-Code 1234."}],
     "verlaengerung": True, "spaet_checkout": True, "spaet_bis": "13:00", "spaet_preis": 20,
-    "live": [{"entity": "sensor.demo_innen", "label": "Innen", "symbol": "🌡️"}, {"entity": "sensor.demo_whirlpool", "label": "Whirlpool", "symbol": "🛁"}],
-    "steuerung": [{"entity": "climate.demo_heizung", "label": "Heizung Wohnzimmer", "min": 18, "max": 23},
-                  {"entity": "light.demo_terrasse", "label": "Terrasse", "symbol": "💡"}],
 }
 
 
@@ -77,7 +74,7 @@ def _shots(base: str, token: str, preview: str) -> list[str]:
         page.wait_for_function("() => { const r = document.querySelector('smoobu-settings-card').shadowRoot;"
                                " const a = r.querySelector('[data-gpreview]'); return a && (a.getAttribute('href') || '').includes('/api/smoobu/mappe/'); }", timeout=10000)
         assert card.locator("a[data-gpreview]").get_attribute("target") == "_blank"
-        for title in ("Gestaltung", "Haus steuern", "Rückmeldungen (Kurz an uns)"):
+        for title in ("Gestaltung", "Rückmeldungen (Kurz an uns)"):
             card.locator("summary", has_text=title).first.click()
         page.wait_for_timeout(400)
         page.locator("#stage").screenshot(path=str(OUT / "einstellungen_gaestemappe.png"))
@@ -92,10 +89,6 @@ async def test_render_gaestemappe(socket_enabled, hass: HomeAssistant, aiohttp_c
     await hass.config.async_set_time_zone("Europe/Berlin")
     hass.config.language = "de"
     await async_setup_component(hass, "http", {})
-    hass.states.async_set("sensor.demo_innen", "21.6", {"unit_of_measurement": "°C", "friendly_name": "Innen"})
-    hass.states.async_set("sensor.demo_whirlpool", "37.5", {"unit_of_measurement": "°C"})
-    hass.states.async_set("climate.demo_heizung", "heat", {"temperature": 21.5, "current_temperature": 20.9})
-    hass.states.async_set("light.demo_terrasse", "off")
     demo = DemoClient(today)
     with patch("custom_components.smoobu.SmoobuClient", lambda *a, **k: demo):
         apt = next(iter(demo.apartments)) if isinstance(getattr(demo, "apartments", None), dict) else None
@@ -112,7 +105,7 @@ async def test_render_gaestemappe(socket_enabled, hass: HomeAssistant, aiohttp_c
         base = f"http://127.0.0.1:{client.server.port}"
         await async_process_ha_core_config(hass, {"internal_url": base})
         guide = hass.config_entries.async_entries(DOMAIN)[0].runtime_data.guide
-        preview = guide.preview_link(apt).removeprefix(base)
+        preview = (await guide.preview_link(apt)).removeprefix(base)
         files = await hass.async_add_executor_job(_shots, base, hass_access_token, preview)
         print("Screenshots:", ", ".join(files))
         await hass.config_entries.async_unload(entry.entry_id)

@@ -236,7 +236,9 @@ const EN = {
   // v1.18.0: Was ist neu / Einrichtung
   "NEU": "NEW", "Neu": "New", "Was ist neu": "What's new", "Alle als gelesen markieren": "Mark all as read", "Nur ungelesene": "Unread only",
   "Auch gelesene zeigen": "Show read ones too", "Einstellung": "Setting", "Neue Funktion": "New feature", "Einstellen": "Configure",
-  "Ansehen": "View", "Alles gelesen.": "All read.", "Einrichtung": "Setup", "Neue Buchungen": "New bookings", "Gästemappe": "Guest guide", "Gästemappe öffnen": "Open guest guide", "Link kopieren": "Copy link", "an den Gast gesendet": "sent to the guest", "Wird automatisch gesendet ab": "Sent automatically from", "gültig": "valid", "Nicht automatisch gesendet – Platzhalter {{ gaestemappe }} in Antworten nutzen.": "Not sent automatically – use the placeholder {{ gaestemappe }} in replies.", "Keine externe URL in Home Assistant eingestellt (Einstellungen → System → Netzwerk) – ohne sie kann der Gast die Mappe nicht öffnen.": "No external URL set in Home Assistant (Settings → System → Network) – without it the guest cannot open the guide.", "Automatisch senden": "Send automatically", "Nachricht (EN)": "Message (EN)", "Per Smoobu-Nachricht an den Gast (0 = nicht automatisch; dann Platzhalter {{ gaestemappe }} in eigenen Antworten).": "As a Smoobu message to the guest (0 = not automatically; then use the placeholder {{ gaestemappe }} in your replies).", "{vorname} und {link} werden ersetzt.": "{vorname} and {link} are replaced.", "Für Gäste, deren Sprache nicht Deutsch ist.": "For guests whose language is not German.", "Hausregeln": "House rules", "Tipps": "Tips", "Anreise (EN)": "Arrival (EN)", "Hausregeln (EN)": "House rules (EN)", "Tipps (EN)": "Tips (EN)", "Netzname": "Network name", "WLAN": "Wi-Fi", "Adresse, Parken, Schlüssel/Türcode, Check-in": "Address, parking, key/door code, check-in", "z. B. Ruhezeiten, Müll, Rauchen": "e.g. quiet hours, waste, smoking", "Bäcker, Restaurants, Ausflüge": "Bakery, restaurants, trips", "Englische Texte (für Gäste mit anderer Sprache; leer = deutscher Text)": "English texts (for guests with another language; empty = German text)", "Je Buchung ein eigener Link auf eine Seite mit Aufenthalt, Türcode (erst ab Gültigkeit), WLAN, Hausregeln und Tipps. Die Seite liefert Home Assistant ohne Anmeldung aus – dafür muss HA von außen erreichbar sein (Nabu Casa oder eigene Domain). Wer den Link hat, sieht den Türcode, solange er gilt.": "Per booking a link to a page with stay details, door code (only once valid), Wi-Fi, house rules and tips. Home Assistant serves the page without login – HA must be reachable from outside (Nabu Casa or own domain). Anyone with the link sees the door code while it is valid.", "Stammgast-Vorlieben": "Returning guest preferences", "Einwilligung des Gastes liegt vor": "Guest has given consent",
+  "Ansehen": "View", "Alles gelesen.": "All read.", "Einrichtung": "Setup", "Neue Buchungen": "New bookings", "Gästemappe": "Guest guide", "Gästemappe öffnen": "Open guest guide", "Link kopieren": "Copy link", "an den Gast gesendet": "sent to the guest", "Wird automatisch gesendet ab": "Sent automatically from", "gültig": "valid", "Nicht automatisch gesendet – Platzhalter {{ gaestemappe }} in Antworten nutzen.": "Not sent automatically – use the placeholder {{ gaestemappe }} in replies.", "Keine externe URL in Home Assistant eingestellt (Einstellungen → System → Netzwerk) – ohne sie kann der Gast die Mappe nicht öffnen.": "No external URL set in Home Assistant (Settings → System → Network) – without it the guest cannot open the guide.", "Automatisch senden": "Send automatically", "Nachricht (EN)": "Message (EN)", "Per Smoobu-Nachricht an den Gast. Standard 0 = nicht automatisch (dann Platzhalter {{ gaestemappe }} in eigenen Antworten). Einschalten kann das nur ein Admin.": "As a Smoobu message to the guest. Default 0 = not automatically (then use the placeholder {{ gaestemappe }} in your replies). Only an admin can switch this on.",
+  "Neuen Link erzeugen": "Create new link", "Der Link wird nur jetzt angezeigt – bei Bedarf einen neuen erzeugen.": "The link is only shown now – create a new one if needed.", "Bereits verschickte Links bleiben gültig.": "Links already sent stay valid.", "Der Code steht in der Notiz dieser Buchung in Smoobu. An den Gast: Platzhalter {{ turcode }}.": "The code is in this booking's note in Smoobu. To the guest: placeholder {{ turcode }}.", "Der Code wird hier nicht angezeigt. An den Gast: Platzhalter {{ turcode }}.": "The code is not shown here. To the guest: placeholder {{ turcode }}.", "Code steht in der Smoobu-Notiz – z. B. für eine Schlüsselbox.": "The code is in the Smoobu note – e.g. for a key box.", "{vorname} und {link} werden ersetzt.": "{vorname} and {link} are replaced.", "Für Gäste, deren Sprache nicht Deutsch ist.": "For guests whose language is not German.", "Hausregeln": "House rules", "Tipps": "Tips", "Anreise (EN)": "Arrival (EN)", "Hausregeln (EN)": "House rules (EN)", "Tipps (EN)": "Tips (EN)", "Netzname": "Network name", "WLAN": "Wi-Fi", "Adresse, Parken, Schlüssel/Türcode, Check-in": "Address, parking, key/door code, check-in", "z. B. Ruhezeiten, Müll, Rauchen": "e.g. quiet hours, waste, smoking", "Bäcker, Restaurants, Ausflüge": "Bakery, restaurants, trips", "Englische Texte (für Gäste mit anderer Sprache; leer = deutscher Text)": "English texts (for guests with another language; empty = German text)", "Je Buchung ein eigener Link auf eine moderne Seite: Aufenthalt, Anreise, Wetter, Anleitungen, Umgebung, Abreise. Home Assistant liefert sie ohne Anmeldung aus – dafür muss HA von außen erreichbar sein (Nabu Casa oder eigene Domain). Türcode und WLAN-Passwort stehen dort nicht: per Smoobu-Nachricht senden, z. B. automatisch mit dem Platzhalter {tuercode}.": "A personal link per booking to a modern page: stay, arrival, weather, how-tos, surroundings, departure. Home Assistant serves it without login – HA must be reachable from outside (Nabu Casa or own domain). Door code and Wi-Fi password are not shown there: send them by Smoobu message, e.g. automatically with the placeholder {tuercode}.",
+  "Stammgast-Vorlieben": "Returning guest preferences", "Einwilligung des Gastes liegt vor": "Guest has given consent",
   "Nur lokal in Home Assistant gespeichert; Haken entfernen löscht alle Daten dieses Gastes.": "Stored locally in Home Assistant only; unticking deletes all data of this guest.",
   "Vorlieben (z. B. Babybett, extra Kissen)": "Preferences (e.g. baby cot, extra pillows)", "Wunschtemperatur": "Preferred temperature", "zuletzt gelernt": "last learned",
   "Wird vor der nächsten Anreise am Thermostat eingestellt und während des Aufenthalts automatisch gelernt.": "Set on the thermostat before the next arrival and learned automatically during the stay.",
@@ -412,7 +414,7 @@ const EN = {
   "Eigenes Modul löschen?": "Delete custom module?", "Einblenden": "Show",
   "Einzelne Nächte zwischen zwei Gästen bucht kaum jemand zum vollen Preis.": "Hardly anyone books single nights between two guests at the full price.", "Endstand bzw. Buchungsstand – für eine Prognose fehlen Vorjahre": "Final value or bookings on hand – previous years are missing for a forecast",
   "Entgangen (vergangen)": "Lost (past)", "Enthalten in „Gästedaten und Buchungen sehen“": "Included in \"View guest data and bookings\"",
-  "Entität suchen + Enter": "Search entity + Enter", "Entitäten „Türcode aktueller Gast“ / „Türcode nächster Gast“ je Wohnung: den Zustand sieht jeder HA-Benutzer, der sie sehen kann – nicht auf Gäste-Dashboards zeigen.": "Entities \"Door code current guest\" / \"Door code next guest\" per apartment: every HA user who can see them sees the state – do not show them on guest dashboards.",
+  "Entität suchen + Enter": "Search entity + Enter", 
   "Erinnerung am Vorabend": "Reminder the evening before", "Erwartete Nachbuchung": "Expected late bookings",
   "Fertig": "Done", "Fester Code der Wohnung, änderbar in den Einstellungen": "Fixed code of the apartment, changeable in the settings",
   "Fixkosten": "Fixed costs", "Fokus-Modus": "Focus mode",
@@ -3059,7 +3061,7 @@ function timesDialog(store, entryId, uid, name, cur) {
 // v1.24.0b1: automatische Nachrichten – Auslöser, Platzhalter, Vorlagen
 const AUTO_TRIGGERS = { buchung: "Neue Buchung", storno: "Stornierung", zahlung_offen: "Zahlung offen (X Tage nach Buchung)",
   vor_anreise: "X Tage vor Anreise", anreisetag: "Anreisetag", abreisetag: "Abreisetag", nach_abreise: "X Tage nach Abreise" };
-const AUTO_PLACEHOLDERS = ["vorname", "nachname", "name", "portal", "wohnung", "anreise", "abreise", "naechte", "personen", "erwachsene", "kinder", "hund", "preis", "offen", "gaestemappe"];
+const AUTO_PLACEHOLDERS = ["vorname", "nachname", "name", "portal", "wohnung", "anreise", "abreise", "naechte", "personen", "erwachsene", "kinder", "hund", "preis", "offen", "gaestemappe", "tuercode"];
 const AUTO_TEMPLATES = [
   { name: "Buchungsbestätigung mit Gästemappe", aktiv: true, ausloeser: "buchung", uhrzeit: "10:00", gruppe: "direkt", hund: "egal", sprache: "alle",
     text: "Hallo {vorname},\n\nvielen Dank für eure Buchung vom {anreise} bis {abreise} ({naechte} Nächte, {personen} Personen).\nAlle Infos zur Anreise findet ihr in eurer digitalen Gästemappe:\n{gaestemappe}\n\nWir freuen uns auf euch!",
@@ -4051,9 +4053,11 @@ class SmoobuBookingDialog extends HTMLElement {
     const g = this.guide;
     if (!g?.aktiv) return "";
     const body = !g.externe_url ? `<div class="sub">${t("Keine externe URL in Home Assistant eingestellt (Einstellungen → System → Netzwerk) – ohne sie kann der Gast die Mappe nicht öffnen.")}</div>`
-      : !g.link ? "" : `<div class="row" style="align-items:center;gap:8px;flex-wrap:wrap">
-          <a href="${esc(g.link)}" target="_blank" rel="noopener">${t("Gästemappe öffnen")} ↗</a>
-          <button class="lnk" data-copy="${esc(g.link)}">📋 ${t("Link kopieren")}</button></div>
+      : !g.link_moeglich ? "" : `<div class="row" style="align-items:center;gap:8px;flex-wrap:wrap">${this.guideLink
+          ? `<a href="${esc(this.guideLink)}" target="_blank" rel="noopener">${t("Gästemappe öffnen")} ↗</a>
+          <button class="lnk" data-copy="${esc(this.guideLink)}">📋 ${t("Link kopieren")}</button>`
+          : `<button class="btn flat" data-act="glink">🔗 ${t("Neuen Link erzeugen")}</button>`}</div>
+        <div class="sub">${t(this.guideLink ? "Der Link wird nur jetzt angezeigt – bei Bedarf einen neuen erzeugen." : "Bereits verschickte Links bleiben gültig.")}</div>
         <div class="sub">${g.gesendet ? `✓ ${t("an den Gast gesendet")} ${fdate(g.gesendet)}` : g.senden_ab ? `${t("Wird automatisch gesendet ab")} ${fdate(g.senden_ab)}` : t("Nicht automatisch gesendet – Platzhalter {{ gaestemappe }} in Antworten nutzen.")}
           · ${t("gültig")} ${fdate(g.gueltig_ab)} – ${fdate(g.gueltig_bis)}</div>`;
     const fb = (g.rueckmeldungen || []).slice().reverse().map((x) => `<li>${x.art === "negativ" ? "⚠️" : x.art === "positiv" ? "💚" : "💬"} ${esc(t(x.text))} <span class="muted">${fdate(x.zeit)} ${String(x.zeit).slice(11, 16)}</span></li>`).join("");
@@ -4068,8 +4072,8 @@ class SmoobuBookingDialog extends HTMLElement {
   doorHtml() {
     // v1.19.0b12 (Review): eigener Abschnitt „Zugang“ statt Zeile unter „Aufenthalt“
     const x = this.door;
-    if (!x?.aktiv || !x.code) return "";
-    const c = x.code;
+    if (!x?.aktiv || !x.stand) return "";
+    const c = x.stand; // ohne den Code selbst (HACS-Review)
     // v1.20.0: statischer Modus, aber für den Anreisetag kein Code eingetragen
     if (c.status === "fehlt") return `<div><h3>🔑 ${t("Zugang")}</h3><div class="row" style="align-items:center;gap:8px">
         <span class="badge bad">${t("Kein Türcode")}</span><span class="sub">${t("Für den Anreisetag gilt kein statischer Code – nächsten Code in den Einstellungen eintragen.")}</span></div></div>`;
@@ -4078,12 +4082,11 @@ class SmoobuBookingDialog extends HTMLElement {
     const f = (v) => `${fdate(v)} ${String(v).slice(11, 16)}`;
     return `<div><h3>🔑 ${t("Zugang")}</h3>
       <div class="row" style="align-items:center;flex-wrap:wrap;gap:8px">
-        <b style="font-family:monospace;font-size:1.25em;letter-spacing:.08em">${esc(c.code)}</b>
         <span class="badge ${st[0]}" title="${esc(c.fehler || "")}">${t(st[1])}${c.slot ? ` · ${t("Platz")} ${c.slot}` : ""}</span>
         ${x.statisch ? `<span class="badge" title="${esc(t("Fester Code der Wohnung, änderbar in den Einstellungen"))}">${t("statisch")}</span>` : ""}</div>
       <div class="sub" style="margin:6px 0">${t("Gültig")} ${f(c.von)} – ${f(c.bis)}</div>
-      <div class="row"><button class="btn flat" data-act="dcopy">${t("Kopieren")}</button>
-        ${!x.statisch && x.darf_erneuern ? `<button class="btn flat" data-act="drenew">${t("Neu erzeugen")}</button>` : ""}</div></div>`;
+      <div class="sub">${t(x.in_notiz ? "Der Code steht in der Notiz dieser Buchung in Smoobu. An den Gast: Platzhalter {{ turcode }}." : "Der Code wird hier nicht angezeigt. An den Gast: Platzhalter {{ turcode }}.")}</div>
+      ${!x.statisch ? `<div class="row"><button class="btn flat" data-act="drenew">${t("Neu erzeugen")}</button></div>` : ""}</div>`;
   }
   // v1.19.0: Reinigung nach diesem Aufenthalt – Person, Status und gebuchte Dauer (Standard laut Einstellungen).
   // Korrektur 21.11.2026 (Wunsch Betreiber): hier dieselben Aktionen wie auf dem Reinigungsboard –
@@ -4653,7 +4656,11 @@ class SmoobuBookingDialog extends HTMLElement {
     if (a === "ai") return this.aiSuggest();
     if (["move", "mvcancel", "mvcheck", "mvdo"].includes(a)) return this.moveAct(a); // v1.18.0: Umbuchen
     if (a.startsWith("lex")) return this.lexAct(a); // v1.20.0 (BETA): Lexware
-    if (a === "dcopy") { try { await navigator.clipboard.writeText(this.door.code.code); toast(t("Kopiert")); } catch (e) { toast(this.door.code.code); } return; }
+    if (a === "glink") { // Link gibt es nur einmal (gespeichert wird nur sein Hash)
+      try { this.guideLink = (await this.store.ws("smoobu/guide/link", { ...this.target, reservation_id: this.rid }, { cache: false })).link; this.render(); }
+      catch (e) { toast(`${t("Fehler")}: ${e?.message || e}`); }
+      return;
+    }
     if (a === "drenew") {
       if (!(await confirmDialog(t("Neuen Türcode erzeugen? Der alte gilt dann nicht mehr (auch im Schloss).")))) return;
       try { await this.store.ws("smoobu/doorcode/renew", { ...this.target, reservation_id: this.rid }, { cache: false }); toast(t("Neuer Türcode erzeugt")); this.load(); }
@@ -8219,8 +8226,8 @@ class SmoobuSettingsCard extends SmoobuCard {
     const d = this._draft;
     const on = d.guide_enabled;
     const all = d.guide_content || {};
-    const SEC = [["aufenthalt", "🗓️ Aufenthalt"], ["zugang", "🔑 Zugang"], ["anreise", "🧭 Anreise"], ["wetter", "⛅ Wetter"], ["wlan", "📶 WLAN"],
-      ["steuerung", "🎛️ Haus steuern"], ["live", "🏠 Live aus dem Haus"], ["anleitungen", "📘 Unterkunft & Anleitungen"], ["hausregeln", "📋 Hausregeln"],
+    const SEC = [["aufenthalt", "🗓️ Aufenthalt"], ["anreise", "🧭 Anreise"], ["wetter", "⛅ Wetter"],
+      ["anleitungen", "📘 Unterkunft & Anleitungen"], ["hausregeln", "📋 Hausregeln"],
       ["umgebung", "📍 Umgebung"], ["eigene", "✨ Eigene Bereiche"], ["zahlung", "💳 Bezahlen (PayPal)"], ["extras", "🛎️ Extras"], ["wiederkommen", "💚 Wiederkommen"], ["faq", "❓ Häufige Fragen"], ["rueckmeldung", "💬 Kurz an uns (Rückmeldungen)"], ["abreise", "🧳 Abreise"], ["kontakt", "☎️ Kontakt"]];
     const CATS = [["essen", "Essen & Trinken"], ["einkaufen", "Einkaufen"], ["ausflug", "Ausflüge"], ["kinder", "Mit Kindern"], ["hund", "Mit Hund"], ["sonstiges", "Tipps"]];
     const dl = (id, list) => `<datalist id="${id}">${(list || []).map((e) => `<option value="${esc(e.entity_id)}">${esc(e.name)}</option>`).join("")}</datalist>`;
@@ -8264,15 +8271,7 @@ class SmoobuSettingsCard extends SmoobuCard {
           ${this.fld("Anreise", pair("anreise", "Parken, Eingang, Schlüssel/Tresor, Check-in"), "", "guide_content")}
           ${this.fld("Fotos zur Anreise", `${(c.anreise_bilder || []).map((b, i) => `<span class="badge">🖼 ${i + 1}</span> <button class="lnk" data-gimgdel="${k("anreise_bilder." + i)}">✕</button>`).join(" ")}
             <button class="btn flat" data-gimg="${k("anreise_bilder.+")}" data-entry="${esc(w.entry_id || this._data?.entry_id || "")}">⬆ ${t("Foto hinzufügen")}</button>`, "Bis zu 8 Fotos (z. B. Parkplatz, Eingang, Schlüsseltresor).", "guide_content")}`)}
-        ${sub("WLAN & Wetter", `${this.fld("WLAN", `${inp("wlan_name", "Netzname", "text", "220px")} ${inp("wlan_passwort", "Passwort", "text", "220px")}`, "Der Gast bekommt einen QR-Code zum Scannen.", "guide_content")}
-          ${this.fld("Wetter", `<input list="sm-wetter" data-gx="${k("wetter")}" value="${esc(c.wetter || "")}" placeholder="weather.…" style="width:260px">`, "Vorhersage für die Aufenthaltstage.", "guide_content")}`)}
-        ${sub("Haus steuern", `<div class="sub">${t("Nur diese Geräte kann der Gast bedienen – nur während des Aufenthalts, Heizung nur im angegebenen Bereich.")}</div>
-          ${list("steuerung", (i) => `<input list="sm-steuer" data-gx="${k(`steuerung.${i}.entity`)}" value="${esc(c.steuerung[i].entity || "")}" placeholder="climate.… / light.…" style="width:220px">
-            ${inp(`steuerung.${i}.label`, "Beschriftung", "text", "160px")}${inp(`steuerung.${i}.symbol`, "Symbol", "text", "70px")}
-            ${String(c.steuerung[i].entity || "").startsWith("climate.") ? `${inp(`steuerung.${i}.min`, "min °C", "number", "80px")}${inp(`steuerung.${i}.max`, "max °C", "number", "80px")}` : ""}`, "Noch keine Geräte freigegeben.")}`)}
-        ${sub("Live aus dem Haus", `<div class="sub">${t("Nur lesend. Nur was hier steht, sieht der Gast.")}</div>
-          ${list("live", (i) => `<input list="sm-live" data-gx="${k(`live.${i}.entity`)}" value="${esc(c.live[i].entity || "")}" placeholder="sensor.…" style="width:240px">
-            ${inp(`live.${i}.label`, "Beschriftung", "text", "180px")}${inp(`live.${i}.symbol`, "Symbol", "text", "70px")}`, "Keine Live-Werte.")}`)}
+        ${sub("Wetter", `${this.fld("Wetter", `<input list="sm-wetter" data-gx="${k("wetter")}" value="${esc(c.wetter || "")}" placeholder="weather.…" style="width:260px">`, "Vorhersage für die Aufenthaltstage.", "guide_content")}`)}
         ${sub("Unterkunft & Anleitungen", list("anleitungen", (i) => `<div style="display:grid;gap:6px;flex:1">${inp(`anleitungen.${i}.titel`, "Titel (z. B. Sauna)")}${ta(`anleitungen.${i}.text`, "Anleitung")}
             <details><summary class="sub">${t("Englisch")}</summary>${inp(`anleitungen.${i}.titel_en`, "Title")}${ta(`anleitungen.${i}.text_en`, "How-to")}</details>${img(`anleitungen.${i}.bild`)}</div>`, "Noch keine Anleitungen."))}
         ${sub("Hausregeln & Abreise", `${this.fld("Hausregeln", pair("hausregeln", "Ruhezeiten, Müll, Rauchen …"), "", "guide_content")}
@@ -8304,15 +8303,15 @@ class SmoobuSettingsCard extends SmoobuCard {
           ${this.fld("Webseite", inp("link_webseite", "https://…", "url", "320px"), "Alle Links optional, nur https. Erscheinen als Buttons unter Kontakt.", "guide_content")}`)}</div>`;
     };
     return `<div class="grp ${on ? "" : "off"}"><div class="gh"><div class="grow"><b>📖 ${t("Gästemappe")}${betaInline("gaestemappe")}</b>
-        <span class="sub">${t("Je Buchung ein eigener Link auf eine moderne Seite: Aufenthalt, Türcode (erst ab Gültigkeit), Anreise, WLAN mit QR-Code, Wetter, Live-Werte, Haus steuern, Anleitungen, Umgebung, Abreise. Home Assistant liefert sie ohne Anmeldung aus – dafür muss HA von außen erreichbar sein (Nabu Casa oder eigene Domain). Wer den Link hat, sieht den Türcode, solange er gilt.")}</span>
+        <span class="sub">${t("Je Buchung ein eigener Link auf eine moderne Seite: Aufenthalt, Anreise, Wetter, Anleitungen, Umgebung, Abreise. Home Assistant liefert sie ohne Anmeldung aus – dafür muss HA von außen erreichbar sein (Nabu Casa oder eigene Domain). Türcode und WLAN-Passwort stehen dort nicht: per Smoobu-Nachricht senden, z. B. automatisch mit dem Platzhalter {tuercode}.")}</span>
         ${meta.externe_url === false ? `<span class="sub" style="color:var(--sm-bad)">⚠ ${t("Keine externe URL in Home Assistant eingestellt (Einstellungen → System → Netzwerk) – ohne sie kann der Gast die Mappe nicht öffnen.")}</span>` : ""}</div>
         ${this.sw("guide_enabled", "Gästemappe")}</div>
       <div class="gb">${this.fld("Eigene Adresse", `${beta("gaestemappe_domain")} <input type="url" data-txt="guide_base_url" value="${esc(this._draft.guide_base_url || "")}" placeholder="https://gaeste.meine-ferienwohnung.de" style="width:min(100%,360px)">`,
           "Optional: Links zur Gästemappe zeigen diese Adresse statt der Home-Assistant-Adresse. Die Domain muss auf Home Assistant zeigen – Anleitung in der README (Nabu Casa: eigene Domain per CNAME beim Domain-Anbieter, z. B. Hetzner). Leer = externe URL von Home Assistant.", "guide_base_url")}
-        ${this.fld("Automatisch senden", this.numIn("guide_send_days", 0, 30, 1, "Tage vor Anreise"), "Per Smoobu-Nachricht an den Gast (0 = nicht automatisch; dann Platzhalter {{ gaestemappe }} in eigenen Antworten).", "guide_send_days")}
+        ${this.fld("Automatisch senden", this.numIn("guide_send_days", 0, 30, 1, "Tage vor Anreise"), "Per Smoobu-Nachricht an den Gast. Standard 0 = nicht automatisch (dann Platzhalter {{ gaestemappe }} in eigenen Antworten). Einschalten kann das nur ein Admin.", "guide_send_days")}
         ${this.fld("Nachricht", `<textarea data-txt="guide_message" rows="4" style="width:100%">${esc(d.guide_message || "")}</textarea>`, "{vorname} und {link} werden ersetzt.", "guide_message")}
         ${this.fld("Nachricht (EN)", `<textarea data-txt="guide_message_en" rows="4" style="width:100%">${esc(d.guide_message_en || "")}</textarea>`, "Für Gäste, deren Sprache nicht Deutsch ist.", "guide_message_en")}
-        ${apts.map(editor).join("")}${dl("sm-wetter", meta.wetter_entitaeten)}${dl("sm-live", meta.live_entitaeten)}${dl("sm-steuer", meta.steuer_entitaeten)}</div></div>`;
+        ${apts.map(editor).join("")}${dl("sm-wetter", meta.wetter_entitaeten)}</div></div>`;
   }
   guidePatch(apt, fn) {
     const d = this._draft;
@@ -8391,7 +8390,7 @@ class SmoobuSettingsCard extends SmoobuCard {
         `<select data-lock="${esc(w.id)}|typ">${types.map(([k, lab]) => `<option value="${k}" ${l.typ === k ? "selected" : ""}>${t(lab)}</option>`).join("")}</select>${ent}`,
         l.typ === "skript" ? "Skript bekommt aktion (setzen/loeschen), code, slot, gueltig_von, gueltig_bis, buchung_id, wohnung_id."
           : l.typ === "matter" ? "Ab HA 2026.4 (matter.set_lock_credential); nicht jedes Matter-Schloss unterstützt PINs."
-          : l.typ === "kein" ? "Code steht in Smoobu-Notiz, Buchungsdetails und Entität – z. B. für eine Schlüsselbox." : "", "door_locks");
+          : l.typ === "kein" ? "Code steht in der Smoobu-Notiz – z. B. für eine Schlüsselbox." : "", "door_locks");
     }).join("");
     const dl = (id, list) => `<datalist id="${id}">${(list || []).map((e) => `<option value="${esc(e.entity_id)}">${esc(e.name)}</option>`).join("")}</datalist>`;
     return `<div class="grp ${on ? "" : "off"}" data-neu="tuercode"><div class="gh"><div class="grow"><b>${t("Türcodes")}${neuBadge("opt-tuercode")}</b>
@@ -8404,8 +8403,7 @@ class SmoobuSettingsCard extends SmoobuCard {
         ${this.fld("Türcode je Reinigungskraft", this.sw("door_code_staff", "Türcode je Reinigungskraft") + betaInline("tuercode_person"), "Jede Reinigungskraft bekommt einen festen persönlichen Code. Er steht nur während ihrer zugewiesenen Reinigung im Schloss (ab Check-out bis zur nächsten Anreise) und ist nur für sie selbst sichtbar. Nur bei Schlössern mit Code-Plätzen. Kein Protokoll, wer wann aufgeschlossen hat.", "door_code_staff")}
         ${Object.values(locks).some((l) => l.modus === "statisch") ? this.fld("Erinnerung statischer Code", this.numIn("door_code_static_remind_days", 0, 90, 1, "Tage vor Ablauf"),
           "Aufgabe und Push, wenn der statische Code bald abläuft und noch kein nächster eingetragen ist (0 = aus). Buchungen ohne gültigen Code melden sich immer.", "door_code_static_remind_days") : ""}
-        ${rows}${dl("sm-schloesser", meta.schloesser)}${dl("sm-skripte", meta.skripte)}
-        <div class="note">${t("Entitäten „Türcode aktueller Gast“ / „Türcode nächster Gast“ je Wohnung: den Zustand sieht jeder HA-Benutzer, der sie sehen kann – nicht auf Gäste-Dashboards zeigen.")}</div></div></div>`;
+        ${rows}${dl("sm-schloesser", meta.schloesser)}${dl("sm-skripte", meta.skripte)}</div></div>`;
   }
   // v1.19.0b12: Reiter „Reinigung & Zugang“ – Reinigungskosten (Standardzeit, Stundenlöhne), Pushes an die
   // Reinigungskräfte und Türcodes. Reinigungskosten bleiben auch ohne Modul Reinigung sichtbar (Deckungsbeitrag).

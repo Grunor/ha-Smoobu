@@ -217,6 +217,7 @@ def async_register(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_guestprefs_set)
     websocket_api.async_register_command(hass, ws_guestprefs_upcoming)
     websocket_api.async_register_command(hass, ws_guide_get)
+    websocket_api.async_register_command(hass, ws_guide_link)
     websocket_api.async_register_command(hass, ws_guide_preview)
     websocket_api.async_register_command(hass, ws_doorcode_renew)
     websocket_api.async_register_command(hass, ws_bills_list)
@@ -846,7 +847,7 @@ async def ws_assistant_suggest(hass: HomeAssistant, connection: websocket_api.Ac
 @websocket_api.async_response
 async def ws_assistant_send(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
     try:
-        await _assistant(hass, msg, connection, "antworten").send(msg["reservation_id"], msg["text"])
+        await _assistant(hass, msg, connection, "antworten").send(msg["reservation_id"], msg["text"], may_link=connection.user.is_admin)
         connection.send_result(msg["id"])
     except (vol.Invalid, SmoobuError) as err:
         connection.send_error(msg["id"], "assistant_error", str(err))
@@ -1023,7 +1024,7 @@ async def ws_settings_get(hass: HomeAssistant, connection: websocket_api.ActiveC
             "entry_id": entry.entry_id,
             "konten": [{"entry_id": e.entry_id, "title": e.title}
                        for e in smoobu_settings.editable_entries(hass, connection.user)],
-            "werte": smoobu_settings.public(smoobu_settings.current(entry)),
+            "werte": smoobu_settings.public(smoobu_settings.current(entry), connection.user),
             "meta": await smoobu_settings.meta(hass, entry, connection.user),
         },
     )
@@ -1830,10 +1831,16 @@ def ws_energy_vacancy(hass: HomeAssistant, connection: websocket_api.ActiveConne
 # ---------------------------------------------------------------------------
 # Türcodes (v1.19.0) – Logik in tuercode.py
 # ---------------------------------------------------------------------------
+def _door_state(item: dict[str, Any] | None) -> dict[str, Any] | None:
+    """Türcode-Eintrag ohne den Code (HACS-Review: Codes nie an die Oberfläche)."""
+    return {k: v for k, v in item.items() if k != "code"} if item else None
+
+
 @websocket_api.websocket_command({vol.Required("type"): "smoobu/doorcode/get", **_TARGET, vol.Required("reservation_id"): vol.Coerce(int)})
+@websocket_api.require_admin
 @callback
 def ws_doorcode_get(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
-    """Türcode einer Buchung (Recht „gaeste“); `aktiv` = Türcodes in den Optionen eingeschaltet."""
+    """Stand des Türcodes einer Buchung, ohne den Code selbst (nur Admins); `aktiv` = Türcodes eingeschaltet."""
     try:
         c, _apt = _resolve(hass, msg)
     except vol.Invalid as err:
@@ -1843,10 +1850,10 @@ def ws_doorcode_get(hass: HomeAssistant, connection: websocket_api.ActiveConnect
         return
     doors = getattr(c, "doorcodes", None)
     lock = doors._lock_cfg(_apt) if doors else {"typ": "kein"}  # noqa: SLF001
-    connection.send_result(msg["id"], {"aktiv": bool(doors and doors.enabled), "code": doors.for_booking(msg["reservation_id"]) if doors else None,
+    connection.send_result(msg["id"], {"aktiv": bool(doors and doors.enabled), "stand": _door_state(doors.for_booking(msg["reservation_id"])) if doors else None,
                                        "schloss": lock.get("typ", "kein"),
                                        "statisch": bool(doors and doors.static_mode(_apt)),
-                                       "darf_erneuern": rechte.allowed(connection.user, c.config_entry.options, "belegung")})
+                                       "in_notiz": bool(c.config_entry.options.get("door_code_note", True))})
 
 
 @websocket_api.websocket_command({vol.Required("type"): "smoobu/doorcode/tasks", **_TARGET})
@@ -1949,45 +1956,59 @@ def ws_guestprefs_upcoming(hass: HomeAssistant, connection: websocket_api.Active
 
 
 @websocket_api.websocket_command({vol.Required("type"): "smoobu/guide/get", **_TARGET, vol.Required("reservation_id"): vol.Coerce(int)})
-@websocket_api.async_response
-async def ws_guide_get(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
-    """v1.21.0b12 (BETA „gaestemappe“, #1): Link der Gästemappe einer Buchung (Recht „gaeste“ – der Link zeigt den Türcode)."""
+@websocket_api.require_admin
+@callback
+def ws_guide_get(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """v1.21.0b12 (#1): Stand der Gästemappe einer Buchung (nur Admins), ohne Link – der ist nur beim Erzeugen bekannt."""
     try:
         c, _apt = _resolve(hass, msg)
     except vol.Invalid as err:
         connection.send_error(msg["id"], "not_found", str(err))
         return
-    if not _guard(connection, msg, [c], "gaeste"):
+    guide = getattr(c, "guide", None)
+    try:
+        connection.send_result(msg["id"], guide.info(msg["reservation_id"]) if guide else {"aktiv": False})
+    except KeyError:
+        connection.send_error(msg["id"], "not_found", f"Buchung {msg['reservation_id']} nicht gefunden")
+
+
+@websocket_api.websocket_command({vol.Required("type"): "smoobu/guide/link", **_TARGET, vol.Required("reservation_id"): vol.Coerce(int)})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_guide_link(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """HACS-Review: neuen Link zur Gästemappe erzeugen (nur Admins). Er wird genau einmal ausgeliefert."""
+    try:
+        c, _apt = _resolve(hass, msg)
+    except vol.Invalid as err:
+        connection.send_error(msg["id"], "not_found", str(err))
         return
     guide = getattr(c, "guide", None)
     try:
-        res = guide.info(msg["reservation_id"]) if guide else {"aktiv": False, "link": None}
+        possible = bool(guide and guide.info(msg["reservation_id"]).get("link_moeglich"))
     except KeyError:
-        connection.send_error(msg["id"], "not_found", f"Buchung {msg['reservation_id']} nicht gefunden")
+        possible = False
+    if not possible:
+        connection.send_error(msg["id"], "not_available", "Für diese Buchung ist kein Link möglich")
         return
-    if guide and res.get("link"):
-        await guide.ensure_saved()
-    connection.send_result(msg["id"], res)
+    connection.send_result(msg["id"], {"link": await guide.issue_link(msg["reservation_id"])})
 
 
 @websocket_api.websocket_command({vol.Required("type"): "smoobu/guide/preview", vol.Required("entry_id"): str,
                                   vol.Required("apartment_id"): vol.Coerce(int)})
+@websocket_api.require_admin
 @websocket_api.async_response
 async def ws_guide_preview(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
-    """v1.21.0b15: Testansicht der Gästemappe je Wohnung (Recht „einstellungen“) – fester Vorschau-Link mit Beispielgast."""
+    """v1.21.0b15: Testansicht der Gästemappe je Wohnung (nur Admins) – neuer Vorschau-Link mit Beispielgast."""
     entry = hass.config_entries.async_get_entry(msg["entry_id"])
     c = getattr(entry, "runtime_data", None) if entry and entry.domain == DOMAIN else None
     if c is None:
         connection.send_error(msg["id"], "not_found", "Konto nicht gefunden")
         return
-    if not _guard(connection, msg, [c], "einstellungen"):
-        return
     guide = getattr(c, "guide", None)
     if guide is None or not guide.enabled:
         connection.send_result(msg["id"], {"link": None, "grund": "aus"})
         return
-    link = guide.preview_link(msg["apartment_id"])
-    await guide.ensure_saved()
+    link = await guide.preview_link(msg["apartment_id"])
     connection.send_result(msg["id"], {"link": link, "grund": None if link else "keine_url"})
 
 
@@ -2014,6 +2035,7 @@ async def ws_doorcode_mine(hass: HomeAssistant, connection: websocket_api.Active
 
 
 @websocket_api.websocket_command({vol.Required("type"): "smoobu/doorcode/renew", **_TARGET, vol.Required("reservation_id"): vol.Coerce(int)})
+@websocket_api.require_admin
 @websocket_api.async_response
 async def ws_doorcode_renew(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
     try:
@@ -2028,7 +2050,7 @@ async def ws_doorcode_renew(hass: HomeAssistant, connection: websocket_api.Activ
         connection.send_error(msg["id"], "disabled", "Türcodes sind in den Einstellungen aus")
         return
     try:
-        connection.send_result(msg["id"], {"code": await doors.renew(msg["reservation_id"])})
+        connection.send_result(msg["id"], {"stand": _door_state(await doors.renew(msg["reservation_id"]))})
     except ValueError as err:
         # v1.19.0b2: statischer Code (Schlüsseltresor) wird nur in den Einstellungen geändert
         connection.send_error(msg["id"], "static_code" if str(err) == "statisch" else "not_found", str(err))

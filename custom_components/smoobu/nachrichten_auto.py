@@ -39,7 +39,9 @@ TRIGGERS = {
 }
 TIMED = ("zahlung_offen", "vor_anreise", "anreisetag", "abreisetag", "nach_abreise")
 PLACEHOLDERS = ("vorname", "nachname", "name", "portal", "wohnung", "anreise", "abreise", "naechte", "personen",
-                "erwachsene", "kinder", "hund", "preis", "offen", "gaestemappe")
+                "erwachsene", "kinder", "hund", "preis", "offen", "gaestemappe", "tuercode")
+SECRET = ("{gaestemappe}", "{tuercode}")  # Regeln damit darf nur ein Admin ändern (settings.validate)
+LINK_SAMPLE, CODE_SAMPLE = "[Link zur Gästemappe]", "[Türcode]"
 GRACE = timedelta(days=2)
 EVERY = timedelta(minutes=10)
 MAX_RULES = 20
@@ -134,7 +136,7 @@ def _d(iso: Any) -> str:
         return ""
 
 
-def render(text: str, r: dict[str, Any], link: str | None = None) -> str:
+def render(text: str, r: dict[str, Any], link: str | None = None, code: str | None = None) -> str:
     """Platzhalter {name} ersetzen; unbekannte bleiben stehen."""
     vals = {
         "vorname": r.get("vorname") or (r.get("gast") or "").split(" ")[0], "nachname": r.get("nachname") or "",
@@ -143,7 +145,7 @@ def render(text: str, r: dict[str, Any], link: str | None = None) -> str:
         "personen": str(r.get("personen") or ""), "erwachsene": str(r.get("erwachsene") or ""),
         "kinder": str(r.get("kinder") or 0), "hund": "ja" if r.get("hund") else "nein",
         "preis": f"{float(r.get('brutto') or 0):.2f} €".replace(".", ","),
-        "offen": f"{float(r.get('offen') or 0):.2f} €".replace(".", ","), "gaestemappe": link or "",
+        "offen": f"{float(r.get('offen') or 0):.2f} €".replace(".", ","), "gaestemappe": link or "", "tuercode": code or "",
     }
     return re.sub(r"\{(\w+)\}", lambda m: vals.get(m.group(1), m.group(0)), text)
 
@@ -185,15 +187,6 @@ class AutoMessages:
     async def _tick(self, _now: Any = None) -> None:
         await self.async_run(dt_util.now())
 
-    def _link(self, r: dict[str, Any], text: str, create: bool = True) -> str | None:
-        guide = getattr(self.c, "guide", None)
-        if "{gaestemappe}" not in text or guide is None or not getattr(guide, "enabled", False):
-            return None
-        try:
-            return guide.link_for(r["id"], create)
-        except Exception:  # noqa: BLE001
-            return None
-
     def _log(self, entry: dict[str, Any]) -> None:
         self.data["protokoll"] = [entry, *self.data["protokoll"]][:LOG_MAX]
 
@@ -221,9 +214,20 @@ class AutoMessages:
         guide = getattr(self.c, "guide", None)
         return bool(guide is not None and getattr(guide, "enabled", False))
 
-    def text_for(self, rule: dict[str, Any], r: dict[str, Any], create: bool = True) -> str:
-        tpl = self._tpl(rule, r)
-        return render(tpl, r, self._link(r, tpl, create))
+    def _code(self, r: dict[str, Any]) -> str | None:
+        doors = getattr(self.c, "doorcodes", None)
+        return doors.code_for_send(r["id"]) if doors is not None and doors.enabled else None
+
+    def _missing(self, tpl: str, r: dict[str, Any]) -> str | None:
+        """Grund, warum ein Platzhalter nicht gefüllt werden kann (dann nicht mit Lücke senden)."""
+        if "{gaestemappe}" in tpl:
+            if not self.guide_on():
+                return "Gästemappe ist ausgeschaltet"
+            if not self.c.guide.base_url():
+                return "Link zur Gästemappe nicht verfügbar (externe Adresse fehlt)"
+        if "{tuercode}" in tpl and not self._code(r):
+            return "Kein Türcode für diese Buchung vorhanden"
+        return None
 
     async def async_run(self, now: datetime) -> int:
         """Fällige Nachrichten senden. Rückgabe: Anzahl gesendet."""
@@ -255,37 +259,39 @@ class AutoMessages:
         stamp = now.isoformat(timespec="minutes")
         base = {"zeit": stamp, "regel": rule["id"], "regel_name": rule["name"], "buchung_id": r["id"],
                 "wohnung_id": r.get("wohnung_id")}
-        # v1.24.0b2: {gaestemappe} ohne verfügbaren Link → nicht mit Lücke senden, sondern als Fehler melden
-        if "{gaestemappe}" in self._tpl(rule, r) and not self._link(r, self._tpl(rule, r)):
-            reason = "Gästemappe ist ausgeschaltet" if not self.guide_on() else "Link zur Gästemappe nicht verfügbar (externe Adresse fehlt)"
+        # v1.24.0b2: Platzhalter ohne Wert → nicht mit Lücke senden, sondern als Fehler melden
+        if reason := self._missing(self._tpl(rule, r), r):
             if not any(p["status"] == "fehler" and p["regel"] == rule["id"] and p["buchung_id"] == r["id"] for p in self.data["protokoll"][:20]):
-                _LOGGER.warning("Automatische Nachricht nicht gesendet: Link zur Gästemappe fehlt")
+                _LOGGER.warning("Automatische Nachricht nicht gesendet: Platzhalter ohne Wert")
                 self._log({**base, "status": "fehler", "fehler": reason})
                 await self.store.async_save(self.data)
             return 0
         tpl = await self._translated(rule, r)
-        text = render(tpl, r, self._link(r, tpl))
+        link = None
         try:
             # „Ein Auge darauf“: derselbe Text schon im Verlauf (z. B. Smoobu-Automatik) → nicht doppelt senden
             history = await self.c.client.get_messages(r["id"])
-            probe = _norm(text)[:80]
+            # Link und Türcode ändern sich je Versand → mit dem längsten festen Textstück vergleichen
+            probe = max((_norm(x) for x in render(tpl, r, "\0", "\0").split("\0")), key=len)[:80]
             if probe and any(probe in _norm(str(m.get("message") or m.get("messageHtml") or m.get("htmlMessage") or "")) for m in history):
                 self.data["gesendet"][key] = stamp
                 self._log({**base, "status": "vorhanden"})
                 await self.store.async_save(self.data)
                 return 0
-            await self.c.client.send_message(r["id"], text)
+            if "{gaestemappe}" in tpl:
+                link = await self.c.guide.issue_link(r["id"])
+            await self.c.client.send_message(r["id"], render(tpl, r, link, self._code(r)))
         except Exception as err:  # noqa: BLE001
             _LOGGER.warning("Automatische Nachricht nicht gesendet (%s)", type(err).__name__)
+            # Link nicht widerrufen: Bei einer Zeitüberschreitung kann die Nachricht trotzdem angekommen sein
             self._log({**base, "status": "fehler", "fehler": str(err)[:200]})
             # nicht als gesendet markieren → nächster Lauf versucht es erneut (innerhalb der 2 Tage)
             await self.store.async_save(self.data)
             return 0
         self.data["gesendet"][key] = stamp
         self._log({**base, "status": "gesendet"})
-        guide = getattr(self.c, "guide", None)
-        if "{gaestemappe}" in rule["text"] and guide is not None and str(r["id"]) in getattr(guide, "links", {}):
-            guide.links[str(r["id"])].setdefault("gesendet", stamp)  # Gästemappe nicht zusätzlich automatisch senden
+        if link:
+            await self.c.guide.mark_sent(r["id"], stamp)  # Gästemappe nicht zusätzlich automatisch senden
         await self.store.async_save(self.data)
         return 1
 
@@ -310,14 +316,13 @@ class AutoMessages:
             sample = {"vorname": "Kalle", "gast": "Kalle Kaffeebohne", "kanal": "Direct booking", "anreise": "2027-05-01",
                       "abreise": "2027-05-04", "naechte": 3, "personen": 2, "brutto": 240, "offen": 0, "sprache": "de",
                       "id": 0}
-            out = {"text": render(rule["text"], sample, "[Link zur Gästemappe]"), "faellig": None, "beispiel": True}
+            out = {"text": render(rule["text"], sample, LINK_SAMPLE, CODE_SAMPLE), "faellig": None, "beispiel": True}
             if "{gaestemappe}" in rule["text"] and not self.guide_on():
                 out["hinweis"] = "Die Gästemappe ist ausgeschaltet – diese Regel wird so nicht gesendet."
             return out
         due, r = min(cand, key=lambda x: x[0])
         tpl = self._tpl(rule, r)
-        link = self._link(r, tpl, create=False) or ("[Link zur Gästemappe]" if self.guide_on() else None)
-        out = {"text": render(tpl, r, link), "faellig": due.isoformat(timespec="minutes"), "buchung_id": r["id"], "beispiel": False}
+        out = {"text": render(tpl, r, LINK_SAMPLE if self.guide_on() else None, CODE_SAMPLE), "faellig": due.isoformat(timespec="minutes"), "buchung_id": r["id"], "beispiel": False}
         if "{gaestemappe}" in tpl and not self.guide_on():
             out["hinweis"] = "Die Gästemappe ist ausgeschaltet – diese Regel wird so nicht gesendet."
         return out

@@ -22,10 +22,6 @@ Entscheidungen Betreiber (03.12.2026):
 - **Verlängerung / späterer Check-out** (je Wohnung einschaltbar): nur angeboten, wenn die Wohnung danach frei ist
   (keine Anreise am Abreisetag bzw. freie Folgenächte, höchstens 7). Der Gast stellt eine **Anfrage** – sie geht
   als interne Smoobu-Nachricht und Push an den Betreiber, der selbst bestätigt (nichts wird automatisch gebucht).
-- **Haus steuern** (Wunsch Betreiber 03.12.2026): Heizung (Solltemperatur in ±0,5-°C-Schritten, nur im eingestellten
-  Bereich, Standard 16–24 °C) und Licht/Schalter ein/aus – nur für je Wohnung **ausdrücklich freigegebene**
-  Entitäten (climate, light, switch, input_boolean), nur **während des Aufenthalts** (Check-in bis Check-out),
-  höchstens CONTROL_LIMIT Schaltungen je Stunde und Buchung; jede Aktion als Ereignis `smoobu_gast_steuerung`.
 - **Schnell-Rückmeldungen** (Wunsch Betreiber 03.12.2026): Buttons wie „Mir gefällt es hier! 😍“, „Wir sind gut
   angekommen“, „Etwas funktioniert nicht 🔧“ (positiv/neutral/kritisch, je Wohnung anpassbar, optional mit Kommentar)
   → sofort Push an den Betreiber (kritische dringend) und als interne Nachricht im Smoobu-Verlauf der Buchung
@@ -55,13 +51,18 @@ keine Referrer; Skripte nur aus derselben Quelle (CSP 'self'). Der Gast kann nur
 während seines Aufenthalts bedienen und Anfragen/Rückmeldungen senden (je Art begrenzt); „abgereist“ nur am letzten
 Tag. Wer den Link hat, sieht den Türcode, solange er gilt, und das WLAN-Passwort (README-Hinweis).
 Link gültig ab Buchung bis VALID_AFTER_DAYS nach Abreise (v1.21.0b21).
+
+HACS-Review 12/2026 (ersetzt ältere Angaben oben): Die öffentliche Seite zeigt **keinen Türcode, kein WLAN, keine Zustände**
+und steuert **keine Geräte**. Vom Link wird nur der SHA-256-Wert gespeichert; der Link selbst ist nur beim Erzeugen bekannt.
+Erzeugt wird er nur durch Admins (Buchungsdetails, Testansicht, eigene Antwort) oder durch den automatischen Versand, den
+nur ein Admin einschalten kann (Standard aus).
 """
 
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import html
-import io
 import json
 import logging
 import mimetypes
@@ -92,7 +93,9 @@ CONF_GUIDE_SEND_DAYS = "guide_send_days"  # 0 = nicht automatisch senden
 CONF_GUIDE_BASE_URL = "guide_base_url"    # v1.22.0b1 (#31): eigene Adresse für Links, z. B. https://gaeste.example.de
 CONF_GUIDE_MESSAGE = "guide_message"      # Text (DE), {vorname} und {link}
 CONF_GUIDE_MESSAGE_EN = "guide_message_en"
-DEFAULT_SEND_DAYS = 3
+DEFAULT_SEND_DAYS = 0  # automatischer Versand nur, wenn ein Admin ihn einschaltet
+REMOVED_KEYS = ("wlan_name", "wlan_passwort", "live", "steuerung")  # HACS-Review: nicht mehr auf der öffentlichen Seite
+MAX_LINKS, MAX_PREVIEW_LINKS = 50, 5  # je Buchung bzw. Testansicht gleichzeitig gültige Links
 MIN_VALID_DAYS = 14  # nur noch Untergrenze (Kompatibilität)
 VALID_AFTER_DAYS = 7
 # v1.23.0b2: Links zu Bewertung und Social Media (Schlüssel → Symbol, DE, EN)
@@ -106,8 +109,6 @@ DU_FORM = {
     "Hier findet ihr alles für euren Aufenthalt.": "Hier findest du alles für deinen Aufenthalt.",
     "Die Vorhersage für euren Aufenthalt erscheint hier ein paar Tage vor der Anreise.":
         "Die Vorhersage für deinen Aufenthalt erscheint hier ein paar Tage vor der Anreise.",
-    "Während eures Aufenthalts könnt ihr hier Heizung und Licht bedienen.":
-        "Während deines Aufenthalts kannst du hier Heizung und Licht bedienen.",
     "Danke! Eure Nachricht ist bei uns angekommen.": "Danke! Deine Nachricht ist bei uns angekommen.",
     "Es hat euch gefallen? Hier sind die nächsten freien Termine – fragt einfach an.":
         "Es hat dir gefallen? Hier sind die nächsten freien Termine – frag einfach an.",
@@ -120,8 +121,8 @@ DU_FORM = {
         "Leg die Gästemappe auf deinen Startbildschirm – dann ist alles mit einem Tipp da, auch ohne Suchen im Chat.",
 }
 
-DEFAULT_MESSAGE = "Hallo {vorname},\n\nhier ist eure digitale Gästemappe mit allen Infos zur Anreise, WLAN und Hausregeln:\n{link}\n\nGute Anreise!"
-DEFAULT_MESSAGE_EN = "Hello {vorname},\n\nhere is your digital guest guide with everything about arrival, Wi-Fi and house rules:\n{link}\n\nSafe travels!"
+DEFAULT_MESSAGE = "Hallo {vorname},\n\nhier ist eure digitale Gästemappe mit allen Infos zur Anreise und zu den Hausregeln:\n{link}\n\nGute Anreise!"
+DEFAULT_MESSAGE_EN = "Hello {vorname},\n\nhere is your digital guest guide with everything about arrival and house rules:\n{link}\n\nSafe travels!"
 PLACEHOLDER_RE = re.compile(r"\{\{\s*g(?:ä|ae|a)stemappe\s*\}\}", re.IGNORECASE)
 URL_PATH = "/api/smoobu/mappe/{token}"
 TICK = timedelta(minutes=30)
@@ -134,9 +135,6 @@ IMG_RE = re.compile(r"^[0-9a-f]{32}\.(jpg|png|webp)$")
 ENTITY_RE = re.compile(r"^[a-z_]+\.[a-z0-9_]+$")
 COLOR_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
 EVENT_DEPARTED = "smoobu_gast_abgereist"
-EVENT_CONTROL = "smoobu_gast_steuerung"
-CONTROL_DOMAINS = ("climate", "light", "switch", "input_boolean")
-CONTROL_LIMIT = 30
 EVENT_FEEDBACK = "smoobu_gast_rueckmeldung"
 FEEDBACK_LIMIT = 10
 # Voreinstellung der Schnell-Rückmeldungen: (Art, Symbol, Deutsch, Englisch, Phasen)
@@ -160,12 +158,8 @@ GUEST_PHOTO_MAX = 20  # je Buchung
 # Bereiche: Schlüssel → (Deutsch, Englisch, Symbol); Reihenfolge = Standard
 SECTIONS: dict[str, tuple[str, str, str]] = {
     "aufenthalt": ("Aufenthalt", "Your stay", "🗓️"),
-    "zugang": ("Zugang", "Access", "🔑"),
     "anreise": ("Anreise", "Getting here", "🧭"),
     "wetter": ("Wetter", "Weather", "⛅"),
-    "wlan": ("WLAN", "Wi-Fi", "📶"),
-    "steuerung": ("Haus steuern", "Control the house", "🎛️"),
-    "live": ("Live aus dem Haus", "Live from the house", "🏠"),
     "anleitungen": ("Unterkunft & Anleitungen", "The house & how-tos", "📘"),
     "hausregeln": ("Hausregeln", "House rules", "📋"),
     "umgebung": ("Umgebung", "Around here", "📍"),
@@ -179,9 +173,9 @@ SECTIONS: dict[str, tuple[str, str, str]] = {
     "kontakt": ("Kontakt", "Contact", "☎️"),
 }
 # Phase → Bereiche, die nach oben rücken (in dieser Reihenfolge), der Rest folgt in der eingestellten Reihenfolge
-PHASE_FIRST = {"vor": ["aufenthalt", "anreise", "zugang", "wetter"],
-               "waehrend": ["zugang", "steuerung", "rueckmeldung", "wlan", "live", "wetter"],
-               "abreise": ["abreise", "zahlung", "wiederkommen", "zugang"],
+PHASE_FIRST = {"vor": ["aufenthalt", "anreise", "wetter"],
+               "waehrend": ["rueckmeldung", "anleitungen", "wetter"],
+               "abreise": ["abreise", "zahlung", "wiederkommen"],
                "danach": ["wiederkommen", "abreise", "kontakt"]}
 TIP_CATS: dict[str, tuple[str, str, str]] = {
     "essen": ("Essen & Trinken", "Food & drink", "🍽️"), "einkaufen": ("Einkaufen", "Shopping", "🛒"),
@@ -208,7 +202,7 @@ def validate_config(cfg: Any) -> dict[str, Any]:
     if not isinstance(cfg, dict):
         raise ValueError("invalid_list")
     out: dict[str, Any] = {}
-    for k in ("willkommen", "willkommen_en", "adresse", "anreise", "anreise_en", "wlan_name", "wlan_passwort",
+    for k in ("willkommen", "willkommen_en", "adresse", "anreise", "anreise_en",
               "hausregeln", "hausregeln_en", "kontakt_name", "kontakt_telefon", "notfall", "notfall_en",
               "checkliste", "checkliste_en", "tipps", "tipps_en"):
         if _txt(cfg.get(k)):
@@ -286,34 +280,6 @@ def validate_config(cfg: Any) -> dict[str, Any]:
             r["kategorie"] = "sonstiges"
         if r.get("link") and not re.match(r"^https?://", r["link"]):
             raise ValueError("invalid_link")
-    live = []
-    for row in (cfg.get("live") or [])[:12]:
-        if isinstance(row, dict) and not str(row.get("entity") or "").strip():
-            continue  # leere Zeile aus dem Editor
-        if not isinstance(row, dict) or not ENTITY_RE.fullmatch(str(row.get("entity") or "")):
-            raise ValueError("invalid_entity")
-        live.append({"entity": str(row["entity"]), **{f: _txt(row.get(f), 80) for f in ("label", "label_en", "symbol") if _txt(row.get(f))}})
-    if live:
-        out["live"] = live
-    ctrl = []
-    for row in (cfg.get("steuerung") or [])[:12]:
-        ent = str((row or {}).get("entity") or "").strip()
-        if not ent:
-            continue  # leere Zeile aus dem Editor
-        if not ENTITY_RE.fullmatch(ent) or ent.split(".")[0] not in CONTROL_DOMAINS:
-            raise ValueError("invalid_entity")
-        r = {"entity": ent, **{f: _txt(row.get(f), 80) for f in ("label", "label_en", "symbol") if _txt(row.get(f))}}
-        if ent.startswith("climate."):
-            try:
-                lo, hi = float(row.get("min") or 16), float(row.get("max") or 24)
-            except (TypeError, ValueError) as err:
-                raise ValueError("invalid_number") from err
-            if not 5 <= lo < hi <= 30:
-                raise ValueError("invalid_number")
-            r.update(min=lo, max=hi)
-        ctrl.append(r)
-    if ctrl:
-        out["steuerung"] = ctrl
     fb = []
     for row in (cfg.get("rueckmeldungen") or [])[:20]:
         if not isinstance(row, dict) or not _txt(row.get("text"), 120):
@@ -357,6 +323,14 @@ def guest_lang(rec: dict[str, Any]) -> str:
     return v if re.fullmatch(r"[a-z]{2}", v) else "de"
 
 
+def digest(token: str) -> str:
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+def has_placeholder(text: str) -> bool:
+    return bool(PLACEHOLDER_RE.search(text or ""))
+
+
 def fill(text: str, link: str | None) -> str:
     """Platzhalter {{ gaestemappe }} lokal ersetzen (ohne Link: Hinweis statt leerer Stelle)."""
     return PLACEHOLDER_RE.sub(link or "(Link folgt)", text or "")
@@ -384,20 +358,6 @@ def blocked_ip(ip: str, now: float | None = None) -> bool:
 
 def note_fail(ip: str, now: float | None = None) -> None:
     _FAILS.setdefault(ip, []).append(now or _time.monotonic())
-
-
-def wifi_qr_svg(ssid: str, password: str) -> str:
-    """WLAN-QR-Code (Standard „WIFI:“) als SVG; leer, wenn segno fehlt."""
-    try:
-        import segno  # noqa: PLC0415
-    except ImportError:
-        return ""
-    esc = lambda s: re.sub(r'([\\;,:"])', r"\\\1", s)  # noqa: E731
-    payload = f"WIFI:T:{'WPA' if password else 'nopass'};S:{esc(ssid)};" + (f"P:{esc(password)};" if password else "") + ";"
-    buf = io.BytesIO()
-    segno.make(payload, error="m").save(buf, kind="svg", scale=5, border=2, xmldecl=False, svgns=True,
-                                        dark="#111", light="#fff")
-    return buf.getvalue().decode()
 
 
 def ics(rec: dict[str, Any], apt: str, start: datetime, end: datetime, address: str) -> str:
@@ -508,14 +468,6 @@ h3{font-size:1rem;margin:18px 0 6px}
 .btn.soft{background:var(--acc-soft);color:var(--ink);box-shadow:none}
 .btn.warn{background:transparent;color:var(--bad);box-shadow:inset 0 0 0 1.5px color-mix(in oklab,var(--bad) 35%%,transparent)}
 .btn.sm{min-height:38px;padding:0 14px;font-size:.88rem}
-/* Zugang */
-.pin{display:flex;gap:8px;margin:8px 0 10px}.pin span{flex:1;max-width:56px;aspect-ratio:3/4;border-radius:14px;background:var(--card2);display:grid;place-items:center;
- font-size:clamp(1.6rem,7vw,2.2rem);font-weight:750;font-variant-numeric:tabular-nums;box-shadow:inset 0 -2px 0 var(--line)}
-.lock{display:flex;gap:12px;align-items:center;background:var(--card2);border-radius:var(--r-m);padding:14px}
-/* WLAN */
-.wifi{display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:center}.wifi svg{width:132px;height:132px;border-radius:16px;background:#fff;padding:6px;box-shadow:var(--sh-1)}
-.big{font-size:1.25rem;font-weight:700;letter-spacing:-.01em;word-break:break-all}
-@media (max-width:420px){.wifi{grid-template-columns:1fr}.wifi svg{width:160px;height:160px}}
 /* Wetter */
 .wx{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(96px,1fr);gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:2px}
 .wx>div{scroll-snap-align:start;border-radius:var(--r-m);padding:14px 10px;text-align:center;background:linear-gradient(180deg,var(--card2),var(--card))}
@@ -523,17 +475,6 @@ h3{font-size:1rem;margin:18px 0 6px}
 .wx>.rainy,.wx>.pouring,.wx>.lightning-rainy{background:linear-gradient(180deg,color-mix(in oklab,#60a5fa 22%%,var(--card)),var(--card2))}
 .wx>.snowy,.wx>.snowy-rainy{background:linear-gradient(180deg,color-mix(in oklab,#e0f2fe 40%%,var(--card)),var(--card2))}
 .wx .i{font-size:2rem;margin:4px 0}.wx b{font-size:1.15rem}
-/* Steuerung */
-.ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(158px,1fr));gap:12px}
-.dev{background:var(--card2);border-radius:var(--r-l);padding:16px;display:grid;gap:10px;justify-items:center;text-align:center}
-.dev .k{font-weight:650}.ring{--v:50%%;width:120px;height:120px;border-radius:50%%;display:grid;place-items:center;
- background:conic-gradient(from 225deg,var(--acc) calc(var(--v) * .75),color-mix(in oklab,var(--ink) 10%%,transparent) 0 75%%,transparent 0)}
-.ring>div{width:96px;height:96px;border-radius:50%%;background:var(--card2);display:grid;place-items:center;align-content:center}
-.ring b{font-size:1.7rem;letter-spacing:-.03em;line-height:1}.ring small{color:var(--mut);font-size:.75rem}
-.pm{display:flex;gap:14px}.pm .btn{width:52px;height:52px;padding:0;font-size:1.5rem;min-height:0}
-.sw{width:64px;height:38px;border-radius:99px;background:color-mix(in oklab,var(--ink) 14%%,transparent);position:relative;border:0;cursor:pointer;transition:background .25s}
-.sw::after{content:"";position:absolute;top:4px;left:4px;width:30px;height:30px;border-radius:50%%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.25);transition:transform .25s var(--ease)}
-.sw.on{background:var(--acc)}.sw.on::after{transform:translateX(26px)}
 /* Listen */
 details{border-top:1px solid var(--line);padding:4px 0}details:first-of-type{border-top:0}
 summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;font-weight:650}
@@ -570,8 +511,8 @@ WX_ICON = {"sunny": "☀️", "clear-night": "🌙", "partlycloudy": "⛅", "clo
 
 
 def render(ctx: dict[str, Any]) -> str:
-    """HTML der Gästemappe. ctx: rec, apt, cfg, door, now, start, end, base (Link-Pfad), weather, live, controls,
-    extend, test, phase, abgereist, can_depart, feedback_sent."""
+    """HTML der Gästemappe. ctx: rec, apt, cfg, now, start, end, base (Link-Pfad), weather, extend,
+    test, phase, abgereist, can_depart, feedback_sent."""
     rec, cfg, now = ctx["rec"], ctx["cfg"], ctx["now"]
     start, end = ctx["start"], ctx["end"]
     lang = guest_lang(rec)
@@ -656,20 +597,6 @@ def render(ctx: dict[str, Any]) -> str:
     btns += f"<a class='btn ghost' href='{base}/kalender.ics'>📅 {L('In Kalender', 'Add to calendar')}</a>"
     out["aufenthalt"] = (f"<div class='grid'>{tiles}</div>" + (f"<p class='mut' style='margin-top:12px'>📍 {esc(addr)}</p>" if addr else "")
                          + f"<div class='btns'>{btns}</div>")
-    # --- Zugang ----------------------------------------------------------------
-    door = ctx.get("door")
-    if door and door.get("code") and door.get("status") not in ("geloescht", "fehlt"):
-        von, bis = datetime.fromisoformat(door["von"]), datetime.fromisoformat(door["bis"])
-        code = str(door["code"])
-        if von <= now < bis:
-            out["zugang"] = (f"<div class='mut'>{L('Euer Türcode', 'Your door code')}</div>"
-                             f"<div class='pin' role='img' aria-label='{esc(code)}'>{''.join(f'<span>{esc(ch)}</span>' for ch in code)}</div><span class='sr'>{esc(code)}</span>"
-                             f"<div class='mut num'>{L('Gültig bis', 'Valid until')} {dfmt(loc(bis))}, {loc(bis):%H:%M}</div>")
-        elif now < von:
-            out["zugang"] = (f"<div class='lock'><span style='font-size:1.6rem'>🔒</span><div>{L('Euer Türcode erscheint hier ab', 'Your door code will appear here from')}"
-                             f"<br><b class='num'>{dfmt(loc(von))}, {loc(von):%H:%M}</b></div></div>")
-        if "zugang" in out:
-            quick.insert(0, ("#zugang", "🔑", L("Türcode", "Door code")))
     # --- Anreise ---------------------------------------------------------------
     if T("anreise") or cfg.get("anreise_bilder"):
         photos = "".join(f"<img src='{img(i)}' alt='' loading='lazy'>" for i in cfg.get("anreise_bilder") or [])
@@ -684,41 +611,6 @@ def render(ctx: dict[str, Any]) -> str:
         out["wetter"] = f"<div class='wx'>{cells}</div>"
     elif cfg.get("wetter") and phase == "vor":
         out["wetter"] = f"<p class='mut'>{L('Die Vorhersage für euren Aufenthalt erscheint hier ein paar Tage vor der Anreise.', 'The forecast for your stay appears here a few days before arrival.')}</p>"
-    # --- WLAN ------------------------------------------------------------------
-    if cfg.get("wlan_name"):
-        qr = wifi_qr_svg(cfg["wlan_name"], cfg.get("wlan_passwort") or "")
-        pw = cfg.get("wlan_passwort") or ""
-        out["wlan"] = (f"<div class='wifi'>{qr}<div><div class='mut'>{L('Netz', 'Network')}</div><div class='big'>{esc(cfg['wlan_name'])}</div>"
-                       + (f"<div class='mut' style='margin-top:8px'>{L('Passwort', 'Password')}</div><div class='big num'>{esc(pw)}</div>"
-                          f"<div class='btns' style='margin-top:10px'><button class='btn soft sm' type='button' data-copy='{esc(pw)}'>📋 {L('Kopieren', 'Copy')}</button></div>" if pw else "")
-                       + f"<p class='mut'>{L('QR-Code mit der Handykamera scannen', 'Scan the QR code with your phone camera')}</p></div></div>")
-        quick.append(("#wlan", "📶", "WLAN" if not en else "Wi-Fi"))
-    # --- Haus steuern ----------------------------------------------------------
-    ctrl = ctx.get("controls") or []
-    if ctrl and not ctx.get("abgereist"):
-        if phase in ("waehrend", "abreise") and now < end:
-            devs = []
-            for i, c in enumerate(ctrl):
-                name = f"{esc(c.get('symbol') or '')} {esc(c['label'])}".strip()
-                if c["art"] == "klima":
-                    lo, hi = float(c.get("min", 16)), float(c.get("max", 24))
-                    v = min(max((c["soll"] - lo) / (hi - lo), 0), 1) if hi > lo else .5
-                    devs.append(f"<div class='dev'><div class='k'>{name}</div><div class='ring' style='--v:{v * 100:.0f}%'><div><b class='num'>{c['soll']:.1f}°</b>"
-                                f"<small>{L('Ist', 'Now')} {esc(c['ist'])}</small></div></div>"
-                                f"<form method='post' action='{base}/steuern' class='pm'><input type='hidden' name='i' value='{i}'>"
-                                f"<button class='btn soft' name='a' value='minus' type='submit' aria-label='−'>−</button>"
-                                f"<button class='btn' name='a' value='plus' type='submit' aria-label='+'>+</button></form>"
-                                f"<small class='mut num'>{lo:.0f}–{hi:.0f} °C</small></div>")
-                else:
-                    on = c["an"]
-                    devs.append(f"<div class='dev'><div class='k'>{name}</div><div class='mut'>{L('an', 'on') if on else L('aus', 'off')}</div>"
-                                f"<form method='post' action='{base}/steuern'><input type='hidden' name='i' value='{i}'>"
-                                f"<button class='sw{' on' if on else ''}' name='a' value='{'aus' if on else 'an'}' type='submit' "
-                                f"aria-label='{L('Ausschalten', 'Turn off') if on else L('Einschalten', 'Turn on')}'></button></form></div>")
-            out["steuerung"] = f"<div class='ctl'>{''.join(devs)}</div>"
-            quick.append(("#steuerung", "🎛️", L("Haus", "Home")))
-        elif phase == "vor":
-            out["steuerung"] = f"<p class='mut'>{L('Während eures Aufenthalts könnt ihr hier Heizung und Licht bedienen.', 'During your stay you can control heating and lights here.')}</p>"
     # --- Schnell-Rückmeldungen ---------------------------------------------------
     fbs = [(i, f) for i, f in enumerate(feedback_list(cfg)) if phase in f["phasen"].split(",")]
     if fbs:
@@ -731,10 +623,6 @@ def render(ctx: dict[str, Any]) -> str:
                                f"<input type='file' name='foto' accept='image/jpeg,image/png,image/webp'></label>"
                                f"<button class='btn sm' name='i' value='frei' type='submit'>✉️ {L('Senden', 'Send')}</button></div></form>"
                                f"<p class='mut'>{L('Geht direkt an uns – bei Problemen melden wir uns schnell.', 'Goes straight to us – if something is wrong we will get back quickly.')}</p>")
-    # --- Live ------------------------------------------------------------------
-    live = ctx.get("live") or []
-    if live:
-        out["live"] = "<div class='grid'>" + "".join(f"<div class='tile'><div class='k'>{esc(x['symbol'] or '')} {esc(x['label'])}</div><b class='num'>{esc(x['wert'])}</b></div>" for x in live) + "</div>"
     # --- Anleitungen, Hausregeln -----------------------------------------------
     guides = cfg.get("anleitungen") or []
     if guides:
@@ -865,7 +753,7 @@ def render(ctx: dict[str, Any]) -> str:
         if key in out:
             sections.append(f"<section id='{key}'><h2>{ico(sym)}{L(de, e)}</h2>{out[key]}</section>")
     # Tab-Leiste: Start + bis zu 4 wichtige vorhandene Bereiche
-    tab_pref = [("zugang", "🔑", L("Zugang", "Access")), ("steuerung", "🎛️", L("Haus", "Home")), ("anleitungen", "📘", L("Infos", "Info")),
+    tab_pref = [("anreise", "🧭", L("Anreise", "Arrival")), ("anleitungen", "📘", L("Infos", "Info")),
                 ("umgebung", "📍", L("Umgebung", "Explore")), ("faq", "❓", L("Fragen", "FAQ")), ("rueckmeldung", "💬", L("Kontakt", "Message")), ("kontakt", "☎️", L("Kontakt", "Contact"))]
     tabs.append(f"<a href='#top' class='on'><span>🏠</span>{L('Start', 'Home')}</a>")
     seen_labels = set()
@@ -927,7 +815,7 @@ class GuestGuide:
         self.c = coordinator
         self.entry_id = coordinator.config_entry.entry_id
         self.store: Store = Store(hass, 1, f"{DOMAIN}_gaestemappe_{self.entry_id}")
-        self.links: dict[str, dict[str, Any]] = {}  # {buchung_id | "vorschau:<apt>": {"token", "erstellt", "gesendet", "abgereist"}}
+        self.links: dict[str, dict[str, Any]] = {}  # {buchung_id | "vorschau:<apt>": {"hashes", "erstellt", "gesendet", "abgereist"}}
         self._unsubs: list[Callable[[], None]] = []
         self._wx: dict[str, tuple[float, list[dict[str, Any]]]] = {}
         # v1.21.0b19: Übersetzungen {Sprache: {Quelltext: Übersetzung}} (KI, gespeichert)
@@ -957,6 +845,14 @@ class GuestGuide:
         data = await self.store.async_load() or {}
         self.links = dict(data.get("links") or {})
         self.tr = dict(data.get("uebersetzungen") or {})
+        # HACS-Review: bisher im Klartext gespeicherte Token durch ihren Hash ersetzen (verschickte Links bleiben gültig)
+        old = [e for e in self.links.values() if "token" in e or "schaltungen" in e]
+        for e in old:
+            if tok := e.pop("token", None):
+                e["hashes"] = [*(e.get("hashes") or []), digest(tok)]
+            e.pop("schaltungen", None)
+        if old:
+            await self._save()
         if self.enabled:
             self._unsubs.append(async_track_time_interval(self.hass, self._tick, TICK))
 
@@ -967,9 +863,6 @@ class GuestGuide:
 
     async def _save(self) -> None:
         await self.store.async_save({"links": self.links, "uebersetzungen": self.tr})
-
-    async def ensure_saved(self) -> None:
-        await self._save()
 
     def base_url(self, internal_ok: bool = False) -> str | None:
         # v1.22.0b1 (#31): eigene Domain (Nabu-Casa-Custom-Domain oder Reverse-Proxy) hat Vorrang
@@ -984,26 +877,34 @@ class GuestGuide:
     def _record(self, booking_id: Any) -> dict[str, Any] | None:
         return next((r for r in self.c.records_all() if r["id"] == int(booking_id)), None)
 
-    def token_for(self, key: Any, create: bool = True) -> str | None:
-        cur = self.links.get(str(key))
-        if cur:
-            return cur["token"]
-        if not create:
+    def _issue(self, key: Any, base: str | None, keep: int) -> str | None:
+        """Neuen Link erzeugen; gespeichert wird nur der Hash. Frühere Links bleiben gültig (höchstens `keep`)."""
+        if not base:
             return None
         tok = secrets.token_urlsafe(24)
-        self.links[str(key)] = {"token": tok, "erstellt": dt_util.now().isoformat(timespec="seconds"), "gesendet": None}
-        return tok
+        entry = self.links.setdefault(str(key), {"erstellt": dt_util.now().isoformat(timespec="seconds"), "gesendet": None})
+        entry["hashes"] = [*(entry.get("hashes") or []), digest(tok)][-keep:]
+        return f"{base.rstrip('/')}{URL_PATH.format(token=tok)}"
 
-    def link_for(self, booking_id: int, create: bool = True) -> str | None:
-        base = self.base_url()
-        tok = self.token_for(booking_id, create)
-        return f"{base.rstrip('/')}{URL_PATH.format(token=tok)}" if base and tok else None
+    async def issue_link(self, booking_id: int) -> str | None:
+        """Neuer Link einer Buchung – Aufrufer prüft, dass ein Admin (oder dessen Automatik) ihn anfordert."""
+        link = self._issue(booking_id, self.base_url(), MAX_LINKS)
+        if link:
+            await self._save()
+        return link
 
-    def preview_link(self, apt: Any) -> str | None:
+    async def mark_sent(self, booking_id: int, stamp: str) -> None:
+        entry = self.links.get(str(booking_id))
+        if entry is not None and not entry.get("gesendet"):
+            entry["gesendet"] = stamp
+            await self._save()
+
+    async def preview_link(self, apt: Any) -> str | None:
         """Testansicht je Wohnung – auch über die interne URL (zum Testen zu Hause)."""
-        base = self.base_url(internal_ok=True)
-        tok = self.token_for(f"vorschau:{apt}")
-        return f"{base.rstrip('/')}{URL_PATH.format(token=tok)}" if base and tok else None
+        link = self._issue(f"vorschau:{apt}", self.base_url(internal_ok=True), MAX_PREVIEW_LINKS)
+        if link:
+            await self._save()
+        return link
 
     def info(self, booking_id: int) -> dict[str, Any]:
         r = self._record(booking_id)
@@ -1011,10 +912,10 @@ class GuestGuide:
             raise KeyError(booking_id)
         out: dict[str, Any] = {"aktiv": self.enabled, "externe_url": bool(self.base_url())}
         if not self.enabled or r.get("blockiert") or r.get("storniert"):
-            return {**out, "link": None}
+            return {**out, "link_moeglich": False}
         entry = self.links.get(str(booking_id)) or {}
         frm, until = valid_range(r, self.send_days)
-        return {**out, "link": self.link_for(booking_id), "gueltig_ab": frm.isoformat(), "gueltig_bis": until.isoformat(),
+        return {**out, "link_moeglich": bool(self.base_url()), "links": len(entry.get("hashes") or []), "gueltig_ab": frm.isoformat(), "gueltig_bis": until.isoformat(),
                 "gesendet": entry.get("gesendet"), "abgereist": entry.get("abgereist"),
                 "rueckmeldungen": (entry.get("rueckmeldungen") or [])[-10:], "anfragen": entry.get("anfragen") or {},
                 "extras": (entry.get("extras") or [])[-10:],
@@ -1098,7 +999,8 @@ class GuestGuide:
 
     def lookup(self, token: str, now: datetime) -> tuple[str, dict[str, Any], bool] | None:
         """(Schlüssel, Buchung, Testansicht?) zu einem gültigen Token – sonst None."""
-        key = next((k for k, v in self.links.items() if secrets.compare_digest(v.get("token", ""), token)), None)
+        want = digest(token)
+        key = next((k for k, v in self.links.items() if any(secrets.compare_digest(h, want) for h in v.get("hashes") or [])), None)
         if key is None:
             return None
         if key.startswith("vorschau:"):
@@ -1144,96 +1046,6 @@ class GuestGuide:
             self._wx[entity] = (_time.monotonic(), days)
         return [d for d in days if start <= d["tag"] <= end][:10]
 
-    def live(self, cfg: dict[str, Any], en: bool) -> list[dict[str, str]]:
-        out = []
-        for row in cfg.get("live") or []:
-            st = self.hass.states.get(row["entity"])
-            if st is None or st.state in ("unknown", "unavailable"):
-                continue
-            unit = st.attributes.get("unit_of_measurement") or ""
-            val = st.state
-            if st.domain in ("binary_sensor", "switch", "input_boolean", "light"):
-                val = ("on" if en else "an") if st.state == "on" else ("off" if en else "aus")
-            elif st.domain == "climate":
-                cur = st.attributes.get("current_temperature")
-                val, unit = (str(cur), "°C") if cur is not None else (st.state, "")
-            else:
-                try:
-                    val = f"{float(st.state):.1f}".rstrip("0").rstrip(".")
-                except ValueError:
-                    pass
-            label = (row.get("label_en") or row.get("label")) if en else row.get("label")
-            out.append({"label": label or str(st.attributes.get("friendly_name") or row["entity"]), "symbol": row.get("symbol") or "",
-                        "wert": f"{val} {unit}".strip()})
-        return out
-
-    def controls(self, cfg: dict[str, Any], en: bool) -> list[dict[str, Any]]:
-        out = []
-        for row in cfg.get("steuerung") or []:
-            st = self.hass.states.get(row["entity"])
-            if st is None or st.state in ("unknown", "unavailable"):
-                continue
-            label = ((row.get("label_en") or row.get("label")) if en else row.get("label")) or str(st.attributes.get("friendly_name") or row["entity"])
-            if st.domain == "climate":
-                try:
-                    soll = float(st.attributes.get("temperature"))
-                except (TypeError, ValueError):
-                    continue
-                cur = st.attributes.get("current_temperature")
-                out.append({"art": "klima", "label": label, "symbol": row.get("symbol") or "🌡️", "soll": soll,
-                            "min": row.get("min", 16), "max": row.get("max", 24),
-                            "ist": f"{float(cur):.1f} °C" if cur is not None else "–"})
-            else:
-                out.append({"art": "schalter", "label": label, "symbol": row.get("symbol") or "💡", "an": st.state == "on"})
-        return out
-
-    async def control(self, token: str, idx: int, action: str, now: datetime) -> bool:
-        """Gast schaltet: nur freigegebene Entität, nur während des Aufenthalts, begrenzt; Testansicht ohne Wirkung."""
-        found = self.lookup(token, now)
-        if not found:
-            return False
-        key, r, test = found
-        if test:
-            return True
-        cfg = self.cfg(r["wohnung_id"])
-        rows = cfg.get("steuerung") or []
-        if not 0 <= idx < len(rows):
-            return False
-        start, end = self._window(r)
-        entry = self.links.setdefault(key, {"token": token})
-        if not start <= now < end or entry.get("abgereist"):  # nach „Wir sind abgereist“ keine Steuerung mehr
-            return False
-        recent = [t for t in entry.get("schaltungen", []) if t > (now - timedelta(hours=1)).isoformat()]
-        if len(recent) >= CONTROL_LIMIT:
-            return False
-        row = rows[idx]
-        ent = row["entity"]
-        st = self.hass.states.get(ent)
-        if st is None:
-            return False
-        dom = ent.split(".")[0]
-        if dom == "climate":
-            if action not in ("plus", "minus"):
-                return False
-            try:
-                cur = float(st.attributes.get("temperature"))
-            except (TypeError, ValueError):
-                return False
-            new = min(max(cur + (0.5 if action == "plus" else -0.5), row.get("min", 16)), row.get("max", 24))
-            if new == cur:
-                return True
-            await self.hass.services.async_call("climate", "set_temperature", {"entity_id": ent, "temperature": new}, blocking=True)
-            detail: Any = new
-        else:
-            if action not in ("an", "aus"):
-                return False
-            await self.hass.services.async_call("homeassistant", "turn_on" if action == "an" else "turn_off", {"entity_id": ent}, blocking=True)
-            detail = action
-        entry["schaltungen"] = [*recent, now.isoformat(timespec="seconds")]
-        await self._save()
-        self.hass.bus.async_fire(EVENT_CONTROL, {"buchung_id": r["id"], "wohnung_id": r["wohnung_id"], "entity_id": ent, "wert": detail})
-        return True
-
     async def page(self, token: str, now: datetime, phase: str | None = None, lang: str | None = None) -> str | None:
         found = self.lookup(token, now)
         if not found:
@@ -1245,12 +1057,6 @@ class GuestGuide:
         start, end = self._window(r)
         en = not str(r.get("sprache") or "de").casefold().startswith("de")
         apt = ((self.c.data.apartments.get(r["wohnung_id"]) if self.c.data else None) or {}).get("name") or ""
-        doors = getattr(self.c, "doorcodes", None)
-        if test:
-            door = {"code": "123456", "status": "gesetzt", "von": (start - timedelta(hours=2)).isoformat(),
-                    "bis": (end + timedelta(hours=1)).isoformat()}
-        else:
-            door = doors.for_booking(r["id"]) if doors and doors.enabled else None
         ph = phase if (test and phase in PHASE_FIRST) else None
         fake_now = now
         if test and ph:  # Testansicht: Zeitpunkt passend zur gewählten Phase
@@ -1269,9 +1075,9 @@ class GuestGuide:
             offen = 120.0  # Testansicht: Beispielbetrag
         payment = {"offen": offen} if offen > 0 and (test or r.get("gruppe") == "Direkt") else {}
         extras_recent = entry.get("extra_zuletzt") and entry["extra_zuletzt"] >= (now - timedelta(minutes=10)).isoformat()
-        ctx = {"free": free, "payment": payment, "extras_sent": bool(extras_recent), "extend": extend, "rec": r, "apt": apt, "cfg": cfg, "door": door, "now": fake_now, "start": start, "end": end,
-               "base": URL_PATH.format(token=token), "weather": wx, "live": self.live(cfg, en), "test": test,
-               "controls": self.controls(cfg, en), "feedback_sent": bool(fb_recent),
+        ctx = {"free": free, "payment": payment, "extras_sent": bool(extras_recent), "extend": extend, "rec": r, "apt": apt, "cfg": cfg, "now": fake_now, "start": start, "end": end,
+               "base": URL_PATH.format(token=token), "weather": wx, "test": test,
+               "feedback_sent": bool(fb_recent),
                "phase": ph, "abgereist": entry.get("abgereist"), "can_depart": True}
         gl = guest_lang(r)
         if gl not in ("de", "en"):  # v1.21.0b19: andere Sprachen per KI – erst Texte sammeln, dann übersetzt rendern
@@ -1366,7 +1172,7 @@ class GuestGuide:
         key, r, test = found
         if test:
             return True
-        entry = self.links.setdefault(key, {"token": token})
+        entry = self.links[key]
         today_n = [t for t in entry.get("extra_anfragen", []) if t[:10] == now.date().isoformat()]
         if len(today_n) >= 10:
             return False
@@ -1414,7 +1220,7 @@ class GuestGuide:
         key, r, test = found
         if test:
             return True
-        entry = self.links.setdefault(key, {"token": token})
+        entry = self.links[key]
         asked = entry.setdefault("anfragen", {})
         if asked.get(art):
             return True
@@ -1459,7 +1265,7 @@ class GuestGuide:
             return False
         if test:
             return True
-        entry = self.links.setdefault(key, {"token": token})
+        entry = self.links[key]
         today = [t for t in entry.get("rueckmeldungen", []) if t["zeit"][:10] == now.date().isoformat()]
         if len(today) >= FEEDBACK_LIMIT:
             return False
@@ -1509,7 +1315,7 @@ class GuestGuide:
         start, end = self._window(r)
         if not (end.date() - timedelta(days=1) <= now.date() <= end.date()) or now < start:
             return False
-        entry = self.links.setdefault(key, {"token": token})
+        entry = self.links[key]
         if entry.get("abgereist"):
             return True
         entry["abgereist"] = now.isoformat(timespec="minutes")
@@ -1607,11 +1413,11 @@ class GuestGuide:
             entry = self.links.get(str(r["id"])) or {}
             if entry.get("gesendet"):
                 continue
-            link = self.link_for(r["id"])
             gl = guest_lang(r)
             tpl = (self.opts.get(CONF_GUIDE_MESSAGE) or DEFAULT_MESSAGE) if gl == "de" else (self.opts.get(CONF_GUIDE_MESSAGE_EN) or DEFAULT_MESSAGE_EN)
             if gl not in ("de", "en"):  # v1.21.0b19: Begleittext in der Sprache des Gastes
                 tpl = (await self.translations(gl, {tpl}, wait=120)).get(tpl, tpl)
+            link = await self.issue_link(r["id"])
             text = tpl.replace("{vorname}", r.get("vorname") or "").replace("{link}", link or "")
             try:
                 await self.c.client.send_message(r["id"], text)
@@ -1713,7 +1519,7 @@ class GuestGuideView(HomeAssistantView):
         ip = request.remote or "?"
         now = dt_util.now()
         valid = any(g.lookup(token, now) for g in _guides(self.hass))
-        if (blocked_ip(ip) and not valid) or part not in ("abreise", "anfrage", "steuern", "rueckmeldung"):
+        if (blocked_ip(ip) and not valid) or part not in ("abreise", "anfrage", "rueckmeldung"):
             return web.Response(status=429 if blocked_ip(ip) else 404, text="", headers=HEADERS)
         for guide in _guides(self.hass):
             if guide.lookup(token, now):
@@ -1735,13 +1541,6 @@ class GuestGuideView(HomeAssistantView):
                     except Exception as err:  # noqa: BLE001
                         _LOGGER.warning("Smoobu Gästemappe: Rückmeldung fehlgeschlagen: %s", err)
                     raise web.HTTPSeeOther(location=URL_PATH.format(token=token) + "#rueckmeldung", headers=HEADERS)
-                elif part == "steuern":
-                    form = await request.post()
-                    try:
-                        await guide.control(token, int(form.get("i") or -1), str(form.get("a") or ""), now)
-                    except Exception as err:  # noqa: BLE001 – Gast bekommt die Seite zurück, Fehler nur im Log
-                        _LOGGER.warning("Smoobu Gästemappe: Steuerung fehlgeschlagen: %s", err)
-                    raise web.HTTPSeeOther(location=URL_PATH.format(token=token) + "#steuerung", headers=HEADERS)
                 else:
                     form = await request.post()
                     art = str(form.get("art") or "")

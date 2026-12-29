@@ -1,4 +1,5 @@
 """v1.19.0: Türcodes – Zufall ohne triviale Codes, Gültigkeit, Smoobu-Notiz, Schloss-Adapter, Entitäten, Platzhalter."""
+from types import SimpleNamespace
 from datetime import datetime, time
 
 from pytest_homeassistant_custom_component.common import async_mock_service
@@ -79,15 +80,17 @@ async def test_ablauf_mit_zwave(hass, setup, aioclient_mock, hass_ws_client, has
         assert c1["code"] not in f"{s.state} {dict(s.attributes)}", s.entity_id
     # Neu erzeugen: alter Code raus, neuer rein (Recht „belegung“)
     ws = await hass_ws_client(hass)
-    res = (await _call(ws, 1, type="smoobu/doorcode/renew", reservation_id=1))["result"]["code"]
-    assert res["code"] != c1["code"] and clears[0].data == {"entity_id": "lock.haustuer", "code_slot": 10} and res["status"] == "gesetzt"
+    res = (await _call(ws, 1, type="smoobu/doorcode/renew", reservation_id=1))["result"]["stand"]
+    new = doors.for_booking(1)["code"]
+    assert "code" not in res and new != c1["code"] and clears[0].data == {"entity_id": "lock.haustuer", "code_slot": 10} and res["status"] == "gesetzt"
     got = (await _call(ws, 2, type="smoobu/doorcode/get", reservation_id=1))["result"]
-    assert got["aktiv"] and got["code"]["code"] == res["code"] and got["schloss"] == "zwave_js"
-    # Rolle Reinigung sieht keine Codes
-    hass.config_entries.async_update_entry(entry, options={**entry.options, "user_roles": {hass_read_only_user.id: "reinigung"}})
+    assert got["aktiv"] and "code" not in got["stand"] and new not in str(got) and got["schloss"] == "zwave_js"
+    # HACS-Review: nur Admins – auch die Rolle „Verwalter“ nicht
+    hass.config_entries.async_update_entry(entry, options={**entry.options, "user_roles": {hass_read_only_user.id: "verwalter"}})
     await hass.async_block_till_done()
     guest = await hass_ws_client(hass, hass_read_only_access_token)
-    assert (await _call(guest, 1, type="smoobu/doorcode/get", reservation_id=1))["error"]["code"] == "unauthorized"
+    for n, typ in enumerate(("doorcode/get", "doorcode/renew", "guide/get", "guide/link"), 1):
+        assert (await _call(guest, n, type=f"smoobu/{typ}", reservation_id=1))["error"]["code"] == "unauthorized"
     # Platzhalter beim Senden lokal ersetzt
     doors = entry.runtime_data.doorcodes
     code = doors.for_booking(2)["code"]
@@ -125,11 +128,11 @@ async def test_statischer_code(hass, setup, aioclient_mock, hass_ws_client):  # 
     aioclient_mock.put(f"{BASE}/api/reservations/1", json={})
     aioclient_mock.put(f"{BASE}/api/reservations/2", json={})
     # Prüfung in den Einstellungen
-    _vals, err = settings.validate(hass, entry, {"door_locks": {"123": {"typ": "kein", "modus": "statisch", "code": "12"}}}, None)
+    _vals, err = settings.validate(hass, entry, {"door_locks": {"123": {"typ": "kein", "modus": "statisch", "code": "12"}}}, SimpleNamespace(is_admin=True))
     assert err["door_locks"] == "invalid_static_code"
-    vals, err = settings.validate(hass, entry, {"door_locks": {"123": {"typ": "kein", "modus": "statisch", "code": " 4711 "}}}, None)
+    vals, err = settings.validate(hass, entry, {"door_locks": {"123": {"typ": "kein", "modus": "statisch", "code": " 4711 "}}}, SimpleNamespace(is_admin=True))
     assert not err and vals["door_locks"]["123"] == {"typ": "kein", "modus": "statisch", "code": "4711"}
-    vals, _ = settings.validate(hass, entry, {"door_locks": {"123": {"typ": "kein", "modus": "zufall", "code": "4711"}}}, None)
+    vals, _ = settings.validate(hass, entry, {"door_locks": {"123": {"typ": "kein", "modus": "zufall", "code": "4711"}}}, SimpleNamespace(is_admin=True))
     assert vals["door_locks"]["123"] == {"typ": "kein"}
 
     hass.config_entries.async_update_entry(entry, options={**entry.options, "door_code_enabled": True,
@@ -202,7 +205,7 @@ async def test_statisch_gueltig_und_naechster(hass, setup, aioclient_mock, hass_
     aioclient_mock.put(f"{BASE}/api/reservations/2", json={})
 
     def check(cfg):
-        return settings.validate(hass, entry, {"door_locks": {"123": {"typ": "kein", "modus": "statisch", "code": "4711", **cfg}}}, None)
+        return settings.validate(hass, entry, {"door_locks": {"123": {"typ": "kein", "modus": "statisch", "code": "4711", **cfg}}}, SimpleNamespace(is_admin=True))
 
     assert check({"ab": "2026-12-01", "bis": "2026-11-01"})[1]["door_locks"] == "invalid_static_dates"
     assert check({"bis": "2026-11-30", "naechster_code": "9876", "naechster_ab": "2026-11-30"})[1]["door_locks"] == "invalid_static_dates"
