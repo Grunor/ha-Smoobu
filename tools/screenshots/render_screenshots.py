@@ -118,7 +118,7 @@ def _shots(base: str, token: str, set_options) -> list[str]:
                                " return r && r.querySelector('[data-ttab=einrichtung]'); }", timeout=20000)
         page.locator("smoobu-overview-card").locator('.tchips [data-ttab="einrichtung"]').click()
         page.wait_for_timeout(600)
-        page.locator("smoobu-overview-card").locator("section.three > .panel").nth(2).screenshot(path=str(OUT / "wartet_einrichtung.png"))
+        page.locator("smoobu-overview-card").locator(".tasks").screenshot(path=str(OUT / "wartet_einrichtung.png"))
         done.append("wartet_einrichtung.png")
 
         # Ab hier: alle Neuerungen als gelesen, damit keine NEU-Markierungen in den übrigen Bildern stehen

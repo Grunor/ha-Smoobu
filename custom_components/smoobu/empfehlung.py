@@ -577,7 +577,7 @@ def _lastminute(records, prices, table: CostTable, factors, cfg: PriceConfig, to
         title = f"Last-Minute: {len(free)} freie Nächte – kein Rabatt empfohlen"
     raw = (f"{stats['anteil']} % der Buchungen kommen in den letzten {days} Tagen vor Anreise "
            f"(Erlös {stats['netto_lm']:.0f} € je Nacht gegen {stats['netto_frueh']:.0f} € bei früherer Buchung, "
-           f"Ø {stats['aufenthalt_lm']} Nächte)." if stats["netto_lm"] and stats["netto_frueh"] else "")
+           f"Ø {str(stats['aufenthalt_lm']).replace('.', ',')} Nächte)." if stats["netto_lm"] and stats["netto_frueh"] else "")
     adj = (f" Bereinigt um Kanal und Monat: {stats['bereinigt_prozent']:+.0f} % Erlös je Nacht "
            f"({stats['bereinigt_naechte']} Nächte)." if stats["bereinigt_prozent"] is not None else
            " Für einen bereinigten Vergleich (gleicher Kanal und Monat) gibt es noch zu wenige Buchungen.")

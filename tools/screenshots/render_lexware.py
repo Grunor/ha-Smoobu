@@ -114,7 +114,7 @@ def _shots(base: str, token: str, names: dict[str, str]) -> list[str]:
         if tab.count():
             tab.click()
             page.wait_for_timeout(400)
-        page.locator("smoobu-overview-card").locator("section.three > .panel").nth(2).screenshot(path=str(OUT / "lexware_wartet.png"))
+        page.locator("smoobu-overview-card").locator(".tasks").screenshot(path=str(OUT / "lexware_wartet.png"))
         done.append("lexware_wartet.png")
         # 4b) v1.20.0b3: Allgemein & Abruf → Module mit Schalter Lexware
         page.evaluate("([t, c, w]) => showCard(t, c, w)", ["smoobu-settings-card", {"tab": "allgemein"}, 1180])

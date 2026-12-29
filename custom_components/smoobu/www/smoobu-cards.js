@@ -22,7 +22,7 @@
  * der Ausgabe maskiert (esc), damit kein fremdes HTML ausgeführt wird.
  */
 
-const SMOOBU_CARDS_VERSION = "1.24.0";
+const SMOOBU_CARDS_VERSION = "2.0.0";
 
 // ---------------------------------------------------------------------------
 // Texte (Deutsch; Englisch für HA-Oberflächen in anderer Sprache)
@@ -237,6 +237,8 @@ const EN = {
   "NEU": "NEW", "Neu": "New", "Was ist neu": "What's new", "Alle als gelesen markieren": "Mark all as read", "Nur ungelesene": "Unread only",
   "Auch gelesene zeigen": "Show read ones too", "Einstellung": "Setting", "Neue Funktion": "New feature", "Einstellen": "Configure",
   "Ansehen": "View", "Alles gelesen.": "All read.", "Einrichtung": "Setup", "Neue Buchungen": "New bookings", "Gästemappe": "Guest guide", "Gästemappe öffnen": "Open guest guide", "Link kopieren": "Copy link", "an den Gast gesendet": "sent to the guest", "Wird automatisch gesendet ab": "Sent automatically from", "gültig": "valid", "Nicht automatisch gesendet – Platzhalter {{ gaestemappe }} in Antworten nutzen.": "Not sent automatically – use the placeholder {{ gaestemappe }} in replies.", "Keine externe URL in Home Assistant eingestellt (Einstellungen → System → Netzwerk) – ohne sie kann der Gast die Mappe nicht öffnen.": "No external URL set in Home Assistant (Settings → System → Network) – without it the guest cannot open the guide.", "Automatisch senden": "Send automatically", "Nachricht (EN)": "Message (EN)", "Per Smoobu-Nachricht an den Gast. Standard 0 = nicht automatisch (dann Platzhalter {{ gaestemappe }} in eigenen Antworten). Einschalten kann das nur ein Admin.": "As a Smoobu message to the guest. Default 0 = not automatically (then use the placeholder {{ gaestemappe }} in your replies). Only an admin can switch this on.",
+  "Sortieren": "Sort", "Neueste zuerst": "Newest first", "Älteste zuerst": "Oldest first", "Name A–Z": "Name A–Z", "Höchster Umsatz": "Highest revenue", "Offene Beträge": "Open amounts",
+  "Gast in der Liste auswählen, um den Verlauf zu lesen und zu antworten.": "Select a guest in the list to read the conversation and reply.", "Zahlungseingang, fehlende Anzahlung und offene Restzahlung am Anreisetag.": "Payment received, missing deposit and open balance on arrival day.", "Seiten": "Pages", "Nebenkostenabrechnung": "Utility bill",
   "Neuen Link erzeugen": "Create new link", "Der Link wird nur jetzt angezeigt – bei Bedarf einen neuen erzeugen.": "The link is only shown now – create a new one if needed.", "Bereits verschickte Links bleiben gültig.": "Links already sent stay valid.", "Der Code steht in der Notiz dieser Buchung in Smoobu. An den Gast: Platzhalter {{ turcode }}.": "The code is in this booking's note in Smoobu. To the guest: placeholder {{ turcode }}.", "Der Code wird hier nicht angezeigt. An den Gast: Platzhalter {{ turcode }}.": "The code is not shown here. To the guest: placeholder {{ turcode }}.", "Code steht in der Smoobu-Notiz – z. B. für eine Schlüsselbox.": "The code is in the Smoobu note – e.g. for a key box.", "{vorname} und {link} werden ersetzt.": "{vorname} and {link} are replaced.", "Für Gäste, deren Sprache nicht Deutsch ist.": "For guests whose language is not German.", "Hausregeln": "House rules", "Tipps": "Tips", "Anreise (EN)": "Arrival (EN)", "Hausregeln (EN)": "House rules (EN)", "Tipps (EN)": "Tips (EN)", "Netzname": "Network name", "WLAN": "Wi-Fi", "Adresse, Parken, Schlüssel/Türcode, Check-in": "Address, parking, key/door code, check-in", "z. B. Ruhezeiten, Müll, Rauchen": "e.g. quiet hours, waste, smoking", "Bäcker, Restaurants, Ausflüge": "Bakery, restaurants, trips", "Englische Texte (für Gäste mit anderer Sprache; leer = deutscher Text)": "English texts (for guests with another language; empty = German text)", "Je Buchung ein eigener Link auf eine moderne Seite: Aufenthalt, Anreise, Wetter, Anleitungen, Umgebung, Abreise. Home Assistant liefert sie ohne Anmeldung aus – dafür muss HA von außen erreichbar sein (Nabu Casa oder eigene Domain). Türcode und WLAN-Passwort stehen dort nicht: per Smoobu-Nachricht senden, z. B. automatisch mit dem Platzhalter {tuercode}.": "A personal link per booking to a modern page: stay, arrival, weather, how-tos, surroundings, departure. Home Assistant serves it without login – HA must be reachable from outside (Nabu Casa or own domain). Door code and Wi-Fi password are not shown there: send them by Smoobu message, e.g. automatically with the placeholder {tuercode}.",
   "Stammgast-Vorlieben": "Returning guest preferences", "Einwilligung des Gastes liegt vor": "Guest has given consent",
   "Nur lokal in Home Assistant gespeichert; Haken entfernen löscht alle Daten dieses Gastes.": "Stored locally in Home Assistant only; unticking deletes all data of this guest.",
@@ -627,7 +629,7 @@ const EN = {
   "als konstanten Wert übernehmen": "apply as constant value", "auf Vorjahresniveau": "at previous year's level",
   "bis dahin gebucht": "booked by then", "der Nächte": "of nights",
   "der Zeile": "of the row", "der dort gebuchten": "of those booked there",
-  "einstellbar unter Einstellungen → Reinigung & Zugang": "adjustable under Settings → Cleaning & access", "erfasst seit": "recorded since",
+  "einstellbar unter Einstellungen → Preise & Kanäle": "adjustable under Settings → Prices & channels", "erfasst seit": "recorded since",
   "erledigt von": "done by", "feste Monatswerte": "fixed monthly values",
   "freie Nächte im Zeitraum": "free nights in the period", "für": "for",
   "gebucht im": "booked in", "gebucht im Aufenthaltsjahr": "booked in the year of stay",
@@ -710,7 +712,7 @@ const priceName = (p) => { const m = PRICE_DE[p.typ]; return LANG === "de" && m 
 const GLOSSARY = {
   ADR: "Ø Umsatz je belegter Nacht",
   RevPAR: "Umsatz je verfügbarer Nacht = ADR × Auslastung",
-  "Erlös-RevPAR": "RevPAR after commission",
+  "Erlös-RevPAR": "Erlös (nach Provision) je verfügbarer Nacht",
   DB: "Deckungsbeitrag = Erlös − variable Kosten (Reinigung, Wäsche, Heizung, Warmwasser, Wasser, Strom)",
   "DB-RevPAR": "Deckungsbeitrag je verfügbarer Nacht",
   Untergrenze: "Basispreis, ab dem eine Buchung über diesen Kanal noch einen positiven Deckungsbeitrag bringt",
@@ -730,6 +732,9 @@ const GLOSSARY_EN = {
   n: "number of bookings the value is based on", "Vgl.": "comparison period", "Ø": "average", N: "nights",
   "Δ": "change vs. comparison", Pace: "booking pace: bookings on hand the same day before the stay",
   "P10–P90": "range covering 80 % of prior years' late bookings", KW: "calendar week",
+  DB: "contribution margin = revenue after commission − variable costs (cleaning, laundry, heating, hot water, water, power)",
+  "DB-RevPAR": "contribution margin per available night",
+  Untergrenze: "base price from which a booking via this channel still has a positive contribution margin",
 };
 const gloss = (keys) => `<div class="legend gloss">${keys.filter((k) => GLOSSARY[k]).map((k) =>
   `<span><b>${esc(k)}</b> = ${esc(LANG === "de" ? GLOSSARY[k] : GLOSSARY_EN[k])}</span>`).join("")}</div>`;
@@ -807,8 +812,8 @@ const APT_KEY = "smoobu-wohnung";
 const ALL = "alle";
 const PAL = {
   light: { bg: "#EEF1EF", surf: "#FFFFFF", surf2: "#F5F7F6", ink: "#17211D", mut: "#5B6964", line: "#DCE3E0",
-    acc: "#2F6B4F", accInk: "#FFFFFF", good: "#2F7D52", bad: "#C2413B", warn: "#B7791F", block: "#9AA6A1" },
-  dark: { bg: "#0F1513", surf: "#18201D", surf2: "#1F2925", ink: "#E5ECE8", mut: "#8E9D97", line: "#2A3530",
+    acc: "#2F6B4F", accInk: "#FFFFFF", good: "#24683F", bad: "#AD322D", warn: "#85540B", block: "#9AA6A1" },
+  dark: { bg: "#0F1513", surf: "#18201D", surf2: "#1F2925", ink: "#E5ECE8", mut: "#9DACA6", line: "#2A3530",
     acc: "#74C69D", accInk: "#0F1513", good: "#74C69D", bad: "#F08A80", warn: "#E9B65A", block: "#56625D" },
 };
 // Kanalfarben: an die Marken angelehnt, aber auf die Palette abgestimmt [hell, dunkel]
@@ -821,7 +826,7 @@ const CH_COLORS = {
 const CH_FALLBACK = [["#3F8F86", "#7CCBBE"], ["#A0527A", "#E58AC0"], ["#6B7A2E", "#B9C66A"], ["#4A62A8", "#8FA5EC"],
   ["#8C6A3F", "#D2AE7E"], ["#2E7D8F", "#73C0D2"]];
 const CSS_VARS = (p) => `--sm-bg:${p.bg};--sm-surf:${p.surf};--sm-surf2:${p.surf2};--sm-ink:${p.ink};--sm-muted:${p.mut};
-  --sm-line:${p.line};--sm-accent:${p.acc};--sm-acc-ink:${p.accInk};--sm-good:${p.good};--sm-bad:${p.bad};--sm-warn:${p.warn};
+  --sm-line:${p.line};--sm-accent:${p.acc};--sm-acc-ink:${p.accInk};--sm-good:${p.good};--sm-bad:${p.bad};--sm-warn:${p.warn};--sm-on-bad:${p === PAL.dark ? p.accInk : "#fff"};
   --sm-block:${p.block};`;
 
 // v1.17.1: Übergabe Übersicht → Belegungsplan (nur für diesen Tab, wird beim Lesen gelöscht)
@@ -845,7 +850,7 @@ const BETA = {
 };
 const beta = (id) => (BETA[id] ? `<span class="beta" title="${esc(`Beta (seit ${BETA[id][0]}): ${BETA[id][1]}`)}">BETA</span>` : "");
 // Für Dialoge mit Inline-Stilen (ohne Karten-CSS)
-const betaInline = (id) => (BETA[id] ? `<span title="${esc(`Beta (seit ${BETA[id][0]}): ${BETA[id][1]}`)}" style="display:inline-block;margin-left:6px;padding:1px 6px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.06em;vertical-align:2px;color:#B7791F;border:1px solid #B7791F">BETA</span>` : "");
+const betaInline = (id) => (BETA[id] ? `<span title="${esc(`Beta (seit ${BETA[id][0]}): ${BETA[id][1]}`)}" style="display:inline-block;margin-left:6px;padding:1px 6px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.06em;vertical-align:2px;color:var(--sm-warn);border:1px solid var(--sm-warn)">BETA</span>` : "");
 const BETA_LEX = beta("lexware");
 const LEX_STATUS = { keine: ["", "keine Rechnung"], entwurf: ["warn", "Entwurf"], offen: ["bad", "offen"],
   anzahlung_teilweise: ["warn", "Anzahlung unvollständig"], anzahlung: ["good", "Anzahlung erhalten"], bezahlt: ["good", "bezahlt"],
@@ -1079,13 +1084,13 @@ class SmoobuStore {
 // ---------------------------------------------------------------------------
 const BASE_CSS = `
   /* v1.20.0: BETA-Kennzeichnung für alle Karten (Lexware); im Dialog zusätzlich in DIALOG_CSS */
-  .beta { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 999px; font-size: .66rem; font-weight: 700;
+  .beta { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 999px; font-size: .7rem; font-weight: 700;
     letter-spacing: .06em; vertical-align: 2px; color: var(--sm-warn); border: 1px solid var(--sm-warn);
     background: color-mix(in srgb, var(--sm-warn) 12%, transparent); }
   .lexlist { display: grid; gap: 0; font-size: .88rem; }
   .lexpos { display: grid; gap: 4px; padding: 6px 0; border-bottom: 1px solid var(--sm-line); }
   /* v1.18.0: „NEU“-Markierung + Hervorhebung beim Ansprung */
-  .neu { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 999px; font-size: .64rem; font-weight: 700; letter-spacing: .06em;
+  .neu { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 999px; font-size: .7rem; font-weight: 700; letter-spacing: .06em;
     vertical-align: 2px; color: var(--sm-acc-ink); background: var(--sm-accent); cursor: pointer; }
   .neu-flash { outline: 2px solid var(--sm-accent) !important; outline-offset: 3px; border-radius: 8px; transition: outline-color .6s; }
   :host([panel]) { padding-left: clamp(8px, 2vw, 28px); padding-right: clamp(8px, 2vw, 28px); }
@@ -1125,7 +1130,7 @@ const BASE_CSS = `
   .badge.good { background: color-mix(in srgb, var(--sm-good) 13%, transparent); color: var(--sm-good); border-color: transparent; }
   .badge.bad { background: color-mix(in srgb, var(--sm-bad) 13%, transparent); color: var(--sm-bad); border-color: transparent; }
   .badge.warn { background: color-mix(in srgb, var(--sm-warn) 16%, transparent); color: var(--sm-warn); border-color: transparent; }
-  .ak { display: inline-grid; place-items: center; min-width: 26px; height: 19px; padding: 0 5px; border-radius: 5px; font-size: .68rem;
+  .ak { display: inline-grid; place-items: center; min-width: 26px; height: 19px; padding: 0 5px; border-radius: 5px; font-size: .7rem;
     font-weight: 700; font-style: normal; background: var(--sm-surf2); border: 1px solid var(--sm-line); color: var(--sm-ink);
     letter-spacing: .02em; margin-left: 7px; vertical-align: 1px; }
   select, input, textarea { font: inherit; font-size: .9rem; color: var(--sm-ink); background: var(--sm-surf);
@@ -1137,7 +1142,7 @@ const BASE_CSS = `
     cursor: pointer; background: var(--sm-accent); color: var(--sm-acc-ink); display: inline-flex; align-items: center; gap: 6px; }
   button.btn.flat, a.btn.flat { background: none; color: var(--sm-accent); border-color: var(--sm-line); }
   button.btn.flat:hover, a.btn.flat:hover { border-color: var(--sm-accent); }
-  button.btn.danger { background: var(--sm-bad); color: #fff; }
+  button.btn.danger { background: var(--sm-bad); color: var(--sm-on-bad); }
   button.btn:disabled { opacity: .5; cursor: default; }
   button:focus-visible, .chip:focus-visible { outline: 2px solid var(--sm-accent); outline-offset: 2px; }
   table { width: 100%; border-collapse: collapse; font-size: .86rem; }
@@ -1162,6 +1167,24 @@ const BASE_CSS = `
   .seg button[aria-pressed="true"] { background: var(--sm-ink); color: var(--sm-surf); font-weight: 600; }
   .lnk { color: var(--sm-accent); font-size: .86rem; font-weight: 500; cursor: pointer; background: none; border: 0; font-family: inherit; padding: 0; }
   .lnk:hover { text-decoration: underline; }
+  :focus-visible { outline: 2px solid var(--sm-accent); outline-offset: 2px; }
+  @media (max-width: 700px) {
+    ha-card { padding: 16px 14px; }
+    .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .tile { padding: 11px 12px; } .tile .v { font-size: 1.25rem; }
+  }
+  .legend span { white-space: normal !important; }
+  /* Finger statt Maus: größere Tippflächen */
+  @media (pointer: coarse) {
+    button.btn, a.btn, select, input:not([type=checkbox]):not([type=radio]) { min-height: 40px; }
+    .chip, .seg button, .tchips button { min-height: 36px; }
+    .step { width: 38px !important; height: 38px !important; }
+    .lnk { padding: 8px 4px; }
+    .btn.mini { min-height: 34px !important; }
+    .sw { overflow: visible; } .sw::before { content: ""; position: absolute; inset: -8px; }
+    summary { padding: 8px 0; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 `;
 
 function toast(msg) {
@@ -1347,6 +1370,7 @@ class SmoobuCard extends HTMLElement {
     this.shadowRoot.innerHTML = `<style>${vars}${BASE_CSS}${this.constructor.css || ""}</style><ha-card>${body}</ha-card>`;
     if (scroll) { const s = this.shadowRoot.querySelector(".scroll"); if (s) s.scrollLeft = scroll; }
     this.bind?.(this.shadowRoot);
+    a11y(this.shadowRoot);
     if (this._data) applyNews(this, this.shadowRoot); // v1.18.0
   }
   // v1.15.1: In Panel-Ansichten liegen die Karten ohne Rand am Fensterrand → Seitenabstand selbst setzen
@@ -1369,6 +1393,31 @@ class SmoobuCard extends HTMLElement {
   getGridOptions() { return { columns: 12, min_columns: 6 }; }
 }
 
+// Schmales Fenster (Handy) – für Diagramme und Listenlängen, die CSS allein nicht lösen kann
+const isNarrow = () => window.matchMedia?.("(max-width: 700px)").matches || false;
+// Schriftfarbe auf Akzent-Mischungen (Heatmaps, Saisonleiste): a = Anteil Akzentfarbe 0…1, mindestens gut lesbar
+const heatInk = (a) => (a > (DARK ? 0.56 : 0.86) ? `color:${DARK ? "#000" : "#fff"};` : `color:${DARK ? "#fff" : "#000"};`);
+// Reiterzeile am Handy: aktiven Reiter sichtbar machen (die Zeile wird bei jedem Zeichnen neu aufgebaut)
+function showActiveTab(nav, sel) {
+  const on = nav?.querySelector(sel);
+  if (on && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = on.offsetLeft - nav.offsetLeft - (nav.clientWidth - on.offsetWidth) / 2;
+}
+// Bedienung ohne Maus: Felder ohne Beschriftung benennen, anklickbare Zeilen fokussierbar machen (Enter/Leertaste)
+const CLICKABLE = "tr.click, .li.click, .ev.click, .item, .guest[data-id], .aptrow, .bar[data-id], .ex.click";
+function a11y(root) {
+  root.querySelectorAll("input, select, textarea").forEach((el) => {
+    if (el.type === "hidden" || el.getAttribute("aria-label") || el.title || el.labels?.length) return;
+    const row = el.closest("tr"), fld = el.closest(".fld")?.querySelector("label");
+    const name = (row?.cells?.[0]?.textContent || fld?.textContent || el.placeholder || "").trim().replace(/\s+/g, " ").slice(0, 80);
+    if (name) el.setAttribute("aria-label", name);
+  });
+  root.querySelectorAll(CLICKABLE).forEach((el) => { if (!el.hasAttribute("tabindex")) el.tabIndex = 0; });
+  if (root._a11y) return;
+  root._a11y = true;
+  root.addEventListener("keydown", (e) => {
+    if ((e.key === "Enter" || e.key === " ") && e.target.matches?.(CLICKABLE)) { e.preventDefault(); e.target.click(); }
+  });
+}
 // Kleine Bausteine
 // Richtung einer Nachricht eindeutig beschriften (v1.14.0): typ 1 = vom Gast, 2 = an den Gast
 function dirLabel(m) {
@@ -1576,7 +1625,7 @@ class SmoobuOverviewCard extends SmoobuCard {
     .tchips button { border: 1px solid var(--sm-line); background: none; font: inherit; font-size: .8rem; padding: 4px 10px; border-radius: 999px; cursor: pointer; color: var(--sm-muted); }
     .tchips button[aria-pressed="true"] { background: var(--sm-accent); border-color: var(--sm-accent); color: var(--sm-acc-ink); }
     .tchips button b { font-weight: 700; margin-left: 2px; }
-    .todo .tcat { display: inline-block; font-size: .68rem; font-weight: 650; text-transform: uppercase; letter-spacing: .04em; color: var(--sm-muted); margin-bottom: 2px; }
+    .todo .tcat { display: inline-block; font-size: .7rem; font-weight: 650; text-transform: uppercase; letter-spacing: .04em; color: var(--sm-muted); margin-bottom: 2px; }
     .todo .tact { display: inline-flex; gap: 10px; margin-left: auto; font-size: .78rem; }
     .todo .tact .lnk { color: var(--sm-muted); }
 
@@ -1589,7 +1638,7 @@ class SmoobuOverviewCard extends SmoobuCard {
     @media (max-width: 1000px) { .hero { grid-template-columns: 1fr; } }
     .h-state { display: flex; gap: 12px; align-items: center; color: var(--sm-muted); font-size: .92rem; margin-bottom: 8px; }
     .pill { font-weight: 650; font-size: .8rem; padding: 3px 10px; border-radius: 999px; white-space: nowrap; }
-    .pill.occ, .pill.dep { background: color-mix(in srgb, var(--sm-warn) 17%, transparent); color: var(--sm-warn); }
+    .pill.occ, .pill.dep { background: color-mix(in srgb, var(--sm-warn) 13%, transparent); color: var(--sm-warn); }
     .pill.chg, .pill.arr { background: color-mix(in srgb, var(--sm-bad) 14%, transparent); color: var(--sm-bad); }
     .pill.free { background: color-mix(in srgb, var(--sm-good) 14%, transparent); color: var(--sm-good); }
     .hero h1 { margin: 0; font-size: clamp(30px, 3.4vw, 44px); line-height: 1.06; font-weight: 650; letter-spacing: -.025em; }
@@ -1639,7 +1688,7 @@ class SmoobuOverviewCard extends SmoobuCard {
     .multi .bars { height: 44px; border-bottom: 1px solid var(--sm-line); }
     .mon { font-size: .76rem; font-weight: 650; color: var(--sm-muted); border-left: 1px solid var(--sm-line); padding-left: 5px; white-space: nowrap; height: 18px; }
     .day { text-align: center; padding: 4px 0 6px; display: flex; flex-direction: column; font-size: .74rem; line-height: 1.2; border-bottom: 1px solid var(--sm-line); }
-    .day .w { color: var(--sm-muted); font-size: .66rem; }
+    .day .w { color: var(--sm-muted); font-size: .7rem; }
     .day.we { background: var(--sm-surf2); }
     .day.today { color: var(--sm-accent); font-weight: 700; }
     .now { grid-row: 1; grid-column: 2 / 3; width: 2px; height: 100%; background: var(--sm-accent); z-index: 2; justify-self: start; margin-left: -1px; }
@@ -1654,7 +1703,7 @@ class SmoobuOverviewCard extends SmoobuCard {
       border-color: var(--sm-block); align-items: center; }
     .bn { font-size: .8rem; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .bs { font-size: .7rem; color: var(--sm-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .pr { font-size: .68rem; color: var(--sm-muted); text-align: center; padding-top: 4px; min-height: 18px; }
+    .pr { font-size: .7rem; color: var(--sm-muted); text-align: center; padding-top: 4px; min-height: 18px; }
     .pr.bad { color: var(--sm-bad); }
     /* Kennzahlen als eine Leiste */
     .kpis { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); background: var(--sm-surf); border: 1px solid var(--sm-line);
@@ -1670,9 +1719,20 @@ class SmoobuOverviewCard extends SmoobuCard {
     .spark polyline { fill: none; stroke: var(--sm-accent); stroke-width: 1.7; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
     .spark circle { fill: var(--sm-accent); }
     .spark polyline.cmp { stroke: var(--sm-muted); stroke-opacity: .45; stroke-width: 1.4; stroke-dasharray: 3 2; }
-    .three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sm-gap); }
-    @media (max-width: 1100px) { .three { grid-template-columns: 1fr 1fr; } }
-    @media (max-width: 700px) { .three { grid-template-columns: 1fr; } }
+    /* Aufgaben links (zweispaltig), Anreisen und freie Zeiträume rechts untereinander – keine leeren Kartenflächen */
+    .three { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: var(--sm-gap); align-items: start; }
+    .three .side { display: grid; gap: var(--sm-gap); min-width: 0; }
+    .todos { columns: 2; column-gap: 10px; } .todos .todo { break-inside: avoid; }
+    @media (max-width: 1100px) { .three { grid-template-columns: 1fr 1fr; } .todos { columns: 1; } }
+    @media (max-width: 700px) {
+      .three { grid-template-columns: minmax(0, 1fr); }
+      .li .m span { white-space: normal !important; }
+      /* Reihenfolge am Handy: Lage, Aufgaben, dann Plan, Zahlen, Listen */
+      .ov { display: flex; flex-direction: column; } .ov > * { min-width: 0; }
+      .three, .three .side { display: contents; }
+      .hero { order: 1; } .tasks { order: 2; margin-bottom: var(--sm-gap); } .band { order: 3; } .kpis { order: 4; }
+      .side .panel { order: 5; margin-bottom: var(--sm-gap); } .foot { order: 6; }
+    }
     .li { display: flex; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--sm-line); }
     .li:last-child { border-bottom: 0; }
     .li.click { cursor: pointer; } .li.click:hover b { color: var(--sm-accent); }
@@ -2217,30 +2277,30 @@ class SmoobuOverviewCard extends SmoobuCard {
     let shown = visible.filter((x) => sel === "alle" || x.cat === sel);
     const more = [];
     if (sel === "alle") {
-      const per = {};
-      shown = shown.filter((x) => { per[x.cat] = (per[x.cat] || 0) + 1; return per[x.cat] <= 2; });
-      for (const [k, l] of TASK_CATS) if (count(k) > 2) more.push(`<button class="lnk" data-ttab="${k}">${t(l)}: ${t("weitere")} ${count(k) - 2}</button>`);
+      const per = {}, lim = isNarrow() ? 1 : 2; // Handy: je Kategorie eine, Rest über „weitere“
+      shown = shown.filter((x) => { per[x.cat] = (per[x.cat] || 0) + 1; return per[x.cat] <= lim; });
+      for (const [k, l] of TASK_CATS) if (count(k) > lim) more.push(`<button class="lnk" data-ttab="${k}">${t(l)}: ${t("weitere")} ${count(k) - lim}</button>`);
     }
     const catLabel = Object.fromEntries(TASK_CATS);
     const todo = shown.map((x) => `<div class="todo ${x.cat === "nachrichten" ? "msg" : ""}" data-cat="${x.cat}">${sel === "alle" ? `<span class="tcat">${t(catLabel[x.cat])}</span>` : ""}${x.html}
         ${x.hint ? `<span class="tact"><button class="lnk" data-tdone="${esc(x.key)}" data-tcat="${x.cat}" title="${t("Als erledigt ausblenden")}">✓ ${t("Erledigt")}</button></span>` : `<span class="tact"><button class="lnk" data-tdone="${esc(x.key)}" data-tcat="${x.cat}" title="${t("Als erledigt ausblenden")}">✓ ${t("Erledigt")}</button>
-        <button class="lnk" data-tlater="${esc(x.key)}" data-tcat="${x.cat}" title="${t("Morgen wieder zeigen")}">${t("Später")}</button></span>`}</div></div>`).join("")
-      + (sel === "alle" || sel === "rechnungen" ? (later.length ? `<div class="sub" style="padding:4px 2px">${t("Später fällig")}: ${plural(later.length, t("Buchung"), t("Buchungen"))}, ${money(later.reduce((a, b) => a + b.offen, 0), cur, 2)}</div>` : "") : "")
-      + (more.length ? `<div class="sub" style="padding:4px 2px">${more.join(" · ")}</div>` : "")
+        <button class="lnk" data-tlater="${esc(x.key)}" data-tcat="${x.cat}" title="${t("Morgen wieder zeigen")}">${t("Später")}</button></span>`}</div></div>`).join("");
+    const todoFoot = (sel === "alle" || sel === "rechnungen" ? (later.length ? `<div class="sub" style="padding:4px 2px">${t("Später fällig")}: ${plural(later.length, t("Buchung"), t("Buchungen"))}, ${money(later.reduce((a, b) => a + b.offen, 0), cur, 2)}</div>` : "") : "")
+      + (more.length ? `<div class="sub" style="padding:4px 2px;display:flex;flex-wrap:wrap;gap:4px 14px">${more.join("")}</div>` : "")
       + (hidden ? `<div class="sub" style="padding:4px 2px">${hidden} ${t("erledigt bzw. später – ausgeblendet")}</div>` : "");
     return `<section class="three">
-      <div class="panel"><div class="ph"><h2>${t("Nächste Anreisen")}</h2></div>${arrivals || `<div class="done">${t("Keine Anreisen geplant.")}</div>`}</div>
-      <div class="panel"><div class="ph"><h2>${t("Freie Zeiträume")}</h2><span class="sub">${t("nächste")} ${this._config.gap_days} ${t("Tage")}</span></div>${gapRows || `<div class="done">${t("Keine Lücken.")}</div>`}</div>
-      <div class="panel"><div class="ph"><h2>${t("Wartet auf dich")}</h2></div>${chipsHtml}${todo || `<div class="done">✓ ${t("Alles erledigt.")}</div>`}</div></section>`;
+      <div class="panel tasks"><div class="ph"><h2>${t("Wartet auf dich")}</h2></div>${chipsHtml}${todo ? `<div class="todos">${todo}</div>` : `<div class="done">✓ ${t("Alles erledigt.")}</div>`}${todoFoot}</div>
+      <div class="side"><div class="panel"><div class="ph"><h2>${t("Nächste Anreisen")}</h2></div>${arrivals || `<div class="done">${t("Keine Anreisen geplant.")}</div>`}</div>
+      <div class="panel"><div class="ph"><h2>${t("Freie Zeiträume")}</h2><span class="sub">${t("nächste")} ${this._config.gap_days} ${t("Tage")}</span></div>${gapRows || `<div class="done">${t("Keine Lücken.")}</div>`}</div></div></section>`;
   }
 
   body(d) {
     const { month, ytd, today } = d;
-    if (!d.fin) return `${this.multi ? this.heroMulti(d) : this.heroSingle(d)}${this.band(d)}${this.lists(d)}`;
-    return `${this.multi ? this.heroMulti(d) : this.heroSingle(d)}${this.band(d)}${this.kpis(d)}${this.lists(d)}
+    if (!d.fin) return `<div class="ov">${this.multi ? this.heroMulti(d) : this.heroSingle(d)}${this.band(d)}${this.lists(d)}</div>`;
+    return `<div class="ov">${this.multi ? this.heroMulti(d) : this.heroSingle(d)}${this.band(d)}${this.kpis(d)}${this.lists(d)}
       <p class="foot">${t("Vergleich")}: ${monthName(today)} ${t("ggü. Buchungsstand am")} ${fdate(month.stichtag_vergleich)},
         ${t("Jahr ggü.")} ${fdate(ytd.vergleich?.von)}–${fdate(iso(addDays(D(ytd.vergleich?.bis || today), -1)))}. ${t("PP = Prozentpunkte")}.
-        ${t("Prognose")} = ${t("gebucht + Nachbuchungen wie im Vorjahr")}. ${t("Verläufe: kräftige Linie = letzte 12 Monate bzw. dieses Jahr, blasse Linie = Vorjahr.")}</p>`;
+        ${t("Prognose")} = ${t("gebucht + Nachbuchungen wie im Vorjahr")}. ${t("Verläufe: kräftige Linie = letzte 12 Monate bzw. dieses Jahr, blasse Linie = Vorjahr.")}</p></div>`;
   }
   bind(root) {
     root.querySelectorAll("[data-id]").forEach((el) => el.addEventListener("click", (e) => { e.stopPropagation(); this.openBooking(Number(el.dataset.id)); }));
@@ -2356,20 +2416,20 @@ class SmoobuTimelineCard extends SmoobuCard {
     .arow { display: grid; grid-template-columns: 78px 1fr; }
     .arow + .arow { border-top: 1px dashed var(--sm-line); }
     .days { position: relative; display: grid; grid-template-columns: repeat(31, 1fr); }
-    .c { height: 66px; border-left: 1px solid var(--sm-line); font-size: .7rem; padding: 3px 3px 0; cursor: pointer; position: relative;
+    .c { height: 78px; border-left: 1px solid var(--sm-line); font-size: .7rem; padding: 3px 3px 0; cursor: pointer; position: relative;
       color: var(--sm-muted); user-select: none; }
-    .multi .c { height: 54px; }
+    .multi .c { height: 70px; }
     .c.we { background: var(--sm-surf2); }
     .c.today { box-shadow: inset 0 0 0 2px var(--sm-accent); border-radius: 4px; }
     .c.today .d { color: var(--sm-accent); }
-    .c.past { opacity: .5; }
+    .c.past .d { color: var(--sm-muted); font-weight: 500; }
     .c.sel { background: color-mix(in srgb, var(--sm-accent) 22%, transparent); }
     .c.dep { box-shadow: inset 3px 0 0 var(--sm-accent); background: color-mix(in srgb, var(--sm-accent) 7%, transparent); } /* Abreisetag */
     .c.badgap { background: repeating-linear-gradient(45deg, color-mix(in srgb, var(--sm-bad) 14%, transparent) 0 4px, transparent 4px 8px); }
     .c.none { cursor: default; background: none; border-left-color: transparent; }
     .c .d { font-weight: 650; color: var(--sm-ink); }
     .c .p { position: absolute; bottom: 3px; left: 2px; right: 2px; text-align: center; }
-    .c .ms { position: absolute; bottom: 16px; left: 2px; right: 2px; text-align: center; font-size: .62rem; }
+    .c .ms { position: absolute; bottom: 16px; left: 2px; right: 2px; text-align: center; font-size: .7rem; }
     .bar { position: absolute; top: 22px; height: 24px; border-radius: 7px; font-size: .74rem; font-weight: 650; line-height: 22px;
       padding: 0 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; color: var(--sm-ink);
       background: color-mix(in srgb, var(--c) 18%, var(--sm-surf)); border: 1px solid color-mix(in srgb, var(--c) 55%, transparent); border-left: 4px solid var(--c); }
@@ -2379,6 +2439,7 @@ class SmoobuTimelineCard extends SmoobuCard {
     .bar.cr { border-top-right-radius: 0; border-bottom-right-radius: 0; }
     .bar.blocked { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--sm-block) 35%, transparent) 0 3px, transparent 3px 8px);
       border-color: var(--sm-block); color: var(--sm-muted); }
+    @media (max-width: 700px) { .head { gap: 6px; } .head h2 { flex: 1 0 100%; } }
     .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: .8rem; color: var(--sm-muted); margin-top: 12px; }
     .legend span { display: inline-flex; gap: 6px; align-items: center; }
     .hatch { background: repeating-linear-gradient(135deg, var(--sm-block) 0 2px, transparent 2px 5px); outline: 1px solid var(--sm-block); }
@@ -2546,7 +2607,7 @@ function confirmDialog(text) {
   return new Promise((resolve) => {
     const wrap = document.createElement("div");
     const p = PAL[DARK ? "dark" : "light"];
-    wrap.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:10002;display:flex;align-items:center;justify-content:center";
+    wrap.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:10002;display:flex;align-items:center;justify-content:center;padding:16px";
     wrap.innerHTML = `<div style="background:${p.surf};color:${p.ink};padding:22px;border-radius:16px;max-width:380px;font:15px/1.45 ${FONT_ATTR};border:1px solid ${p.line};box-shadow:0 12px 40px rgba(0,0,0,.3)">
       <div style="margin-bottom:18px">${esc(text)}</div><div style="display:flex;gap:8px;justify-content:flex-end">
       <button data-v="0" style="font:600 14px ${FONT_ATTR};padding:8px 16px;border-radius:999px;border:1px solid ${p.line};background:none;color:${p.acc};cursor:pointer">${t("Nein")}</button>
@@ -2555,7 +2616,18 @@ function confirmDialog(text) {
       const v = e.target?.dataset?.v;
       if (v !== undefined || e.target === wrap) { wrap.remove(); resolve(v === "1"); }
     });
+    const box = wrap.firstElementChild;
+    box.setAttribute("role", "alertdialog"); box.setAttribute("aria-modal", "true"); box.setAttribute("aria-label", text);
+    const back = document.activeElement;
+    // Escape schließt nur diese Rückfrage, nicht den Dialog darunter
+    const onKey = (e) => { if (e.key === "Escape") { e.stopImmediatePropagation(); wrap.remove(); } };
+    window.addEventListener("keydown", onKey, true);
+    new MutationObserver((_, ob) => {
+      if (wrap.isConnected) return;
+      ob.disconnect(); window.removeEventListener("keydown", onKey, true); back?.focus?.(); resolve(false);
+    }).observe(document.body, { childList: true });
     document.body.appendChild(wrap);
+    wrap.querySelector('[data-v="0"]').focus(); // „Nein“: Enter löst nichts versehentlich aus
   });
 }
 
@@ -3183,7 +3255,7 @@ class SmoobuBookingsCard extends SmoobuCard {
   static initialState = (c) => ({ period: c.period || "jahr", from: null, to: null, channels: [], status: c.status || [],
     search: "", sort: "anreise", dir: -1 });
   static css = `.toolbar input[type=search] { min-width: 180px; flex: 1 1 180px; }
-    td .dot { margin-right: 6px; } td.st ha-icon { color: var(--sm-muted); } tr.cx td { text-decoration: line-through; opacity: .6; }
+    td .dot { margin-right: 6px; } td.st ha-icon { color: var(--sm-muted); } tr.cx td { text-decoration: line-through; color: var(--sm-muted); }
     tr.bl td { color: var(--sm-muted); font-style: italic; }
     tr.grp td { background: var(--sm-surf2); color: var(--sm-ink); font-weight: 600; font-size: .8rem; letter-spacing: .02em;
       border-top: 2px solid var(--sm-line); padding-top: 10px; cursor: default; }
@@ -3192,7 +3264,21 @@ class SmoobuBookingsCard extends SmoobuCard {
     tr.grp td.lbl { white-space: nowrap; }
     .rep { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 999px; font-size: .74rem; font-weight: 600; white-space: nowrap;
       color: var(--sm-accent); background: color-mix(in srgb, var(--sm-accent) 12%, transparent); vertical-align: 1px; }
-    tr.grp td.n { font-variant-numeric: tabular-nums; }`;
+    .msort { display: none; }
+    /* Handy: jede Buchung als zweizeiliger Eintrag – Name und Betrag vorn, ohne seitliches Schieben */
+    @media (max-width: 700px) {
+      .msort { display: block; }
+      table, tbody, tfoot { display: block; } thead { display: none; }
+      td { border: 0; padding: 0; white-space: normal; }
+      tr[data-id] { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; padding: 11px 2px; border-bottom: 1px solid var(--sm-line); }
+      tr[data-id] td { display: none; } tr[data-id] td.g, tr[data-id] td.b, tr[data-id] td.when, tr[data-id] td.k { display: block; }
+      td.g { order: 1; font-weight: 650; font-size: .95rem; } td.b { order: 2; font-weight: 650; font-size: .95rem; }
+      td.when { order: 3; color: var(--sm-muted); } td.k { order: 4; text-align: right; color: var(--sm-muted); }
+      tr[data-id] td.o:not(:empty) { display: block; order: 5; grid-column: 1 / -1; text-align: left; }
+      tr.grp, tfoot tr { display: flex; justify-content: space-between; gap: 10px; padding: 9px 8px; background: var(--sm-surf2); border-radius: 8px; margin-top: 8px; }
+      tr.grp td, tfoot td { display: none; border: 0; padding: 0; } tr.grp td.lbl, tfoot td.lbl, tr.grp td.sb, tfoot td.sb { display: block; }
+    }
+    @media (min-width: 701px) { td.when { display: none; } }`;
   async load() {
     const apt = await this.apartment();
     const info = await this.store.getInfo();
@@ -3249,7 +3335,7 @@ class SmoobuBookingsCard extends SmoobuCard {
       const sm = (k) => list.reduce((a, b) => a + (b[k] || 0), 0);
       const n = sm("naechte");
       return `<td class="n">${num(n)}</td><td></td><td class="n">${num(sm("personen"))}</td><td></td>`
-        + `<td class="n">${money(sm("brutto"), cur)}</td><td class="n">${money(sm("kosten"), cur)}</td><td class="n">${money(sm("netto"), cur)}</td>`
+        + `<td class="n sb">${money(sm("brutto"), cur)}</td><td class="n">${money(sm("kosten"), cur)}</td><td class="n">${money(sm("netto"), cur)}</td>`
         + `<td class="n">${n ? money(sm("netto") / n, cur) : ""}</td><td class="n">${grp && !sm("offen") ? "" : money(sm("offen"), cur)}</td><td></td>`; // Trennzeile: „0 €“ offen weglassen
     };
     const nB = (n) => `${n} ${t(n === 1 ? "Buchung" : "Buchungen")}`;
@@ -3260,12 +3346,12 @@ class SmoobuBookingsCard extends SmoobuCard {
     const row = (b) => `<tr class="click ${b.storniert ? "cx" : ""} ${b.blockiert ? "bl" : ""}" data-id="${b.id}">
       <td class="st"><ha-icon icon="${STATUS_ICON[b.status]}" title="${t(b.status)}"></ha-icon></td>
       ${this.multi ? `<td>${codeTag(b.wohnung)}</td>` : ""}<td>${fdow(b.anreise)}</td><td>${fdow(b.abreise)}</td><td class="n">${b.naechte}</td>
-      <td>${b.blockiert ? `🔒 ${esc(b.sperre_titel || b.notiz || t("Gesperrt"))}` : esc(b.gast)}${b.hund ? " 🐕" : ""}${b.storniert ? "" : visitBadge(b)}</td>
+      <td class="when">${fdate(b.anreise)} – ${fdate(b.abreise)} · ${plural(b.naechte, t("Nacht"), t("Nächte"))}</td><td class="g">${b.blockiert ? `🔒 ${esc(b.sperre_titel || b.notiz || t("Gesperrt"))}` : esc(b.gast)}${b.hund ? " 🐕" : ""}${b.storniert ? "" : visitBadge(b)}</td>
       <td class="n">${b.blockiert ? "" : b.personen}</td>
-      <td><span class="dot" style="background:${colorOf(apt, b.kanal, b.blockiert)}"></span>${esc(chn(b.kanal))}</td>
-      <td class="n">${b.blockiert ? "" : money(b.brutto, cur, 2)}</td><td class="n">${b.blockiert ? "" : money(b.kosten, cur, 2)}</td>
+      <td class="k"><span class="dot" style="background:${colorOf(apt, b.kanal, b.blockiert)}"></span>${esc(chn(b.kanal))}</td>
+      <td class="n b">${b.blockiert ? "" : money(b.brutto, cur, 2)}</td><td class="n">${b.blockiert ? "" : money(b.kosten, cur, 2)}</td>
       <td class="n">${b.blockiert ? "" : money(b.netto, cur, 2)}</td><td class="n">${b.netto_pro_nacht ? money(b.netto_pro_nacht, cur) : ""}</td>
-      <td class="n">${b.offen > 0 ? `<span class="badge bad">${money(b.offen, cur, 2)}</span>` : ""}</td>
+      <td class="n o">${b.offen > 0 ? `<span class="badge bad">${isNarrow() ? `${t("Offen")} ` : ""}${money(b.offen, cur, 2)}</span>` : ""}</td>
       <td class="n">${b.vorlauf_tage ?? ""}</td></tr>`;
     // Je Gruppe eine Trennzeile: Name + Anzahl gültiger Buchungen, darunter spaltengenau die Summen wie in der Fußzeile
     const body = (this._groups || []).map((g) => {
@@ -3279,12 +3365,14 @@ class SmoobuBookingsCard extends SmoobuCard {
       <div class="toolbar">
         <input type="search" data-k="search" placeholder="${t("Suche")} (Name, E-Mail, Telefon, Notiz …)" value="${esc(s.search)}">
         ${periodSelect(s.period)}
+        <select class="msort" data-k="msort" aria-label="${t("Sortieren")}">${[["anreise", -1, "Neueste zuerst"], ["anreise", 1, "Älteste zuerst"], ["gast", 1, "Name A–Z"], ["brutto", -1, "Höchster Umsatz"], ["offen", -1, "Offene Beträge"]]
+          .map(([k, dir, l]) => `<option value="${k}|${dir}" ${s.sort === k && s.dir === dir ? "selected" : ""}>${t(l)}</option>`).join("")}</select>
         ${s.period === "custom" ? `<input type="date" data-k="from" value="${s.from || ""}"> – <input type="date" data-k="to" value="${s.to || ""}">` : ""}
       </div>
       <div class="toolbar">${channelChips(apt, s.channels)}</div>
       <div class="toolbar">${statusChips}</div>
       <div class="scroll"><table><thead><tr>${head}</tr></thead><tbody>${body || `<tr><td colspan="14" class="empty">${t("Keine Daten")}</td></tr>`}</tbody>
-      <tfoot><tr><td colspan="${this.multi ? 4 : 3}">${t("Summe")}: ${nB(valid.length)}</td>${sumCells(valid)}</tr></tfoot></table></div>`;
+      <tfoot><tr><td class="lbl" colspan="${this.multi ? 4 : 3}">${t("Summe")}: ${nB(valid.length)}</td>${sumCells(valid)}</tr></tfoot></table></div>`;
   }
   bind(root) {
     const s = this._state;
@@ -3294,6 +3382,7 @@ class SmoobuBookingsCard extends SmoobuCard {
       // gleiche Spalte: Richtung umkehren; neue Spalte: Datum absteigend, sonst aufsteigend
       this.setState({ sort: k, dir: s.sort === k ? -s.dir : BOOKING_DATE_COLS.has(k) ? -1 : 1 });
     }));
+    root.querySelector('[data-k="msort"]')?.addEventListener("change", (e) => { const [k, dir] = e.target.value.split("|"); this.setState({ sort: k, dir: Number(dir) }); });
     root.querySelectorAll("[data-st]").forEach((el) => el.addEventListener("click", () => this.setState({ status: toggleChannel(s.status, el.dataset.st) })));
     root.querySelectorAll("[data-ch]").forEach((el) => el.addEventListener("click", () => this.setState({ channels: toggleChannel(s.channels, el.dataset.ch) })));
     const search = root.querySelector('[data-k="search"]');
@@ -3329,7 +3418,7 @@ function niceMax(v) {
 function barChart({ labels, stacks, line, fmt, unit, daily, extra = [], starts = [] }) {
   daily = daily || unit === "tag";
   const weekly = unit === "woche";
-  const W = 800, H = 260, L = 56, R = 8, T = 10, B = 28;
+  const W = isNarrow() ? 400 : 800, H = 260, L = 56, R = 8, T = 10, B = 28;
   const n = labels.length || 1;
   const sums = labels.map((_, i) => stacks.reduce((a, s) => a + (s.values[i] || 0), 0));
   const max = niceMax(Math.max(...sums, ...(line?.values || [0]), ...extra.flatMap((e) => e.values || [0])) * 1.05);
@@ -3341,7 +3430,7 @@ function barChart({ labels, stacks, line, fmt, unit, daily, extra = [], starts =
     svg += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="currentColor" stroke-opacity=".12"/>
       <text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="currentColor" fill-opacity=".6">${fmt(v)}</text>`;
   }
-  const step = daily || weekly ? Math.ceil(n / 15) : 1;
+  const step = daily || weekly ? Math.ceil(n / (W < 800 ? 7 : 15)) : Math.ceil(n / (W < 800 ? 12 : 24));
   labels.forEach((lab, i) => {
     const x = L + i * bw;
     let acc = 0;
@@ -3351,7 +3440,7 @@ function barChart({ labels, stacks, line, fmt, unit, daily, extra = [], starts =
       if (v <= 0) continue;
       const y1 = y(acc + v), y0 = y(acc);
       svg += `<rect x="${x + bw * 0.16}" y="${y1}" width="${bw * 0.68}" height="${Math.max(y0 - y1, 0)}" fill="${s.color}" rx="3"/>`;
-      parts.push(`${s.name}: ${fmt(v)}`);
+      parts.push(`${chn(s.name)}: ${fmt(v)}`);
       acc += v;
     }
     const lbl = weekly ? `${t("KW")} ${Number(lab.slice(6))}` : daily ? fdate(lab, { day: "2-digit", month: "2-digit" }) : D(`${lab}-01`).toLocaleDateString(locale(), { month: "short" });
@@ -3576,7 +3665,7 @@ class SmoobuAnalyticsCard extends SmoobuCard {
     .split { display: grid; grid-template-columns: minmax(0, 1fr) 200px; gap: 16px; align-items: center; }
     @media (max-width: 700px) { .split { grid-template-columns: 1fr; } }
     .share { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: .8rem; }
-    .bar-in { height: 5px; border-radius: 3px; background: var(--sm-accent); margin-top: 3px; }
+    .bar-in { height: 5px; border-radius: 3px; background: var(--sm-accent); margin: 3px 0 0 auto; }
     .grid { margin-bottom: 4px; }
     .tip { min-height: 1.2em; font-size: .82rem; color: var(--sm-muted); margin-top: 4px; }
     .ins li { margin: 4px 0; } .ins { padding-left: 18px; margin: 4px 0; }
@@ -3588,7 +3677,7 @@ class SmoobuAnalyticsCard extends SmoobuCard {
     .legend b { font-weight: 600; } .legend em { font-style: normal; color: var(--sm-muted); }
     /* v1.17.0: Mini-Balken Wochentage in der Kachel */
     .wk { display: flex; gap: 3px; align-items: flex-end; height: 26px; margin-top: 6px; }
-    .wk div { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 1px; font-size: .62rem; color: var(--sm-muted); }
+    .wk div { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 1px; font-size: .7rem; color: var(--sm-muted); }
     .wk div i { display: block; width: 100%; border-radius: 2px; background: var(--sm-accent); opacity: .45; min-height: 2px; }
     .wk div.we i { opacity: 1; }
     td .sub2 { display: block; font-size: .72rem; color: var(--sm-muted); }
@@ -3802,7 +3891,7 @@ class SmoobuAnalyticsCard extends SmoobuCard {
     const stackTotal = stacks.reduce((a, st) => a + st.values.reduce((x, y) => x + y, 0), 0);
     const legendHtml = `<div class="legend">${stacks.map((st) => {
       const v = st.values.reduce((x, y) => x + y, 0);
-      return `<span><i style="background:${st.color}"></i>${esc(st.name)} <b>${fmt(v)}</b><em>${stackTotal ? pct((v / stackTotal) * 100, 0) : ""}</em></span>`;
+      return `<span><i style="background:${st.color}"></i>${esc(chn(st.name))} <b>${fmt(v)}</b><em>${stackTotal ? pct((v / stackTotal) * 100, 0) : ""}</em></span>`;
     }).join("")}</div>`;
     const many = (r.vergleiche || []).length > 1;
     const line = c?.reihe?.[m] ? { values: c.reihe[m], label: many ? periodName(c.von, c.bis) : t(cmpLabel) } : null;
@@ -3903,7 +3992,7 @@ class SmoobuAnalyticsCard extends SmoobuCard {
 // v1.16.0: Antwortstatus + KI-Vorschlag – gemeinsam für Posteingang und Buchungsdialog
 const REPLY_CSS = `
   .pending { display: inline-block; margin-top: 2px; padding: 1px 8px; border-radius: 999px; font-size: .75rem; font-weight: 600;
-    background: var(--sm-bad); color: #fff; }
+    background: var(--sm-bad); color: var(--sm-on-bad); }
   .done { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: .75rem; font-weight: 600;
     background: color-mix(in srgb, var(--sm-good) 18%, transparent); color: var(--sm-good); }
   .noreply { display: flex; gap: 8px; align-items: center; margin: 4px 0 8px; flex-wrap: wrap; }
@@ -3942,7 +4031,7 @@ const aiCtlHtml = (ai, allowed, reason, thinking) => {
 };
 const DIALOG_CSS = `
   /* v1.18.0: Umbuchen (+ BETA-Kennzeichnung, später entfernen) */
-  .beta { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 999px; font-size: .66rem; font-weight: 700;
+  .beta { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 999px; font-size: .7rem; font-weight: 700;
     letter-spacing: .06em; vertical-align: 2px; color: var(--sm-warn); border: 1px solid var(--sm-warn);
     background: color-mix(in srgb, var(--sm-warn) 12%, transparent); }
   .mvbox { margin-top: 10px; padding: 10px 12px; border: 1px dashed var(--sm-line); border-radius: var(--sm-rs); display: grid; gap: 8px; }
@@ -3961,7 +4050,8 @@ const DIALOG_CSS = `
   .msgs { display: flex; flex-direction: column; gap: 8px; max-height: 360px; overflow-y: auto; padding: 4px; }
   .msg { max-width: 85%; padding: 9px 13px; border-radius: 14px; font-size: .9rem; white-space: pre-wrap; word-break: break-word;
     background: var(--sm-surf2); border: 1px solid var(--sm-line); align-self: flex-start; }
-  .msg.out { align-self: flex-end; background: color-mix(in srgb, var(--sm-accent) 18%, transparent); }
+  .msg.out { align-self: flex-end; background: color-mix(in srgb, var(--sm-accent) 13%, transparent); }
+  @media (pointer: coarse) { .x { min-width: 44px; min-height: 44px; margin: -8px -10px 0 0; } }
   .msg .h { font-size: .72rem; color: var(--sm-muted); margin-bottom: 2px; }
   .acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--sm-line); }
   a { color: var(--sm-accent); }
@@ -4043,7 +4133,7 @@ class SmoobuBookingDialog extends HTMLElement {
     const vars = `:host { ${CSS_VARS(PAL[DARK ? "dark" : "light"])} --sm-scheme: ${DARK ? "dark" : "light"}; }`;
     const multi = (this.store.info?.wohnungen || []).length > 1;
     const code = multi && d?.buchung ? codeTag(aptCode(this.store.info, d.buchung.wohnung_id)) : "";
-    this.shadowRoot.innerHTML = `<style>${vars}${BASE_CSS}${DIALOG_CSS}${REPLY_CSS}</style><div class="back"><div class="dlg">
+    this.shadowRoot.innerHTML = `<style>${vars}${BASE_CSS}${DIALOG_CSS}${REPLY_CSS}</style><div class="back"><div class="dlg" role="dialog" aria-modal="true" aria-label="${t("Buchung")}">
       <div class="top"><h2>${d?.buchung ? (d.buchung.blockiert ? `🔒 ${t("Sperrzeit")}${d.buchung.sperre_titel ? `: ${esc(d.buchung.sperre_titel)}${beta("sperre_titel")}` : ""}` : esc(d.buchung.gast)) + (d.buchung.hund ? " 🐕" : "") + code : t("Details")}</h2>
       <button class="x" data-act="close" aria-label="close">×</button></div>${inner}</div></div>`;
     this.bind();
@@ -4213,7 +4303,7 @@ class SmoobuBookingDialog extends HTMLElement {
           b.offen > 0 && ["Restbetrag", `<b style="color:var(--sm-bad)">${money(b.offen, cur, 2)}</b>`],
           b.kurtaxe && ["Kurtaxe", money(b.kurtaxe, cur, 2)],
         ])}${this.priceEdit ? this.priceForm(b) : ""}${this.payHtml(b)}</div>${this.lexHtml(b)}` : ""}
-        <div><h3>${t("Notiz")}</h3><textarea data-k="notice">${esc(b.notiz || "")}</textarea>
+        <div><h3>${t("Notiz")}</h3><textarea data-k="notice" aria-label="${t("Notiz")}">${esc(b.notiz || "")}</textarea>
           <div class="row"><button class="btn flat" data-act="notice">${t("Speichern")}</button></div>
           ${b.assistent_notiz ? `<div class="sub" style="margin-top:8px;white-space:pre-wrap">${esc(b.assistent_notiz)}</div>` : ""}</div>
       </div>
@@ -4802,9 +4892,12 @@ class SmoobuInboxCard extends SmoobuCard {
     .item.open.on, .item.open:hover { background: color-mix(in srgb, var(--sm-bad) 18%, transparent); }
     .item.open b { color: var(--sm-bad); }
     /* v1.14.0: „Keine Antwort nötig“ – klein in der Liste, normal im Verlauf (gemeinsam: REPLY_CSS) */
-    .btn.mini { padding: 2px 8px; font-size: .75rem; min-height: 0; margin: 2px 0 0 6px; }
+    .btn.mini { padding: 3px 10px; font-size: .75rem; min-height: 28px; }
+    .iact { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 5px; }
+    @media (max-width: 700px) { .wrap.nosel > .right { display: none; } }
+    .pick { display: grid; place-items: center; min-height: 260px; text-align: center; color: var(--sm-muted); border: 1px dashed var(--sm-line); border-radius: var(--sm-r); padding: 20px; }
     ${REPLY_CSS}
-    .opencount { padding: 2px 10px; border-radius: 999px; font-size: .85rem; font-weight: 600; background: var(--sm-bad); color: #fff; }
+    .opencount { padding: 2px 10px; border-radius: 999px; font-size: .85rem; font-weight: 600; background: var(--sm-bad); color: var(--sm-on-bad); }
     .last { padding: 12px 14px; border-radius: var(--sm-rs); border-left: 4px solid var(--sm-accent); margin-bottom: 14px;
       background: var(--sm-surf2); cursor: pointer; white-space: pre-wrap; }
     ${DIALOG_CSS.replace(/\.back[^}]+}|\.dlg[^}]+}/g, "")}
@@ -4876,10 +4969,10 @@ class SmoobuInboxCard extends SmoobuCard {
       return `<div class="item ${s.sel === b.id ? "on" : ""} ${op ? "open" : ""}" data-rid="${b.id}">
       <span class="dot" style="background:${colorOf(apt, b.kanal)}"></span><div class="grow"><b>${esc(b.gast)}</b>${b.hund ? " 🐕" : ""}${this.code(b)}
       <div class="sub">${fdate(b.anreise)} – ${fdate(b.abreise)} · ${t(b.status)}</div>
-      ${op ? `<span class="pending">💬 ${t("Antwort offen")}</span><button class="btn flat mini" data-noreply="${b.id}" title="${t("Keine Antwort nötig")}">✓ ${t("Keine Antwort nötig")}</button>` : ""}</div></div>`; }).join("");
+      ${op ? `<div class="iact"><span class="pending" style="margin:0">💬 ${t("Antwort offen")}</span><button class="btn flat mini" data-noreply="${b.id}" title="${t("Keine Antwort nötig")}">✓ ${t("Keine Antwort nötig")}</button></div>` : ""}</div></div>`; }).join("");
     const th = s.thread;
     const msgs = th ? newestFirst(th.nachrichten).map((m) => `<div class="msg ${Number(m.typ) === 2 ? "out" : ""}"><div class="h">${dirLabel(m)} ${m.zeit ? esc(fdate(m.zeit, DT_FMT)) : ""} ${m.betreff ? "· " + esc(m.betreff) : ""}</div>${msgHtml(m.text)}</div>`).join("") : "";
-    const right = !s.sel ? `<div class="empty">← ${t("Gast")}</div>`
+    const right = !s.sel ? `<div class="pick">💬<br>${t("Gast in der Liste auswählen, um den Verlauf zu lesen und zu antworten.")}</div>`
       : s.loadingThread ? `<div class="empty">${t("Laden …")}</div>`
       : `${th?.fehler ? `<div class="err">${esc(th.fehler)}</div>` : ""}
         <div class="row"><b class="grow">${esc(th?.buchung?.gast || "")}</b><button class="btn flat" data-act="detail">${t("Details")}</button></div>
@@ -4890,7 +4983,7 @@ class SmoobuInboxCard extends SmoobuCard {
         <div class="row">${aiCtlHtml(s.ai, s.aiAllowed, s.aiReason, s.thinking)}
           <span class="grow"></span><button class="btn" data-act="send">✉ ${t("Senden")}</button></div>` : `<div class="sub">🔒 ${t("Antworten nur mit dem Recht „Antworten“")}</div>`}`;
     return `<div class="head"><h2>${esc(this._config.title || t("Posteingang"))}</h2>${openCount ? `<span class="opencount">💬 ${openCount} ${t("warten auf Antwort")}</span>` : ""}</div>${lastHtml}
-      <div class="wrap"><div>${items || `<div class="empty">${t("Keine Daten")}</div>`}</div><div>${right}</div></div>`;
+      <div class="wrap ${s.sel ? "" : "nosel"}"><div>${items || `<div class="empty">${t("Keine Daten")}</div>`}</div><div class="right">${right}</div></div>`;
   }
   bind(root) {
     root.querySelectorAll("[data-rid]").forEach((el) => el.addEventListener("click", () => el.dataset.rid && this.select(Number(el.dataset.rid))));
@@ -4937,7 +5030,8 @@ class SmoobuAssistantCard extends SmoobuCard {
     .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0 12px; }
     .kn { border: 1px solid var(--sm-line); border-radius: var(--sm-rs); padding: 12px 14px; margin-bottom: 8px; }
     .kn.vorschlag { border-color: var(--sm-warn); background: color-mix(in srgb, var(--sm-warn) 8%, transparent); }
-    .kn.aus { opacity: .55; }
+    .kn.aus { opacity: .75; }
+    .kn .row { gap: 8px; } @media (max-width: 700px) { .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } .kn .btn.flat { padding: 7px 11px; } }
     .kn .t { font-weight: 600; } .kn .x { white-space: pre-wrap; font-size: .88rem; margin-top: 4px; }
     .kn input[data-f="thema"] { width: 100%; box-sizing: border-box; margin-bottom: 6px; }
     .ex { border-bottom: 1px solid var(--sm-line); padding: 8px 0; font-size: .85rem; }
@@ -4970,7 +5064,7 @@ class SmoobuAssistantCard extends SmoobuCard {
           <span class="grow"></span><button class="btn flat" data-a="cancel">${t("Abbrechen")}</button><button class="btn" data-a="save">${t("Speichern")}</button></div></div>`
       : `<div class="kn ${w.status}" data-id="${w.id}"><div class="row"><span class="t grow">${esc(w.thema)}${w.vertraulich ? " 🔒" : ""}</span>
           ${w.status === "vorschlag" ? `<span class="badge warn">${t("Vorschlag")} · ${esc(t(SOURCE_LABEL[w.quelle] || w.quelle))}</span><button class="btn" data-a="ok">✓ Freigeben</button>` : `<span class="badge">${t(KSTATUS_LABEL[w.status] || w.status)}</span>`}
-          <button class="btn flat" data-a="edit">✎</button><button class="btn flat" data-a="del">🗑</button></div>
+          <button class="btn flat" data-a="edit" title="${t("Bearbeiten")}" aria-label="${t("Bearbeiten")}: ${esc(w.thema)}">✎</button><button class="btn flat" data-a="del" title="${t("Löschen")}" aria-label="${t("Löschen")}: ${esc(w.thema)}">🗑</button></div>
           <div class="x">${esc(w.text) || '<span class="muted">(noch kein Text – bitte ergänzen)</span>'}</div></div>`;
     return `<div class="toolbar"><input type="search" data-k="filter" placeholder="${t("Suche")}" value="${esc(this._state.filter)}" style="flex:1">
       <button class="btn" data-a="new">+ Eintrag</button></div>${ed === "neu" ? row({ id: "neu", thema: "", text: "", status: "aktiv" }) : ""}
@@ -5381,7 +5475,7 @@ function vbars(items, { W = 420, H = 190, fmt = (v) => num(v), color = "var(--sm
 }
 
 // Mehrreihen-Diagramm für den Baukasten: Balken (gestapelt bei Aufteilung) oder Linien, eine y-Achse
-function seriesChart({ labels, series, kind, fmt, W = 800, H = 240 }) {
+function seriesChart({ labels, series, kind, fmt, W = isNarrow() ? 400 : 800, H = 240 }) {
   const L = 60, R = 10, T = 12, B = 28;
   const n = Math.max(labels.length, 1);
   const stacked = kind === "balken";
@@ -5461,7 +5555,7 @@ function bookingCalendar(card, d, m, controls) {
       const a = 0.06 + 0.84 * Math.min(1, share / 50);
       const dist = ahead(r, c);
       if (dist >= 2 && share >= 12 && nOf(r, c) >= 2) hints.push({ r: ri, c: ci, share, dist, colShare });
-      html += `<div class="c${nOf(r, c) < 5 ? " low" : ""}${diag}" style="background:color-mix(in srgb, var(--sm-accent) ${Math.round(a * 100)}%, var(--sm-surf));${a > 0.55 ? "color:var(--sm-acc-ink);" : ""}"
+      html += `<div class="c${nOf(r, c) < 5 ? " low" : ""}${diag}" style="background:color-mix(in srgb, var(--sm-accent) ${Math.round(a * 100)}%, var(--sm-surf));${heatInk(a)}"
         data-tip="${esc(`${t("Gebucht im")} ${t(MON_LONG[ri])} ${t("für")} ${t(MON_LONG[ci])}${dist ? ` (${dist} ${dist === 1 ? t("Monat") : t("Monate")} ${t("voraus")})` : ` (${t("gleicher Monat")})`}\n${fmtV(v)} ${t(unitWord)} · n = ${nOf(r, c)}\n= ${pct(share, 0)} ${t("von allem, was im")} ${t(MON_LONG[ri])} ${t("gebucht wird")}\n= ${pct(colShare, 0)} ${t("aller")} ${t(unitWord)} ${t("im")} ${t(MON_LONG[ci])}`)}">${pct(share, 0)}</div>`;
     });
     const top = months.map((c, ci) => [ci, val(r, c)]).filter(([, v]) => v).sort((x, y) => y[1] - x[1]).slice(0, 3)
@@ -5656,7 +5750,7 @@ ${t("Erlös je € Basispreis")}: ${num(k.netto_je_euro, 2)}`)}">
             const free = (h.naechte || []).map((x) => x.datum);
             if (h.aufschlag_prozent && free.length) extra += `<div class="row" style="margin-top:5px">${applyBtn(`+${h.aufschlag_prozent} % ${t("auf die freien Nächte")} …`, {
               title: h.titel, grund: h.text, vorgabe: { tage: free, prozent: h.aufschlag_prozent, label: `Last-Minute +${h.aufschlag_prozent} %` } }, false)}</div>`;
-            extra += `<div class="ks" style="white-space:normal">${t("Fenster")}: ${num(h.tage_fenster)} ${t("Tage")} · ${t("max. Rabatt")} ${num(h.rabatt_max)} % · ${t("einstellbar unter Einstellungen → Reinigung & Zugang")}${st.buchungen ? ` · n = ${num(st.buchungen)}` : ""}</div>`;
+            extra += `<div class="ks" style="white-space:normal">${t("Fenster")}: ${num(h.tage_fenster)} ${t("Tage")} · ${t("max. Rabatt")} ${num(h.rabatt_max)} % · ${t("einstellbar unter Einstellungen → Preise & Kanäle")}${st.buchungen ? ` · n = ${num(st.buchungen)}` : ""}</div>`;
           }
           if (h.typ === "einzelnacht" && h.mindestaufenthalt) extra += `<div class="row" style="margin-top:5px">${applyBtn(`Mindestaufenthalt ${h.mindestaufenthalt} setzen …`, {
             title: h.titel, grund: h.text, vorgabe: { von: d.today, bis: iso(addDays(D(d.today), 29)), mindestaufenthalt: h.mindestaufenthalt, label: `Mindestaufenthalt ${h.mindestaufenthalt}` } }, false)}</div>`;
@@ -5734,8 +5828,8 @@ ${t("Erlös je € Basispreis")}: ${num(k.netto_je_euro, 2)}`)}">
       const rows = names.map((k) => {
         const net = m.netto.get(k)?.wert || 0, cost = m.kosten.get(k)?.wert || 0, n = m.buchungen.get(k)?.wert || 0;
         const col = chColor(k);
-        const tip = `${k}\n${t("Erlös")} ${money(net, cur)} · ${t("Provision & Gebühren")} ${money(cost, cur)} (${pct(net + cost ? (cost / (net + cost)) * 100 : null, 1)})\n${t("Erlös/Nacht")} ${money(m.netto_pro_nacht.get(k)?.wert, cur)} · ${num(m.naechte.get(k)?.wert)} ${t("Nächte")} · n = ${n}`;
-        return `<div class="hr${n < 5 ? " low" : ""}" data-tip="${esc(tip)}"><span class="hl"><span class="dot" style="background:${col}"></span>${esc(k)}</span>
+        const tip = `${chn(k)}\n${t("Erlös")} ${money(net, cur)} · ${t("Provision & Gebühren")} ${money(cost, cur)} (${pct(net + cost ? (cost / (net + cost)) * 100 : null, 1)})\n${t("Erlös/Nacht")} ${money(m.netto_pro_nacht.get(k)?.wert, cur)} · ${num(m.naechte.get(k)?.wert)} ${t("Nächte")} · n = ${n}`;
+        return `<div class="hr${n < 5 ? " low" : ""}" data-tip="${esc(tip)}"><span class="hl"><span class="dot" style="background:${col}"></span>${esc(chn(k))}</span>
           <span class="ht"><i style="width:${((net / max) * 100).toFixed(1)}%;background:${col}"></i><i style="width:${((cost / max) * 100).toFixed(1)}%;background:${col};opacity:.5;
             background-image:repeating-linear-gradient(135deg, transparent 0 3px, var(--sm-surf) 3px 5px)"></i></span>
           <span class="hv">${money(net, cur)}<em>+ ${money(cost, cur)}</em></span></div>`;
@@ -5760,8 +5854,8 @@ ${t("Erlös je € Basispreis")}: ${num(k.netto_je_euro, 2)}`)}">
       for (const p of pts.sort((a, b) => b.n - a.n)) {
         const r = 6 + 16 * Math.sqrt(p.n / nmax);
         svg += `<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="${r}" fill="${chColor(p.k)}" fill-opacity="${p.n < 5 ? 0.25 : 0.55}" stroke="${chColor(p.k)}" stroke-width="1.5"
-          data-tip="${esc(`${p.k}: ${money(p.y, cur)} ${t("Erlös je Nacht (Kanal)")} · ${pct(p.x, 0)} ${t("der Nächte")} · n = ${p.n}`)}"/>`;
-        const w = p.k.length * 6.2;
+          data-tip="${esc(`${chn(p.k)}: ${money(p.y, cur)} ${t("Erlös je Nacht (Kanal)")} · ${pct(p.x, 0)} ${t("der Nächte")} · n = ${p.n}`)}"/>`;
+        const w = chn(p.k).length * 6.2;
         let lx = X(p.x) + r + 4;
         if (lx + w > W - 2) lx = X(p.x) - r - 4 - w;
         let ly = Y(p.y) + 4;
@@ -5770,7 +5864,7 @@ ${t("Erlös je € Basispreis")}: ${num(k.netto_je_euro, 2)}`)}">
           if (!placed.some((q) => lx < q.x + q.w && lx + w > q.x && Math.abs(yy - q.y) < 13)) { ly = yy; break; }
         }
         placed.push({ x: lx, y: ly, w });
-        labels += `<text x="${lx}" y="${ly}" font-size="10.5" font-weight="600" fill="currentColor" pointer-events="none">${esc(p.k)}</text>`;
+        labels += `<text x="${lx}" y="${ly}" font-size="10.5" font-weight="600" fill="currentColor" pointer-events="none">${esc(chn(p.k))}</text>`;
       }
       svg += labels;
       return panel(t("Kanal-Wirtschaftlichkeit"), t("Erlös und Provision/Gebühren (schraffiert) je Kanal"),
@@ -5850,7 +5944,7 @@ ${t("Erlös je € Basispreis")}: ${num(k.netto_je_euro, 2)}`)}">
           if (half === null && cumShare !== null && cumShare >= 50) half = k;
           if (share === null) return `<div class="c none">–</div>`;
           const a = 0.06 + 0.84 * Math.min(1, share / 60);
-          return `<div class="c${n < 5 ? " low" : ""}${bold ? " tot" : ""}" style="background:color-mix(in srgb, var(--sm-accent) ${Math.round(a * 100)}%, var(--sm-surf));${a > 0.55 ? "color:var(--sm-acc-ink);" : ""}"
+          return `<div class="c${n < 5 ? " low" : ""}${bold ? " tot" : ""}" style="background:color-mix(in srgb, var(--sm-accent) ${Math.round(a * 100)}%, var(--sm-surf));${heatInk(a)}"
             data-tip="${esc(`${label} · ${t(k)} ${k === "gleicher Monat" || k === "unbekannt" ? "" : t("vorher")}\n${fmtV(vals[i])} ${t(unitWord)} = ${pct(share, 1)} ${t("der Zeile")}\n${t("bis dahin gebucht")}: ${pct(cumShare, 0)}`)}">${pct(share, 0)}</div>`;
         }).join("");
         return `<div class="rl"${bold ? ' style="color:var(--sm-ink)"' : ""}>${esc(label)}</div>${cells}
@@ -6244,7 +6338,7 @@ const CUSTOM_MODULE = {
         for (const s of series) {
           const v = s.values[i];
           const a = v === null ? 0 : 0.08 + 0.8 * ((v - lo) / (hi - lo || 1));
-          html += `<div class="c${s.n[i] < 5 ? " low" : ""}${v === null ? " none" : ""}" style="${v === null ? "" : `background:color-mix(in srgb, var(--sm-accent) ${Math.round(a * 100)}%, var(--sm-surf));${a > 0.55 ? "color:var(--sm-acc-ink);" : ""}`}"
+          html += `<div class="c${s.n[i] < 5 ? " low" : ""}${v === null ? " none" : ""}" style="${v === null ? "" : `background:color-mix(in srgb, var(--sm-accent) ${Math.round(a * 100)}%, var(--sm-surf));${heatInk(a)}`}"
             data-tip="${esc(`${labels[i]} · ${s.name}: ${f(v, true)} · n = ${s.n[i]}`)}">${f(v)}</div>`;
         }
       });
@@ -6301,7 +6395,7 @@ class SmoobuStatsCard extends SmoobuCard {
     .spark polyline { fill: none; stroke: var(--sm-accent); stroke-width: 1.7; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
     .spark circle { fill: var(--sm-accent); }
     .spark polyline.cmp { stroke: var(--sm-muted); stroke-opacity: .5; stroke-width: 1.4; stroke-dasharray: 3 2; }
-    .lowtag { font-size: .68rem; font-weight: 650; color: var(--sm-warn); }
+    .lowtag { font-size: .7rem; font-weight: 650; color: var(--sm-warn); }
     .bar-in { height: 5px; border-radius: 3px; background: var(--sm-accent); margin: 3px 0 0 auto; max-width: 100%; }
     tr.low td { opacity: .72; }
     .focus { margin-top: var(--sm-gap); }
@@ -6354,7 +6448,7 @@ class SmoobuStatsCard extends SmoobuCard {
     .mx { display: grid; gap: 3px; font-size: .8rem; min-width: 560px; }
     .mx .h { color: var(--sm-muted); font-weight: 600; text-align: center; padding: 2px 0 4px; font-size: .76rem; }
     .mx .rl { color: var(--sm-muted); font-weight: 600; display: flex; align-items: center; font-size: .78rem; }
-    .mx .c { border-radius: 6px; padding: 7px 4px; text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; cursor: default;
+    .mx .c { border-radius: 6px; padding: 7px 4px; text-align: center; white-space: nowrap; cursor: default;
       border: 1px solid transparent; }
     /* wenig Daten: Farbe bleibt lesbar (sonst wäre die Matrix bei ~4 Buchungen/Monat fast ganz blass), Zahl kursiv + Punkt */
     .mx .c.low { font-style: italic; position: relative; }
@@ -6367,10 +6461,10 @@ class SmoobuStatsCard extends SmoobuCard {
     .mx .gap { grid-column: 1 / -1; height: 4px; }
     /* v1.18.0 (Wunsch Betreiber 20.11.2026): kleiner Abweichungs-Indikator unter dem Wert. Eigener heller Grund,
        damit Grün/Rot auch auf dunkel eingefärbten Zellen lesbar bleibt */
-    .dv { display: block; width: fit-content; margin: 2px auto 0; padding: 0 4px; border-radius: 4px; font-size: .64rem; font-weight: 650;
-      font-style: normal; line-height: 1.35; background: color-mix(in srgb, var(--sm-surf) 86%, transparent); color: var(--sm-muted); }
+    .dv { display: block; width: fit-content; margin: 2px auto 0; padding: 0 4px; border-radius: 4px; font-size: .7rem; font-weight: 650;
+      font-style: normal; line-height: 1.35; background: var(--sm-surf); color: var(--sm-muted); }
     .dv.dv-up { color: var(--sm-good); } .dv.dv-dn { color: var(--sm-bad); }
-    .dv.dv-mu { color: var(--sm-muted); opacity: .85; } /* offener Monat/laufendes Jahr: nur Buchungsstand, keine Bewertungsfarbe */
+    .dv.dv-mu { color: var(--sm-muted); } /* offener Monat/laufendes Jahr: nur Buchungsstand, keine Bewertungsfarbe */
     .legend .dv { display: inline-block; margin: 0; }
     .scale { display: inline-flex; align-items: center; gap: 6px; }
     .scale i { width: 84px; height: 10px; border-radius: 3px; display: inline-block; }
@@ -6417,7 +6511,7 @@ class SmoobuStatsCard extends SmoobuCard {
     .hv { white-space: nowrap; font-weight: 600; text-align: right; }
     .hv em { font-style: normal; font-weight: 400; color: var(--sm-muted); margin-left: 6px; font-size: .76rem; }
     .hm { display: grid; gap: 2px; font-size: .7rem; min-width: 0; }
-    .hm .h { color: var(--sm-muted); text-align: center; font-size: .66rem; }
+    .hm .h { color: var(--sm-muted); text-align: center; font-size: .7rem; }
     .hm .rl { color: var(--sm-muted); font-weight: 600; font-size: .74rem; display: flex; align-items: center; }
     .hc { height: 18px; border-radius: 3px; }
     .hc.none { background: transparent; }
@@ -6447,7 +6541,7 @@ class SmoobuStatsCard extends SmoobuCard {
     .wt { position: relative; height: 18px; background: var(--sm-surf2); border-radius: 4px; }
     .wt i { position: absolute; top: 2px; bottom: 2px; border-radius: 3px; }
     .wt i.tot { background: var(--sm-accent); } .wt i.pos { background: var(--sm-good); } .wt i.neg { background: var(--sm-bad); }
-    .wv { font-variant-numeric: tabular-nums; font-weight: 650; min-width: 72px; text-align: right; }
+    .wv { font-weight: 650; min-width: 72px; text-align: right; }
     .wv.pos { color: var(--sm-good); } .wv.neg { color: var(--sm-bad); }
     td .sub2 { display: block; font-size: .7rem; color: var(--sm-muted); }
     @media (max-width: 700px) {
@@ -6853,7 +6947,7 @@ class SmoobuStatsCard extends SmoobuCard {
     const shade = (v) => {
       if (v === null || v === undefined) return "";
       const a = 0.08 + 0.8 * ((v - lo) / (hi - lo || 1));
-      return `background:color-mix(in srgb, var(--sm-accent) ${Math.round(a * 100)}%, var(--sm-surf));${a > 0.55 ? "color:var(--sm-acc-ink);" : ""}`;
+      return `background:color-mix(in srgb, var(--sm-accent) ${Math.round(a * 100)}%, var(--sm-surf));${heatInk(a)}`;
     };
     // v1.18.0 (Wunsch Betreiber 20.11.2026): Abweichungs-Indikatoren
     //   Monatszelle → Ø desselben Monats (linke Spalte), Ø-Spalte → Gesamt-Ø (Mittel der 12 Monats-Ø, jeder Monat gleich
@@ -7237,7 +7331,7 @@ class SmoobuHeaderCard extends SmoobuCard {
     .tabs a.on { background: var(--sm-accent); color: var(--sm-acc-ink); font-weight: 600; }
     .tabs a.home { color: var(--sm-ink); font-weight: 600; }
     .tabs .hsep { width: 1px; align-self: stretch; margin: 6px 4px; background: var(--sm-line); }
-    .tabs i { font-style: normal; font-size: .7rem; font-weight: 700; background: var(--sm-bad); color: #fff; border-radius: 9px; padding: 0 6px; line-height: 1.5; }
+    .tabs i { font-style: normal; font-size: .7rem; font-weight: 700; background: var(--sm-bad); color: var(--sm-on-bad); border-radius: 9px; padding: 0 6px; line-height: 1.5; }
     .right { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
     .seg button { display: inline-flex; gap: 6px; align-items: center; }
     .seg.theme button[aria-pressed="true"] { background: var(--sm-accent); color: var(--sm-acc-ink); }
@@ -7245,13 +7339,20 @@ class SmoobuHeaderCard extends SmoobuCard {
     @media (max-width: 700px) { .tabs .lbl { display: none; } }
     .seg svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
     .seg .n { opacity: .7; margin-left: 2px; }
-    @media (max-width: 700px) { .seg .lbl { display: none; } }
+    @media (max-width: 700px) { .seg .lbl { display: none; }
+      /* eine Zeile zum Wischen statt drei Zeilen */
+      .bar { gap: 8px; }
+      .tabs { flex-wrap: nowrap; overflow-x: auto; width: 100%; scrollbar-width: none; margin: 0 -4px; padding: 3px 4px;
+        -webkit-mask-image: linear-gradient(90deg, transparent, #000 14px calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, transparent, #000 14px calc(100% - 28px), transparent); }
+      .tabs::-webkit-scrollbar { display: none; }
+      .tabs a { flex: none; padding: 9px 13px; }
+      .right { width: 100%; justify-content: space-between; } }
     /* v1.18.0: Was ist neu */
     .newsbtn i { font-style: normal; font-size: .7rem; font-weight: 700; background: var(--sm-accent); color: var(--sm-acc-ink); border-radius: 9px; padding: 0 6px; margin-left: 4px; }
     .news { margin-top: 10px; background: var(--sm-surf); border: 1px solid var(--sm-line); border-radius: var(--sm-r); padding: 12px 16px; display: grid; gap: 10px; }
     .news .nh { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
     .news .ni { display: flex; gap: 12px; align-items: center; justify-content: space-between; border-top: 1px solid var(--sm-line); padding-top: 10px; }
-    .news .ni.seen { opacity: .6; }
+    .news .ni.seen { opacity: .8; }
     .news .ni .sub { display: block; margin-top: 2px; }
     .btn.sm { padding: 4px 11px; font-size: .8rem; }
     .grow { flex: 1 1 auto; }
@@ -7309,8 +7410,8 @@ class SmoobuHeaderCard extends SmoobuCard {
     // die neue Ansicht nicht kennt, die alte aber schon
     const pages = (this._config.pages || []).map((p) => (p.legacy && known && !known.has(p.path) && known.has(p.legacy) ? { ...p, path: p.legacy } : p)).filter((p) => !p.module || modOn(p.module)).filter((p) => (!p.optional || !known || known.has(p.path))
       && (p.path === "smoobu" ? rights.has("belegung_sehen") : pageAllowed(p.path, rights)));
-    const home = this._config.home?.path && !window.__smoobuFocus ? `<a class="home" data-href="${esc(this.href(this._config.home.path))}" title="${esc(t("Zurück zu"))} ${esc(this._config.home.name || "")}">← ${esc(t(this._config.home.name || "Zurück"))}</a><span class="hsep"></span>` : "";
-    const tabs = home + pages.map((p) => `<a class="${p.path === here ? "on" : ""}" data-href="${esc(this.href(p.path))}">${p.icon && ICON_SVG[p.icon] ? `${ICON_SVG[p.icon]}<span class="lbl">${esc(t(p.name))}</span>` : esc(t(p.name))}${p.badge === "nachrichten" && open ? `<i>${open}</i>` : ""}</a>`).join("");
+    const home = this._config.home?.path && !window.__smoobuFocus ? `<a class="home" href="${esc(this.href(this._config.home.path))}" data-href="${esc(this.href(this._config.home.path))}" title="${esc(t("Zurück zu"))} ${esc(this._config.home.name || "")}">← ${esc(t(this._config.home.name || "Zurück"))}</a><span class="hsep"></span>` : "";
+    const tabs = home + pages.map((p) => `<a class="${p.path === here ? "on" : ""}" ${p.path === here ? `aria-current="page"` : ""} href="${esc(this.href(p.path))}" ${p.icon && ICON_SVG[p.icon] ? `aria-label="${esc(t(p.name))}" title="${esc(t(p.name))}"` : ""} data-href="${esc(this.href(p.path))}">${p.icon && ICON_SVG[p.icon] ? `${ICON_SVG[p.icon]}<span class="lbl">${esc(t(p.name))}</span>` : esc(t(p.name))}${p.badge === "nachrichten" && open ? `<i>${open}</i>` : ""}</a>`).join("");
     const ws = info.wohnungen;
     const sel = this.target.apartment_id;
     const showApts = this._config.show_apartments && ws.length > 1 && !this._config.apartment_id;
@@ -7320,7 +7421,7 @@ class SmoobuHeaderCard extends SmoobuCard {
         ${ws.map((w) => `<button data-apt="${w.apartment_id}" aria-pressed="${sel === w.apartment_id}" title="${esc(w.name)}">${esc(w.name)}</button>`).join("")}</div>` : "";
     const mode = Theme.mode;
     const theme = `<div class="seg theme" role="group" aria-label="${t("Darstellung")}">${[["hell", "Hell"], ["dunkel", "Dunkel"], ["system", "System"]]
-      .map(([k, l]) => `<button data-theme="${k}" aria-pressed="${mode === k}" title="${t(l)}">${ICON_SVG[k]}<span class="lbl">${t(l)}</span></button>`).join("")}</div>`;
+      .map(([k, l]) => `<button data-theme="${k}" aria-pressed="${mode === k}" aria-label="${t(l)}" title="${t(l)}">${ICON_SVG[k]}<span class="lbl">${t(l)}</span></button>`).join("")}</div>`;
     // v1.18.0: „✨ Neu“ – ungelesene Neuerungen (Funktionen + Einstellungen) mit Link zur Stelle
     const unseen = News.unseen();
     const all = this._newsAll ? News.list : unseen;
@@ -7332,7 +7433,7 @@ class SmoobuHeaderCard extends SmoobuCard {
           <span class="sub">${n.art === "einstellung" ? t("Einstellung") : t("Neue Funktion")} · v${esc(n.version)}</span>
           <div class="sub">${esc(News.text(n))}</div></div><button class="btn flat sm" data-news-go="${esc(n.id)}">${n.art === "einstellung" ? t("Einstellen") : t("Ansehen")} →</button></div>`).join("")
         : `<div class="sub">✓ ${t("Alles gelesen.")}</div>`}</div>` : "";
-    return `<div class="bar"><nav class="tabs">${tabs}</nav><div class="right">${newsBtn}${apts}${theme}</div></div>${panel}`;
+    return `<div class="bar"><nav class="tabs" aria-label="${t("Seiten")}">${tabs}</nav><div class="right">${newsBtn}${apts}${theme}</div></div>${panel}`;
   }
   render() {
     super.render();
@@ -7363,7 +7464,10 @@ class SmoobuHeaderCard extends SmoobuCard {
   }
   bind(root) {
     this.bindNews(root);
-    root.querySelectorAll("[data-href]").forEach((el) => el.addEventListener("click", () => {
+    showActiveTab(root.querySelector(".tabs"), "a.on");
+    root.querySelectorAll("[data-href]").forEach((el) => el.addEventListener("click", (e) => {
+      if (e.ctrlKey || e.metaKey || e.shiftKey) return; // neuer Tab: normaler Link
+      e.preventDefault();
       history.pushState(null, "", el.dataset.href);
       window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } }));
     }));
@@ -7416,6 +7520,7 @@ const PUSH_INFO = {
   zahlung: ["Zahlungserinnerung", "Offene Zahlung einige Tage vor Anreise (ohne Kanäle mit Zahlung über das Portal)."],
   briefing: ["Tagesbriefing", "Zusammenfassung des Tages zur festen Uhrzeit."],
   luecken: ["Nicht buchbare Lücken", "Lücken, die der Mindestaufenthalt sperrt – zur festen Uhrzeit."],
+  lexware: ["Lexware", "Zahlungseingang, fehlende Anzahlung und offene Restzahlung am Anreisetag."],
   // v1.20.0 (BETA)
   tuercode: ["Türcode", "Statischer Türcode läuft bald ab (kein nächster eingetragen) oder eine Buchung hat keinen gültigen Code."],
 };
@@ -7513,13 +7618,13 @@ class SmoobuSettingsCard extends SmoobuCard {
     /* v1.18.0: Saisons */
     .sbar { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 2px; margin: 4px 0 10px; }
     .sbar > div { border-radius: 4px; padding: 5px 4px; font-size: .7rem; min-height: 38px; overflow: hidden; }
-    .sbar > div span { display: block; opacity: .8; } .sbar > div b { display: block; font-size: .72rem; white-space: nowrap; }
+    .sbar > div span { display: block; } .sbar > div b { display: block; font-size: .72rem; white-space: nowrap; }
     .srow { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; padding: 4px 0; }
     .srow input[type=text] { width: 180px; }
     .sprop { border: 1px dashed var(--sm-line); border-radius: var(--sm-rs); padding: 10px 12px; margin-top: 8px; }
     .sprop .gh { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 6px; }
     .sprof { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 2px; height: 70px; align-items: end; margin: 8px 0 2px; }
-    .sprof > div { height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; font-size: .66rem; color: var(--sm-muted); }
+    .sprof > div { height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; font-size: .7rem; color: var(--sm-muted); }
     .sprof i { display: block; width: 70%; background: var(--sm-accent); border-radius: 3px 3px 0 0; min-height: 2px; }
     .stabs { display: flex; gap: 4px; flex-wrap: wrap; margin: 4px 0 16px; border-bottom: 1px solid var(--sm-line); padding-bottom: 10px; }
     .stabs button { border: 0; background: none; font: inherit; font-size: .9rem; padding: 7px 14px; border-radius: 999px; cursor: pointer; color: var(--sm-muted); }
@@ -7544,13 +7649,25 @@ class SmoobuSettingsCard extends SmoobuCard {
     .sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--sm-surf); box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: left .15s; }
     .sw[aria-checked="true"] { background: var(--sm-accent); } .sw[aria-checked="true"]::after { left: 21px; }
     .sw:focus-visible { outline: 2px solid var(--sm-accent); outline-offset: 2px; }
-    table.prov td { white-space: normal; } table.prov input { width: 90px; } table.prov input.name { width: 180px; }
-    .foot { position: sticky; bottom: 0; margin: 16px -20px -18px; padding: 12px 20px; background: var(--sm-surf2); border-top: 1px solid var(--sm-line);
+    table.prov td { white-space: normal; } table.prov td.n { white-space: nowrap; } table.prov input { width: 90px; } table.prov input.name { width: 180px; }
+    .foot { position: var(--sm-foot-pos, sticky); bottom: 0; margin: 16px -20px -18px; padding: 12px 20px; background: var(--sm-surf2); border-top: 1px solid var(--sm-line);
       display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
     .foot .grow { font-size: .86rem; color: var(--sm-muted); }
     .foot .grow.dirty { color: var(--sm-warn); font-weight: 600; }
     .note { padding: 10px 14px; border-radius: var(--sm-rs); background: var(--sm-surf2); border-left: 4px solid var(--sm-accent); font-size: .86rem; margin-bottom: 12px; }
-    @media (max-width: 640px) { .fld { grid-template-columns: 1fr; } .fld .hint, .fld .ferr { grid-column: 1; } }
+    /* nicht abschneiden: sonst klebt die Speichern-Leiste nicht am Fensterrand und verdeckt den letzten Block */
+    ha-card { overflow: visible; }
+    .foot { z-index: 3; border-radius: 0 0 var(--sm-r) var(--sm-r); }
+    @media (max-width: 700px) {
+      .fld { grid-template-columns: minmax(0, 1fr); } .fld .hint, .fld .ferr { grid-column: 1; }
+      .fld .inline { min-width: 0; } .fld select { max-width: 100%; }
+      /* Schalter neben die Beschriftung statt darunter */
+      .fld:has(> .inline > .sw:first-child) { grid-template-columns: minmax(0, 1fr) auto; } .fld:has(> .inline > .sw:first-child) .hint { grid-column: 1 / -1; }
+      .stabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 4px -14px 14px; padding: 2px 14px 10px; }
+      .stabs::-webkit-scrollbar { display: none; } .stabs button { flex: none; min-height: 38px; }
+      .foot { flex-wrap: nowrap; margin: 16px -14px -16px; padding: 10px 14px; } .foot .grow { min-width: 0; }
+      .grp > .gh, .grp > .gb { padding-left: 13px; padding-right: 13px; }
+    }
   `;
   async load() {
     const res = await this.store.ws("smoobu/settings/get", this._config.entry_id ? { entry_id: this._config.entry_id } : {}, { cache: false });
@@ -7608,7 +7725,7 @@ class SmoobuSettingsCard extends SmoobuCard {
   // --- Reiter -----------------------------------------------------------------
   tabPush(meta) {
     const d = this._draft;
-    const groups = meta.push_arten.map((kind) => {
+    const groups = meta.push_arten.filter((kind) => kind !== "lexware" || d.lexware_enabled).map((kind) => {
       const [name, desc] = PUSH_INFO[kind] || [kind, ""];
       const on = d[`notify_${kind}`];
       let extra = "";
@@ -8001,7 +8118,7 @@ class SmoobuSettingsCard extends SmoobuCard {
         <span class="sub">${t("PDF oder Foto hochladen – die KI liest Heizung, Warmwasser, Wasser und Strom; du prüfst und übernimmst.")}</span></div></div>
       <div class="gb">${ai ? `<div class="note">🔒 ${t("Die Datei geht vollständig an")} ${esc(aiName)} ${t("(inkl. Name, Adresse, Zählernummern). Gespeichert wird sie nur lokal in Home Assistant.")}</div>` :
         `<div class="note">${t("KI ist aus oder nicht gewählt (Reiter KI-Assistent) – Upload möglich, Auswertung nicht.")}</div>`}
-        <div class="row"><input type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/*" data-bill-file>
+        <div class="row"><input type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/*" aria-label="${t("Nebenkostenabrechnung")}" data-bill-file>
           <button class="btn" data-bill-up ${this._billBusy ? "disabled" : ""}>${this._billBusy ? t("KI liest … (bis 2 min)") : t("Hochladen & auswerten")}</button></div>
         ${rows ? `<div class="scroll" style="margin-top:8px"><table><thead><tr><th>${t("Datei")}</th><th>${t("Hochgeladen")}</th><th>${t("Jahr")}</th><th>${t("Status")}</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>` : ""}
         ${prop}</div></div>`;
@@ -8183,7 +8300,7 @@ class SmoobuSettingsCard extends SmoobuCard {
       const i = seasonIdx(l, m0);
       const first = Number(l[i].start) === m0 + 1;
       const pc = shade(i);
-      return `<div style="background:color-mix(in srgb, var(--sm-accent) ${pc}%, var(--sm-surf));${pc > 50 ? "color:var(--sm-acc-ink);" : ""}"
+      return `<div style="background:color-mix(in srgb, var(--sm-accent) ${pc}%, var(--sm-surf));${heatInk(pc / 100)}"
         title="${esc(`${t(m)}: ${l[i].name}`)}"><span>${t(m)}</span>${first ? `<b>${esc(l[i].name)}</b>` : ""}</div>`;
     }).join("")}</div>`;
     const rows = list.map((x, i) => `<div class="srow"><input type="text" data-sn="${i}" maxlength="30" value="${esc(x.name)}" placeholder="${t("Name")}">
@@ -8680,6 +8797,7 @@ class SmoobuSettingsCard extends SmoobuCard {
     this.$$(".foot button").forEach((b) => { b.disabled = !n || this._state.saving; });
   }
   bind(root) {
+    showActiveTab(root.querySelector(".stabs"), '[aria-pressed="true"]');
     if (!this._draft) return;
     const d = this._draft;
     const redraw = () => this.render();
@@ -9392,7 +9510,7 @@ class SmoobuCleaningCard extends SmoobuCard {
       border: 1px solid var(--sm-line); border-radius: var(--sm-rs); margin-bottom: 6px; background: var(--sm-surf); }
     .cl .bar { align-self: stretch; border-radius: var(--sm-rs) 0 0 var(--sm-rs); background: var(--sm-line); }
     .cl.mine .bar { background: var(--sm-accent); } .cl.free .bar { background: var(--sm-warn); }
-    .cl.done { opacity: .62; } .cl.done .bar { background: var(--sm-good); }
+    .cl.done { opacity: .8; } .cl.done .bar { background: var(--sm-good); }
     .cl.late:not(.done) { border-color: var(--sm-bad); } .cl.late:not(.done) .bar { background: var(--sm-bad); }
     .cl .t { font-weight: 650; display: flex; gap: 8px; flex-wrap: wrap; align-items: baseline; }
     .cl .s { font-size: .86rem; color: var(--sm-muted); margin-top: 2px; }

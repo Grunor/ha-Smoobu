@@ -8,6 +8,10 @@ Changes are collected on the `develop` branch under "Unreleased". A release is c
 
 ## Unveröffentlicht / Unreleased
 
+## 2.0.0 – 2026-12-29
+
+**Inkompatible Änderungen – bitte vor dem Update lesen.** Neue Hauptversion wegen entfernter Sensoren und Funktionen (Review für die Aufnahme in HACS). Neustart von Home Assistant nötig.
+
 Sicherheit und Datenschutz (Rückmeldung aus dem HACS-Review):
 
 - **Entfernt (inkompatibel):** Sensoren „Türcode aktueller/nächster Gast“, „E-Mail“ und „Telefon“ sowie die Attribute `email`, `telefon` und `smoobu_rohdaten`. Alte Einträge werden beim Start entfernt. Kalender ohne Telefon und E-Mail.
@@ -20,6 +24,16 @@ Sicherheit und Datenschutz (Rückmeldung aus dem HACS-Review):
 - Diagnose-Download schwärzt jetzt auch die Optionen (Lexware-Schlüssel, WLAN-Passwort, Türcodes, Benutzer).
 - Dateiprüfungen für Fotos und Belege blockieren Home Assistant nicht mehr.
 
+Oberfläche (komplett durchgesehen – Handy, Tablet, PC, hell und dunkel):
+
+- **Übersicht:** „Wartet auf dich“ steht vorn (PC zweispaltig, Handy direkt nach den Gästen), keine leeren Kartenflächen mehr.
+- **Handy:** Seiten- und Einstellungsreiter in einer Zeile zum Wischen; Buchungen als Liste mit Name und Betrag statt breiter Tabelle, mit Sortierung; Kennzahlen zweispaltig; lesbare Diagramme; nichts läuft mehr seitlich über; größere Tippflächen.
+- **Einstellungen:** Die Leiste „Speichern“ bleibt sichtbar und verdeckt keinen Block mehr.
+- **Lesbarkeit und Bedienung:** kräftigere Farben, keine Schrift unter 11 px, alle Felder beschriftet, Zeilen und Dialoge per Tastatur bedienbar.
+- **Texte:** falsche Verweise und nicht übersetzte Stellen korrigiert (z. B. „Erlös-RevPAR“, „Direktbuchung“, Pfad zu den Last-Minute-Einstellungen).
+
+**Breaking changes – please read before updating.** New major version because sensors and features were removed (review for inclusion in HACS). Restart of Home Assistant required.
+
 Security and privacy (feedback from the HACS review):
 
 - **Removed (breaking):** sensors "door code current/next guest", "email" and "phone", and the attributes `email`, `telefon` and `smoobu_rohdaten`. Old registry entries are removed on start. Calendar without phone and email.
@@ -31,6 +45,14 @@ Security and privacy (feedback from the HACS review):
 - The door code line of the Smoobu note no longer appears in sensors, attributes, calendar and cards.
 - The diagnostics download now redacts the options as well (Lexware key, Wi-Fi password, door codes, users).
 - File checks for photos and bills no longer block Home Assistant.
+
+Interface (complete review – phone, tablet, desktop, light and dark):
+
+- **Overview:** "Waiting for you" comes first (two columns on desktop, right after the guests on the phone), no more empty card areas.
+- **Phone:** page and settings tabs in one swipeable row; bookings as a list with name and amount instead of a wide table, with sorting; key figures in two columns; readable charts; nothing overflows sideways any more; larger touch targets.
+- **Settings:** the "Save" bar stays visible and no longer covers a block.
+- **Readability and operation:** stronger colours, no text below 11 px, all fields labelled, rows and dialogs usable by keyboard.
+- **Texts:** wrong references and untranslated labels corrected.
 
 ## 1.24.0 – 2026-12-25
 

@@ -57,6 +57,9 @@ What makes this integration unique: booking data from Smoobu meets real sensor d
 
 Siehe / see [CHANGELOG.md](CHANGELOG.md).
 
+**2.0.0 (2026-12-29):**
+- Sicherheit und Datenschutz nach HACS-Review: Gästemappe ohne Türcode/WLAN/Steuerung, Links nur als Hash, Türcodes nur für Admins, keine Kontaktdaten in Sensoren; Platzhalter `{tuercode}`; Oberfläche überarbeitet (Handy, Kontrast, Tastatur) / security and privacy after the HACS review, interface overhaul
+
 **1.24.0 (2026-12-25):**
 - Stabil ohne BETA: Digitale Gästemappe (#1), Stammgäste (#18), Türcode je Reinigungskraft (#21), Foto-Dokumentation, Stilprofil, Lexware-Statistik, Anschrift, Offene Reinigungen anbieten, Arbeitszeiten / now stable without BETA: guest guide, returning guests, door code per cleaner, photo documentation, style profile, Lexware statistics, address, offer open cleanings, working hours
 - Neu in Beta: automatische Nachrichten (#34, mit „Probe an mich“), Jahresbericht (#13), Verbrauchsmaterial (#5), Erinnerungen FeWo-direkt/Airbnb, Lexware-Rechnungen ohne Buchung als Aufgabe / new in beta: automatic messages, annual report, supplies, FeWo-direkt/Airbnb reminders, Lexware invoices without booking task
