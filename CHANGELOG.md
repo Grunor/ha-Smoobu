@@ -8,6 +8,14 @@ Changes are collected on the `develop` branch under "Unreleased". A release is c
 
 ## Unveröffentlicht / Unreleased
 
+## 2.0.1 – 2026-12-29
+
+- **Behoben:** Nach dem Speichern zeigte die Einstellungskarte statische Türcodes leer an (gespeichert blieben sie). Wer danach das Schloss geändert hat, musste den Code neu eintragen.
+- **Datenschutz:** Der persönliche Link zur Smoobu-Gäste-App ist aus Sensor und Attributen entfernt (`gaeste_app`). Der Hinweis „Hund“ enthält keine Teile der Türcode-Zeile mehr. Der Diagnose-Download schwärzt auch englische Nachrichtentexte und die Begleitnachricht der Gästemappe.
+
+- **Fixed:** after saving, the settings card showed static door codes as empty (they stayed stored). Anyone changing the lock afterwards had to enter the code again.
+- **Privacy:** the personal link to the Smoobu guest app is removed from sensor and attributes (`gaeste_app`). The "dog" hint no longer contains parts of the door code line. The diagnostics download also redacts English message texts and the guest guide's cover message.
+
 ## 2.0.0 – 2026-12-29
 
 **Inkompatible Änderungen – bitte vor dem Update lesen.** Neue Hauptversion wegen entfernter Sensoren und Funktionen (Review für die Aufnahme in HACS). Neustart von Home Assistant nötig.

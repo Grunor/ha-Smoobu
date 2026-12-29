@@ -1044,7 +1044,7 @@ async def ws_settings_set(hass: HomeAssistant, connection: websocket_api.ActiveC
         connection.send_result(msg["id"], {"ok": False, "fehler": errors})
         return
     changed = await smoobu_settings.save(hass, entry, options)
-    connection.send_result(msg["id"], {"ok": True, "geaendert": changed, "werte": smoobu_settings.public(smoobu_settings.current(entry))})
+    connection.send_result(msg["id"], {"ok": True, "geaendert": changed, "werte": smoobu_settings.public(smoobu_settings.current(entry), connection.user)})
 
 
 # ---------------------------------------------------------------------------

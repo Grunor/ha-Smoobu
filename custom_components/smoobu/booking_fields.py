@@ -112,7 +112,6 @@ FIELDS: tuple[BookingField, ...] = (
     ),
     BookingField("notiz", "Notiz", "Note", lambda c, b: _text(public_note(b.get("notice"))), "mdi:note-text"),
     BookingField("assistent_notiz", "Assistent-Notiz", "Assistant note", lambda c, b: _text(b.get("assistant-notice")), "mdi:note-text-outline"),
-    BookingField("gaeste_app", "Gäste-App", "Guest app", lambda c, b: _text(b.get("guest-app-url")), "mdi:cellphone-link", enabled=False),
     BookingField(
         "erstellt", "Erstellt", "Created",
         lambda c, b: parse_datetime(b.get("created-at")), "mdi:calendar-plus",

@@ -193,7 +193,7 @@ def _migrate_entity_ids(hass: HomeAssistant, entry: ConfigEntry) -> list[tuple[s
 
 # HACS-Review 12/2026: Türcodes, Telefon und E-Mail gibt es nicht mehr als Entität → alte Einträge entfernen
 REMOVED_SENSORS = ("turcode_aktueller_gast", "turcode_nachster_gast", "aktueller_gast_email", "naechster_gast_email",
-                   "aktueller_gast_telefon", "naechster_gast_telefon")
+                   "aktueller_gast_telefon", "naechster_gast_telefon", "aktueller_gast_gaeste_app", "naechster_gast_gaeste_app")
 
 
 @callback

@@ -267,6 +267,9 @@ REDACT_KEYS = {
     # weitere personenbezogene Angaben in Optionen, letztem Ereignis und letzter Nachricht
     "guest_name",
     "text",
+    "text_en",  # automatische Nachrichten können Zugangsdaten enthalten
+    "guide_message",
+    "guide_message_en",
     "betreff",
     "kontakt_name",
     "kontakt_telefon",

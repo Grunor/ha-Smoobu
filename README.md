@@ -375,7 +375,7 @@ Jedes Feld der laufenden bzw. nächsten Buchung gibt es zusätzlich als eigene E
 |---|---|---|---|
 | Kanal, Sprache, E-Mail, Telefon | ✅ | Buchungs-ID, Referenz-ID, Gast-ID, Buchungstyp | ⬜ |
 | Erwachsene, Kinder, Nächte | ✅ | Personen | ⬜ |
-| Check-in-Zeit, Check-out-Zeit | ✅ | Gäste-App (Link) | ⬜ |
+| Check-in-Zeit, Check-out-Zeit | ✅ | | |
 | Anreise (nur aktueller Gast), Abreise | ✅ | Freigabe | ⬜ |
 | Anzahlung, offener Betrag | ✅ | Kaution, Kurtaxe | ⬜ |
 | Notiz, Assistent-Notiz (voller Text im Attribut `text`) | ✅ | Erstellt, Geändert | ⬜ |
@@ -445,7 +445,6 @@ Bezugsgrößen: Umsatz und Nächte werden anteilig nach Nächten gezählt. Buchu
 | `anzahlung`, `anzahlung_bezahlt`, `kaution`, `kaution_bezahlt` | Anzahlung und Kaution |
 | `kurtaxe`, `provision_enthalten` | nur bei Buchungen mit Detaildaten |
 | `notiz`, `assistent_notiz` | Notizen aus Smoobu |
-| `gaeste_app` | Link zur Smoobu-Gäste-App |
 | `erstellt`, `geaendert` | Zeitstempel aus Smoobu |
 | `blockiert` | blockierter Zeitraum (keine Gästebuchung) |
 | `hund`, `hund_hinweis` | Hund/Haustier erwähnt (Preiselement oder Notiz) und Fundstelle |
@@ -1303,7 +1302,7 @@ Every field of the current/next booking is also available as its own entity, e.g
 |---|---|---|---|
 | Channel, language, email, phone | ✅ | Booking ID, reference ID, guest ID, booking type | ⬜ |
 | Adults, children, nights | ✅ | Guests | ⬜ |
-| Check-in time, check-out time | ✅ | Guest app (link) | ⬜ |
+| Check-in time, check-out time | ✅ | | |
 | Arrival (current guest only), departure | ✅ | Release | ⬜ |
 | Prepayment, open amount | ✅ | Deposit, city tax | ⬜ |
 | Note, assistant note (full text in attribute `text`) | ✅ | Created, modified | ⬜ |
@@ -1373,7 +1372,6 @@ Revenue and nights are prorated by night. Bookings, cancellations, avg. stay, av
 | `anzahlung`, `anzahlung_bezahlt`, `kaution`, `kaution_bezahlt` | Prepayment and deposit |
 | `kurtaxe`, `provision_enthalten` | City tax, commission included (only for bookings with details) |
 | `notiz`, `assistent_notiz` | Notes from Smoobu |
-| `gaeste_app` | Link to the Smoobu guest app |
 | `erstellt`, `geaendert` | Created/modified timestamps from Smoobu |
 | `blockiert` | Blocked period (no guest booking) |
 | `hund`, `hund_hinweis` | Dog/pet mentioned (price element or note) and where |

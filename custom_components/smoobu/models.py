@@ -169,7 +169,7 @@ def pet_hint(booking: dict[str, Any] | None) -> str | None:
             return f"Zusatzleistung: {name.replace('_', ' ').title() if name.isupper() else name}"
     sources = (("price-details", "Preisdetails"), ("notice", "Notiz"), ("assistant-notice", "Assistent-Notiz"))
     for key, label in sources:
-        text = str(booking.get(key) or "")
+        text = str((public_note(booking.get(key)) if key == "notice" else booking.get(key)) or "")  # ohne Türcode-Zeile
         match = pet_match(text)
         if match:
             return f"{label}: …{pet_snippet(text, match)}…"
@@ -423,7 +423,6 @@ def booking_attributes(
         "provision_enthalten": booking.get("commission-included"),
         "notiz": public_note(booking.get("notice")),
         "assistent_notiz": booking.get("assistant-notice"),
-        "gaeste_app": booking.get("guest-app-url"),
         "erstellt": booking.get("created-at"),
         "geaendert": booking.get("modifiedAt"),
     }
