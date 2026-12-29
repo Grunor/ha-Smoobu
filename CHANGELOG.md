@@ -8,6 +8,22 @@ Changes are collected on the `develop` branch under "Unreleased". A release is c
 
 ## Unveröffentlicht / Unreleased
 
+## 2.0.2 – 2026-12-29
+
+Sicherheit (zweite Runde HACS-Review):
+
+- **Türcodes nur noch für Admins lesbar:** Die Aktionen `get_reservation(s)` liefern die Notiz ohne Türcode-Zeile. In Nachrichten (`get_messages`, Buchungsdetails, Posteingang, Lernbeispiele, Vorschläge) steht für alle anderen „••••“, ebenso im Sensor „Letzte Gästenachricht“. Die Suche in den Buchungen findet keine Codes mehr.
+- **Türcode je Reinigungskraft (inkompatibel):** Ein Admin trägt den Code je Person in den Einstellungen ein (Reinigung & Zugang → Türcodes) und gibt ihn selbst weiter. Die Anzeige „Dein Türcode“ im Reinigungsboard entfällt. Codes kommen nur ins Schloss, wenn ein **Admin** die Reinigung zugewiesen hat – bestehende Zuweisungen bitte einmal neu vornehmen. Früher erzeugte Codes gelten weiter.
+- **Einrichtung:** Der API-Schlüssel wird beim Eintippen verdeckt.
+- **Behoben:** „Freie Zeiträume“ in der Übersicht zeigte nur Lücken bis 21 Nächte und sonst „Keine Lücken“. Jetzt erscheinen auch lange Zeiträume und die Zeit nach der letzten Buchung.
+
+Security (second round of the HACS review):
+
+- **Door codes readable by admins only:** the actions `get_reservation(s)` return the note without the door code line. In messages (`get_messages`, booking details, inbox, learning examples, suggestions) everyone else sees "••••", also in the "last guest message" sensor. The booking search no longer finds codes.
+- **Door code per cleaner (breaking):** an admin enters the code per person in the settings (Cleaning & access → Door codes) and passes it on. "Your door code" on the cleaning board is gone. Codes only go into the lock if an **admin** assigned the cleaning – please reassign existing ones once. Codes created earlier stay valid.
+- **Setup:** the API key is masked while typing.
+- **Fixed:** "Free periods" in the overview only showed gaps of up to 21 nights and otherwise "No gaps". Long periods and the time after the last booking are now shown too.
+
 ## 2.0.1 – 2026-12-29
 
 - **Behoben:** Nach dem Speichern zeigte die Einstellungskarte statische Türcodes leer an (gespeichert blieben sie). Wer danach das Schloss geändert hat, musste den Code neu eintragen.

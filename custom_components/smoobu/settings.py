@@ -90,6 +90,7 @@ from .tuercode import (
     CONF_DOOR_CODE_NOTE,
     CONF_DOOR_CODE_REMIND,
     CONF_DOOR_CODE_STAFF,
+    CONF_DOOR_CODE_STAFF_CODES,
     CONF_DOOR_LOCKS,
     DEFAULT_AFTER_H,
     DEFAULT_BEFORE_H,
@@ -374,6 +375,7 @@ def current(entry: ConfigEntry) -> dict[str, Any]:
         CONF_DOOR_CODE_AFTER: float(o.get(CONF_DOOR_CODE_AFTER, DEFAULT_AFTER_H)),
         CONF_DOOR_CODE_NOTE: bool(o.get(CONF_DOOR_CODE_NOTE, True)),
         CONF_DOOR_CODE_STAFF: bool(o.get(CONF_DOOR_CODE_STAFF, False)),  # v1.21.0b10
+        CONF_DOOR_CODE_STAFF_CODES: dict(o.get(CONF_DOOR_CODE_STAFF_CODES) or {}),  # v2.0.2
         # v1.21.0b11: Stammgast-Wunschtemperatur – Thermostat je Wohnung, Vorlauf
         CONF_GUEST_CLIMATE: {str(k): str(v) for k, v in (o.get(CONF_GUEST_CLIMATE) or {}).items() if v},
         CONF_GUEST_PREHEAT_H: float(o.get(CONF_GUEST_PREHEAT_H, DEFAULT_PREHEAT_H)),
@@ -1052,6 +1054,7 @@ def public(values: dict[str, Any], user: Any = None) -> dict[str, Any]:
     if not (user and user.is_admin):
         out[CONF_DOOR_LOCKS] = {apt: {k: v for k, v in cfg.items() if k not in ("code", "naechster_code")}
                                 for apt, cfg in (out.get(CONF_DOOR_LOCKS) or {}).items()}
+        out[CONF_DOOR_CODE_STAFF_CODES] = {}
     out["lexware_api_key_gesetzt"] = bool(out.get(lex.CONF_LEX_KEY))
     out[lex.CONF_LEX_KEY] = ""
     return out
@@ -1121,6 +1124,16 @@ def _static_validity(cfg: dict[str, Any], code: str) -> dict[str, Any]:
     out.update({"naechster_code": nxt, "naechster_ab": nab})
     if nbis:
         out["naechster_bis"] = nbis
+    return out
+
+
+def _staff_codes(value: Any) -> dict[str, str]:
+    """v2.0.2: {Benutzer-ID: Türcode} – 4–10 Ziffern, je Person verschieden; leer = kein Code."""
+    if not isinstance(value, dict):
+        raise vol.Invalid("invalid_list")
+    out = {str(uid): str(code).strip() for uid, code in value.items() if str(code or "").strip()}
+    if any(not re.fullmatch(r"\d{4,10}", c) for c in out.values()) or len(set(out.values())) != len(out):
+        raise vol.Invalid("invalid_staff_code")
     return out
 
 
@@ -1262,6 +1275,7 @@ FIELDS: dict[str, Any] = {
     CONF_DOOR_CODE_AFTER: _num(0, 48),
     CONF_DOOR_CODE_NOTE: bool,
     CONF_DOOR_CODE_STAFF: bool,
+    CONF_DOOR_CODE_STAFF_CODES: _staff_codes,
     CONF_GUEST_CLIMATE: _climate_map,
     CONF_GUEST_PREHEAT_H: _num(0, 24),
     CONF_GUIDE_ENABLED: bool,
@@ -1356,7 +1370,7 @@ def validate(hass: HomeAssistant, entry: ConfigEntry, changes: dict[str, Any], u
             if key in changes and key not in errors and values[key] != before[key]:
                 errors[key] = "admin_only"
         # HACS-Review: Türcodes und die Ausgabe von Links zur Gästemappe nur durch Admins
-        for key in (CONF_DOOR_LOCKS, CONF_GUIDE_ENABLED, CONF_GUIDE_SEND_DAYS, CONF_GUIDE_BASE_URL):
+        for key in (CONF_DOOR_LOCKS, CONF_DOOR_CODE_STAFF, CONF_DOOR_CODE_STAFF_CODES, CONF_GUIDE_ENABLED, CONF_GUIDE_SEND_DAYS, CONF_GUIDE_BASE_URL):
             if key in changes and key not in errors and values[key] != before[key]:
                 errors[key] = "admin_only"
         if {"auto_nachrichten", "auto_nachrichten_an"} & set(changes) and "auto_nachrichten" not in errors and (values["auto_nachrichten"] != before["auto_nachrichten"]

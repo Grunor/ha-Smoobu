@@ -594,6 +594,7 @@ class CleaningBoard:
         me = getattr(user, "id", None)
         before = cur.get("zugewiesen")
         moved = False
+        admin = bool(getattr(user, "is_admin", False))
         if action == "planen":
             # v1.20.0: Reinigungstag planen/verschieben – nur „Reinigung zuweisen“ (Entscheidung Betreiber 27.11.2026)
             if not can_assign:
@@ -620,6 +621,8 @@ class CleaningBoard:
                 raise CleaningError("unauthorized")
             if before and before != me and not can_assign:
                 raise CleaningError("already_assigned")
+            if before != me:
+                cur["zugewiesen_admin"] = admin  # HACS-Review: Türcode je Person nur bei Zuweisung durch Admins
             cur["zugewiesen"] = me
         elif action == "abgeben":
             if before != me and not can_assign:
@@ -632,6 +635,8 @@ class CleaningBoard:
                 tu = await self.hass.auth.async_get_user(target)
                 if tu is None or not tu.is_active or not rechte.allowed(tu, opts, "reinigung"):
                     raise CleaningError("invalid_user")
+            if admin or before != target:
+                cur["zugewiesen_admin"] = admin
             cur["zugewiesen"] = target or None
         elif action == "nachtragen":
             # v1.19.1: vergangene Reinigung in einem Schritt erfassen – „gereinigt von <Person>“ + erledigt.
@@ -652,6 +657,7 @@ class CleaningBoard:
                 if not 1 <= int(minutes) <= MAX_MINUTES:
                     raise CleaningError("invalid_minutes")
                 cur["minuten"] = int(minutes)
+            cur.pop("zugewiesen_admin", None)
             cur.update({
                 "zugewiesen": None if target == UNKNOWN else target, "status": "erledigt", "erledigt_von": getattr(user, "name", None),
                 "erledigt_von_id": me, "erledigt_um": None, "gereinigt_von": target,
@@ -699,6 +705,7 @@ class CleaningBoard:
         if before and not cur.get("zugewiesen"):  # v1.20.0b7: wieder frei → darf erneut angeboten werden
             cur.pop("angeboten", None)
             cur.pop("angebot_erinnert", None)
+            cur.pop("zugewiesen_admin", None)
         cur["geaendert"] = dt_util.now().isoformat(timespec="seconds")
         state[key] = cur
         await self.store.async_save(state)
@@ -872,6 +879,7 @@ class CleaningBoard:
                 replaced += 1
             else:
                 done += 1
+            cur.pop("zugewiesen_admin", None)
             cur.update({
                 "zugewiesen": None if target == UNKNOWN else target, "status": "erledigt",
                 "erledigt_von": getattr(user, "name", None), "erledigt_von_id": me, "erledigt_um": None,

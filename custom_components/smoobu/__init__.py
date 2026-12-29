@@ -101,6 +101,7 @@ from .adressen import Addresses
 from .optimierer import Optimizer
 from .fotodoku import PhotoDocs, PhotoUploadView, PhotoView
 from .nachrichten_auto import AutoMessages
+from .models import public_note
 from .tuercode import DoorCodes, fill as fill_door_code
 from .lexware import LexwareModule
 from .websocket_api import NebenkostenUploadView
@@ -496,7 +497,7 @@ async def _handle_webhook(
         "arrival": data.get("arrival"),
         "departure": data.get("departure"),
         "channel": (data.get("channel") or {}).get("name"),
-        "data": data,
+        "data": {**data, "notice": public_note(data["notice"])} if data.get("notice") else data,
     }
     hass.bus.async_fire(EVENT_SMOOBU, event_data)
 
@@ -560,6 +561,17 @@ def _register_services(hass: HomeAssistant) -> None:
         if not rechte.allowed(user, coordinator.config_entry.options, right):
             raise Unauthorized(context=call.context, permission=f"smoobu.{right}")
 
+    def _without_code(booking: dict[str, Any]) -> dict[str, Any]:
+        """Rohdaten einer Buchung ohne die Türcode-Zeile in der Notiz."""
+        return {**booking, "notice": public_note(booking["notice"])} if booking.get("notice") else booking
+
+    async def _masked(call: ServiceCall, coordinator: SmoobuCoordinator, value: Any) -> Any:
+        """Türcodes unkenntlich machen, außer für Admins und Automationen (Aufruf ohne Benutzer)."""
+        if call.context.user_id is None or not coordinator.doorcodes:
+            return value
+        user = await hass.auth.async_get_user(call.context.user_id)
+        return value if user and user.is_admin else coordinator.doorcodes.mask(value)
+
     async def get_reservations(call: ServiceCall) -> ServiceResponse:
         coordinator = _get_coordinator(hass, call)
         await _require(call, coordinator, "gaeste")
@@ -575,7 +587,7 @@ def _register_services(hass: HomeAssistant) -> None:
             )
         except SmoobuError as err:
             raise HomeAssistantError(str(err)) from err
-        return {"count": len(bookings), "reservations": bookings}
+        return {"count": len(bookings), "reservations": [_without_code(b) for b in bookings]}
 
     async def get_reservation(call: ServiceCall) -> ServiceResponse:
         coordinator = _get_coordinator(hass, call)
@@ -584,7 +596,7 @@ def _register_services(hass: HomeAssistant) -> None:
             booking = await coordinator.client.get_reservation(call.data[ATTR_RESERVATION_ID])
         except SmoobuError as err:
             raise HomeAssistantError(str(err)) from err
-        return {"reservation": booking}
+        return {"reservation": _without_code(booking)}
 
     async def get_messages(call: ServiceCall) -> ServiceResponse:
         coordinator = _get_coordinator(hass, call)
@@ -595,6 +607,8 @@ def _register_services(hass: HomeAssistant) -> None:
             )
         except SmoobuError as err:
             raise HomeAssistantError(str(err)) from err
+        # HACS-Review: gesendete Nachrichten enthalten den echten Türcode → nur Admins (und Automationen) sehen ihn
+        messages = await _masked(call, coordinator, messages)
         return {"count": len(messages), "messages": messages}
 
     async def send_message(call: ServiceCall) -> None:
@@ -805,9 +819,9 @@ def _register_services(hass: HomeAssistant) -> None:
         coordinator = _get_coordinator(hass, call)
         await _require(call, coordinator, "antworten")
         try:
-            return await coordinator.assistant.suggest(
+            return await _masked(call, coordinator, await coordinator.assistant.suggest(
                 call.data[ATTR_RESERVATION_ID], call.data.get("anlass", "antwort"),
-                call.data.get(ATTR_MESSAGE), notify=call.data.get("push", False))
+                call.data.get(ATTR_MESSAGE), notify=call.data.get("push", False)))
         except SmoobuError as err:
             raise HomeAssistantError(str(err)) from err
 

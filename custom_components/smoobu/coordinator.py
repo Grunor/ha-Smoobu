@@ -839,7 +839,7 @@ class SmoobuCoordinator(DataUpdateCoordinator[SmoobuData]):
             hint = self._pet_from_messages(self._visible(messages))
             self._pet_msg[rid] = (now, hint)
             if hint:
-                b[PET_MESSAGE_KEY] = hint
+                b[PET_MESSAGE_KEY] = hint = self.doorcodes.mask(hint) if self.doorcodes else hint
 
         await asyncio.gather(*(one(b) for b in todo[:12]))
 
@@ -876,7 +876,7 @@ class SmoobuCoordinator(DataUpdateCoordinator[SmoobuData]):
             {},
         )
         self.data.last_message = {
-            "text": text,
+            "text": self.doorcodes.mask(text) if self.doorcodes else text,  # Gast kann den Code zitieren; Sensor sieht jeder
             "betreff": latest.get("subject"),
             "absender": "guest",
             "nachricht_id": latest.get("id"),

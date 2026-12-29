@@ -52,3 +52,112 @@ async def test_speichern_liefert_admins_die_codes(hass, setup, hass_ws_client, h
         locks = (await ws.receive_json())["result"]["werte"]["door_locks"]["123"]
         assert (locks.get("code") == "4711") is sichtbar
     assert entry.options["door_locks"]["123"]["code"] == "4711"
+
+
+def test_codes_in_nachrichten_unkenntlich():
+    from custom_components.smoobu.tuercode import mask_codes
+
+    msgs = [{"id": 2027, "message": "<p>Code: <b>2027</b>, Anreise 03.02.2027</p>", "createdAt": "2027-02-03 10:00"}, {"message": "Ab12 und AB123"}]
+    out = mask_codes(msgs, {"2027", "ab12"})
+    assert out[0] == {"id": 2027, "message": "<p>Code: <b>••••</b>, Anreise 03.02.2027</p>", "createdAt": "2027-02-03 10:00"}
+    assert out[1]["message"] == "•••• und AB123" and mask_codes(msgs, set()) == msgs
+
+
+def test_api_key_als_passwortfeld():
+    from custom_components.smoobu.config_flow import CREDENTIALS_SCHEMA
+
+    assert all(sel.config["type"] == "password" for sel in CREDENTIALS_SCHEMA.schema.values())
+
+
+async def test_codes_fuer_nicht_admins(hass, setup, aioclient_mock, hass_ws_client, hass_admin_user,  # noqa: F811
+                                       hass_read_only_user, hass_read_only_access_token):
+    """HACS-Review Runde 2: Aktionen, Buchungsdetails, Suche und Einstellungen verraten der Rolle „betrieb“ keinen Code."""
+    import re
+
+    from homeassistant.core import Context
+
+    from .test_smoobu import BASE
+
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    aioclient_mock.put(re.compile(rf"{BASE}/api/reservations/.*"), json={})
+    hass.config_entries.async_update_entry(entry, options={**entry.options, "user_roles": {hass_read_only_user.id: "betrieb"},
+                                                          "door_code_enabled": True, "door_code_staff": True,
+                                                          "door_code_staff_codes": {"putz-1": "735194"},
+                                                          "door_locks": {"123": {"typ": "kein", "modus": "statisch", "code": "4711"}}})
+    await hass.async_block_till_done()
+    c = entry.runtime_data
+    await c.doorcodes.async_sync()
+    note = "Türcode: 4711 (gültig 13.11. 14:00 – 16.11. 12:00)\nGast mag Tee"
+    next(r for r in c.records_all() if r["id"] == 1)["notiz"] = note
+
+    async def reservation(*_a, **_k):
+        return {"id": 1, "notice": note}
+
+    async def reservations(*_a, **_k):
+        return [{"id": 1, "notice": note}]
+
+    async def messages(*_a, **_k):
+        return [{"id": 5, "type": 2, "message": "Euer Code: 4711"}]
+
+    c.client.get_reservation, c.client.get_reservations, c.client.get_messages = reservation, reservations, messages
+    c.assistant.data["beispiele"].append({"id": "x", "gast": "Code?", "antwort": "Euer Code: 4711"})
+    for user, admin in ((hass_admin_user, True), (hass_read_only_user, False)):
+        async def call(name, data, user=user):
+            return await hass.services.async_call(DOMAIN, name, data, blocking=True, return_response=True, context=Context(user_id=user.id))
+
+        assert "4711" not in str(await call("get_reservation", {"reservation_id": 1}))
+        got = await call("get_reservations", {})
+        assert "4711" not in str(got) and "Gast mag Tee" in str(got)
+        assert ("4711" in str(await call("get_messages", {"reservation_id": 1}))) is admin
+        ws = await (hass_ws_client(hass) if admin else hass_ws_client(hass, hass_read_only_access_token))
+        n = 0
+
+        async def ask(typ, ws=ws, **data):
+            nonlocal n
+            n += 1
+            await ws.send_json({"id": n, "type": f"smoobu/{typ}", **data})
+            return await ws.receive_json()
+
+        assert ("4711" in str(await ask("booking", reservation_id=1))) is admin
+        assert ("4711" in str(await ask("assistant/state"))) is admin
+        for q, hits in (("4711", 0), ("471", 0), ("mag tee", 1)):
+            assert (await ask("bookings", search=q))["result"]["anzahl"] == hits, q
+        if admin:
+            assert (await ask("settings/get"))["result"]["werte"]["door_code_staff_codes"] == {"putz-1": "735194"}
+
+
+async def test_personencodes_nur_durch_admins(hass, setup, hass_admin_user, hass_read_only_user):  # noqa: F811
+    from custom_components.smoobu import settings
+
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    for change in ({"door_code_staff": True}, {"door_code_staff_codes": {"putz-1": "735194"}}):
+        key = next(iter(change))
+        assert settings.validate(hass, entry, change, hass_read_only_user)[1] == {key: "admin_only"}
+        assert not settings.validate(hass, entry, change, hass_admin_user)[1]
+    for bad in ({"a": "12"}, {"a": "abcd"}, {"a": "735194", "b": "735194"}):
+        assert settings.validate(hass, entry, {"door_code_staff_codes": bad}, hass_admin_user)[1] == {"door_code_staff_codes": "invalid_staff_code"}
+    assert settings.public({"door_code_staff_codes": {"a": "735194"}, "door_locks": {}}, hass_read_only_user)["door_code_staff_codes"] == {}
+
+
+async def test_zuweisung_durch_admin_merken(hass, setup, hass_admin_user, hass_read_only_user):  # noqa: F811
+    """Selbst übernommene Reinigungen schalten keinen Türcode frei, von Admins zugewiesene schon."""
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    hass.config_entries.async_update_entry(entry, options={**entry.options, "user_roles": {hass_read_only_user.id: "betrieb"}})
+    await hass.async_block_till_done()
+    board = entry.runtime_data.cleaning
+    from homeassistant.util import dt as dt_util
+
+    await board._load()
+    key = next(x["key"] for x in board._build(dt_util.now().date()))
+    me = hass_read_only_user
+
+    async def flag(action, user, target=None):
+        await board.async_set(key, action, user, target)
+        return (await board._load())[key].get("zugewiesen_admin")
+
+    assert not await flag("uebernehmen", me)
+    assert await flag("zuweisen", hass_admin_user, me.id) is True
+    assert await flag("uebernehmen", me) is True  # schon vom Admin zugewiesen → bleibt
+    assert not await flag("abgeben", me)
+    assert not await flag("zuweisen", me, me.id)  # Betrieb darf zuweisen, aber ohne Code
+    assert await flag("zuweisen", hass_admin_user, me.id) is True

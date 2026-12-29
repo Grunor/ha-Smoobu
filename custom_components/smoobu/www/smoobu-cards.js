@@ -22,7 +22,7 @@
  * der Ausgabe maskiert (esc), damit kein fremdes HTML ausgeführt wird.
  */
 
-const SMOOBU_CARDS_VERSION = "2.0.1";
+const SMOOBU_CARDS_VERSION = "2.0.2";
 
 // ---------------------------------------------------------------------------
 // Texte (Deutsch; Englisch für HA-Oberflächen in anderer Sprache)
@@ -211,7 +211,7 @@ const EN = {
   "ggü. Buchungsstand": "vs. booking status", "Nächten": "nights", "netto": "net", "Prognose": "Forecast", "schon gebucht": "already booked",
   "Erlös je Nacht": "Revenue after commission per night", "spart rund": "saves about", "Anteil am Umsatz": "Share of revenue", "Freie Zeiträume": "Free periods",
   "Stilprofil-Vorschlag prüfen": "Review style profile proposal", "Neuer Stilprofil-Vorschlag": "New style profile proposal", "Der Assistent nutzt das Profil erst, wenn ihr es übernehmt.": "The assistant only uses the profile once you apply it.", "Vorschlag anzeigen": "Show proposal", "Übernommen": "Applied", "Verworfen": "Discarded", "Vorschlag verwerfen? Der nächste Lauf erstellt einen neuen.": "Discard proposal? The next run creates a new one.", "Aus = Punkt wird nur abgehakt, ohne Foto": "Off = item is only ticked, no photo", "Prüfpunkte Pflicht vor „Erledigt“": "Checklist mandatory before \"Done\"", "Verbrauchsmaterial leer melden": "Report empty supplies", "Materialien": "Supplies", "Ein Material je Zeile (höchstens 30).": "One item per line (max. 30).", "Optional, Standard aus. Reinigungskräfte tippen im 📸-Dialog an, was fehlt – daraus wird eine Aufgabe in „Wartet auf dich“ (Reinigung) für alle, die Reinigungen zuweisen dürfen.": "Optional, off by default. Cleaners tick what is missing in the 📸 dialog – this creates a task in \"Waiting for you\" (Cleaning) for everyone allowed to assign cleanings.", "Prüfpunkte je Wohnung fotografieren oder abhaken (📷 aus = ohne Foto), optional mit Referenzfoto; je Wohnung wählbar, ob Pflicht vor „Erledigt“.": "Photograph or tick checklist items per property (📷 off = no photo), optionally with a reference photo; per property choose whether mandatory before \"Done\".", "Verbrauchsmaterial leer": "Supplies empty", "Hinweis (optional)": "Note (optional)", "⏳ = schon gemeldet. Wird als Aufgabe in „Wartet auf dich“ angezeigt.": "⏳ = already reported. Shown as a task in \"Waiting for you\".", "Leer melden": "Report empty", "Bitte mindestens ein Material wählen": "Please select at least one item", "ist leer": "is empty", "Nachgefüllt": "Refilled", "Jahresbericht": "Annual report", "CSV für die Steuerberatung: Einnahmen, Provisionen, Kurtaxe, USt und variable Kosten je Monat und Kanal": "CSV for your tax advisor: revenue, commissions, tourist tax, VAT and variable costs per month and channel", "Stornierungen mit Preis": "Cancellations with price", "Je Nacht dem Monat zugeordnet (wie Finanzen); Stornierungen mit Preis im Monat der Anreise. Keine Gastdaten. Ersetzt keine Buchhaltung.": "Each night assigned to its month (as in Finance); cancellations with a price in the month of arrival. No guest data. Does not replace bookkeeping.", "Provision + Gebühren": "Commission + fees", "Bewertung & Social Media": "Review & social media", "Webseite": "Website", "Bewertungs-Link": "Review link", "Z. B. Google-Bewertung: Google Unternehmensprofil → „Nach Rezensionen fragen“ → Link kopieren. Erscheint ab dem Abreisetag als „Jetzt bewerten“ und immer unter Kontakt.": "E.g. Google review: Google Business Profile → \"Ask for reviews\" → copy link. Shown from departure day as \"Write a review\" and always under Contact.", "Alle Links optional, nur https. Erscheinen als Buttons unter Kontakt.": "All links optional, https only. Shown as buttons under Contact.", "Erinnerung FeWo-direkt": "FeWo-direkt reminder", "Gebührenrechnung herunterladen": "Download fee invoice", "Zahlungsanforderung im Portal prüfen": "Check payment request in the portal", "Optional, Standard aus. Je Aufenthalt über FeWo-direkt/Vrbo ab der Anreise zwei Aufgaben unter Rechnungen: „Gebührenrechnung herunterladen“ und „Zahlungsanforderung im Portal prüfen“ – mit „Erledigt“ abhaken.": "Optional, off by default. For each FeWo-direkt/Vrbo stay, two tasks under Invoices from arrival: \"Download fee invoice\" and \"Check payment request in the portal\" – tick off with \"Done\".", "Beobachtungszeit nach Preisänderung": "Observation period after price change", "Nach einer übernommenen Empfehlung gibt es für diese Tage so lange keine neue Empfehlung (Standard 7, 0 = aus) – erst zeigen, wie die Nachfrage reagiert.": "After applying a recommendation, no new recommendation for those days during this period (default 7, 0 = off) – first see how demand reacts.", "zusätzlich berechnet": "charged additionally", "im Buchungspreis": "included in booking price", "Position entfernen": "Remove line", "– Artikel wählen –": "– choose item –", "zusätzlich zum Buchungspreis": "on top of booking price", "Bitte einen Artikel wählen": "Please choose an item", "Name, z. B. Buchungsbestätigung": "Name, e.g. booking confirmation", "um": "at", "alle Kanäle": "all channels", "nur Direktbuchungen": "direct bookings only", "nur Portale": "portals only", "mit und ohne Hund": "with or without dog", "nur mit Hund": "with dog only", "nur ohne Hund": "without dog only", "alle Sprachen": "all languages", "nur Deutsch": "German only", "nur nicht Deutsch": "non-German only", "Nur diese Kanäle (leer = alle) – Strg/⌘ für mehrere": "Only these channels (empty = all) – Ctrl/⌘ for several", "Hallo {vorname}, …": "Hi {vorname}, …", "Englischer Text für Gäste, die nicht Deutsch sprechen (optional)": "English text for guests who don't speak German (optional)", "aktiv seit": "active since", "Automatische Nachrichten": "Automatic messages", "Nachrichten an Gäste nach Auslösern – ergänzt die Automatik von Smoobu. Gesendet wird direkt über Smoobu, je Regel und Buchung höchstens einmal, nur ab Aktivierung (nichts rückwirkend). Steht derselbe Text schon im Verlauf, wird nicht doppelt gesendet.": "Messages to guests by trigger – complements Smoobu's own automation. Sent directly via Smoobu, at most once per rule and booking, only from activation (nothing retroactive). If the same text is already in the conversation, it is not sent twice.", "Noch keine Regeln – Vorlage wählen:": "No rules yet – pick a template:", "Leere Regel": "Empty rule", "Platzhalter": "Placeholders", "Beispiel (keine passende Buchung)": "Example (no matching booking)", "Nächste Buchung": "Next booking", "Rechnung aus Lexware zuordnen": "Assign invoice from Lexware", "Lexware-Rechnung ohne Buchung": "Lexware invoice without booking", "Lexware-Rechnungen ohne Buchung": "Lexware invoices without booking", "Liste in Finanzen → Lexware-Statistik → Abgleich. Zuordnen in den Buchungsdetails der passenden Buchung mit „Rechnung aus Lexware zuordnen“ (z. B. Firmenrechnung) – oder hier abhaken.": "List in Finance → Lexware statistics → reconciliation. Assign it in the booking details of the matching booking with \"Assign invoice from Lexware\" (e.g. company invoice) – or tick it off here.", "Probe an mich": "Test to me", "Sendet den Text als Push an euch – nie an den Gast": "Sends the text as a push to you – never to the guest", "Probe gesendet an": "Test sent to", "Keine Push-Empfänger für „Gästenachricht“ eingestellt": "No push recipients set for guest messages", "Automatische Nachricht nicht gesendet": "Automatic message not sent", "Zahlung offen (X Tage nach Buchung)": "Payment open (X days after booking)", "X Tage vor Anreise": "X days before arrival", "X Tage nach Abreise": "X days after departure", "Buchungsbestätigung mit Gästemappe": "Booking confirmation with guest guide", "Danke nach der Abreise": "Thank you after departure", "alle": "all", "Die Gästemappe ist ausgeschaltet – diese Regel wird so nicht gesendet.": "The guest guide is switched off – this rule will not be sent like this.", "Übersetzt wird nur die Vorlage mit den Platzhaltern – keine Gastdaten. Einmal je Sprache, danach gespeichert; je Sprache etwa 300–800 Tokens (unter 1 Cent bis wenige Cent je nach Modell).": "Only the template with placeholders is translated – no guest data. Once per language, then cached; about 300–800 tokens per language (under 1 cent to a few cents depending on the model).", "Andere Sprachen per KI übersetzen (optional, Standard aus)": "Translate other languages with AI (optional, off by default)", "Andere Sprachen per KI übersetzen": "Translate other languages with AI", "Optional, Standard aus. Für Gäste, die weder Deutsch noch Englisch sprechen, übersetzt die KI die Vorlage in ihre Sprache (Platzhalter bleiben, keine Gastdaten). Einmal je Sprache und Vorlage, danach gespeichert; je Übersetzung etwa 300–800 Tokens (unter 1 Cent bis wenige Cent je nach Modell). Ohne Schalter: englischer Text, sonst deutscher.": "Optional, off by default. For guests who speak neither German nor English, the AI translates the template into their language (placeholders kept, no guest data). Once per language and template, then cached; about 300–800 tokens per translation (under 1 cent to a few cents depending on the model). Without the switch: English text, otherwise German.", "Airbnb-Gebührenrechnung herunterladen": "Download Airbnb fee invoice", "Erinnerung Airbnb": "Airbnb reminder", "Optional, Standard aus. Je Aufenthalt über Airbnb ab der Anreise eine Aufgabe unter Rechnungen: „Airbnb-Gebührenrechnung herunterladen“ (Rechnung über die Servicegebühr, z. B. für die Buchhaltung) – mit „Erledigt“ abhaken.": "Optional, off by default. For each Airbnb stay, a task under Invoices from arrival: \"Download Airbnb fee invoice\" (service fee invoice, e.g. for bookkeeping) – tick off with \"Done\".", "nächste": "next", "Wartet auf dich": "Waiting for you", "wartet auf Antwort": "awaits reply", "Zahlung offen": "Payment open",
-  "Buchung öffnen": "Open booking", "Alles erledigt.": "All done.", "Keine Anreisen geplant.": "No arrivals planned.", "Keine Lücken.": "No gaps.",
+  "Buchung öffnen": "Open booking", "Alles erledigt.": "All done.", "Keine Anreisen geplant.": "No arrivals planned.", "Alles belegt.": "Fully booked.", "mindestens bis": "at least until", "frei": "free",
   "Reinigung": "Cleaning", "ab": "from", "Heute keine An- oder Abreise": "No arrival or departure today", "Nachricht": "message",
   "unbeantwortet": "unanswered", "gerade eben": "just now", "Reist heute ab": "Leaves today", "Wohnungen im Vergleich": "Properties compared",
   "Darstellung": "Appearance", "Hell": "Light", "Dunkel": "Dark", "System": "System", "Belegung": "Occupancy", "Kalender": "Calendar", "Assistent": "Assistant",
@@ -239,6 +239,7 @@ const EN = {
   "Ansehen": "View", "Alles gelesen.": "All read.", "Einrichtung": "Setup", "Neue Buchungen": "New bookings", "Gästemappe": "Guest guide", "Gästemappe öffnen": "Open guest guide", "Link kopieren": "Copy link", "an den Gast gesendet": "sent to the guest", "Wird automatisch gesendet ab": "Sent automatically from", "gültig": "valid", "Nicht automatisch gesendet – Platzhalter {{ gaestemappe }} in Antworten nutzen.": "Not sent automatically – use the placeholder {{ gaestemappe }} in replies.", "Keine externe URL in Home Assistant eingestellt (Einstellungen → System → Netzwerk) – ohne sie kann der Gast die Mappe nicht öffnen.": "No external URL set in Home Assistant (Settings → System → Network) – without it the guest cannot open the guide.", "Automatisch senden": "Send automatically", "Nachricht (EN)": "Message (EN)", "Per Smoobu-Nachricht an den Gast. Standard 0 = nicht automatisch (dann Platzhalter {{ gaestemappe }} in eigenen Antworten). Einschalten kann das nur ein Admin.": "As a Smoobu message to the guest. Default 0 = not automatically (then use the placeholder {{ gaestemappe }} in your replies). Only an admin can switch this on.",
   "Sortieren": "Sort", "Neueste zuerst": "Newest first", "Älteste zuerst": "Oldest first", "Name A–Z": "Name A–Z", "Höchster Umsatz": "Highest revenue", "Offene Beträge": "Open amounts",
   "Gast in der Liste auswählen, um den Verlauf zu lesen und zu antworten.": "Select a guest in the list to read the conversation and reply.", "Zahlungseingang, fehlende Anzahlung und offene Restzahlung am Anreisetag.": "Payment received, missing deposit and open balance on arrival day.", "Seiten": "Pages", "Nebenkostenabrechnung": "Utility bill",
+  "Fester Code je Person, den ein Admin hier einträgt und selbst weitergibt. Er steht nur während einer Reinigung im Schloss, die ein Admin zugewiesen hat (ab Check-out bis zur nächsten Anreise). Nur bei Schlössern mit Code-Plätzen. Kein Protokoll, wer wann aufgeschlossen hat.": "Fixed code per person, entered here by an admin who also passes it on. It is only in the lock during a cleaning assigned by an admin (from check-out until the next arrival). Only for locks with code slots. No log of who unlocked when.", "4–10 Ziffern": "4–10 digits", "Türcodes: 4–10 Ziffern, je Person ein anderer Code": "Door codes: 4–10 digits, a different code per person",
   "Neuen Link erzeugen": "Create new link", "Der Link wird nur jetzt angezeigt – bei Bedarf einen neuen erzeugen.": "The link is only shown now – create a new one if needed.", "Bereits verschickte Links bleiben gültig.": "Links already sent stay valid.", "Der Code steht in der Notiz dieser Buchung in Smoobu. An den Gast: Platzhalter {{ turcode }}.": "The code is in this booking's note in Smoobu. To the guest: placeholder {{ turcode }}.", "Der Code wird hier nicht angezeigt. An den Gast: Platzhalter {{ turcode }}.": "The code is not shown here. To the guest: placeholder {{ turcode }}.", "Code steht in der Smoobu-Notiz – z. B. für eine Schlüsselbox.": "The code is in the Smoobu note – e.g. for a key box.", "{vorname} und {link} werden ersetzt.": "{vorname} and {link} are replaced.", "Für Gäste, deren Sprache nicht Deutsch ist.": "For guests whose language is not German.", "Hausregeln": "House rules", "Tipps": "Tips", "Anreise (EN)": "Arrival (EN)", "Hausregeln (EN)": "House rules (EN)", "Tipps (EN)": "Tips (EN)", "Netzname": "Network name", "WLAN": "Wi-Fi", "Adresse, Parken, Schlüssel/Türcode, Check-in": "Address, parking, key/door code, check-in", "z. B. Ruhezeiten, Müll, Rauchen": "e.g. quiet hours, waste, smoking", "Bäcker, Restaurants, Ausflüge": "Bakery, restaurants, trips", "Englische Texte (für Gäste mit anderer Sprache; leer = deutscher Text)": "English texts (for guests with another language; empty = German text)", "Je Buchung ein eigener Link auf eine moderne Seite: Aufenthalt, Anreise, Wetter, Anleitungen, Umgebung, Abreise. Home Assistant liefert sie ohne Anmeldung aus – dafür muss HA von außen erreichbar sein (Nabu Casa oder eigene Domain). Türcode und WLAN-Passwort stehen dort nicht: per Smoobu-Nachricht senden, z. B. automatisch mit dem Platzhalter {tuercode}.": "A personal link per booking to a modern page: stay, arrival, weather, how-tos, surroundings, departure. Home Assistant serves it without login – HA must be reachable from outside (Nabu Casa or own domain). Door code and Wi-Fi password are not shown there: send them by Smoobu message, e.g. automatically with the placeholder {tuercode}.",
   "Stammgast-Vorlieben": "Returning guest preferences", "Einwilligung des Gastes liegt vor": "Guest has given consent",
   "Nur lokal in Home Assistant gespeichert; Haken entfernen löscht alle Daten dieses Gastes.": "Stored locally in Home Assistant only; unticking deletes all data of this guest.",
@@ -252,7 +253,7 @@ const EN = {
   "Gilt nur während deiner zugewiesenen Reinigungen (ab Check-out bis zur nächsten Anreise).": "Only valid during your assigned cleanings (from check-out until the next arrival).",
   "Zurzeit keine Reinigung zugewiesen – der Code ist nicht im Schloss.": "No cleaning assigned right now – the code is not in the lock.",
   "Neuen Türcode erzeugen? Der alte gilt dann nicht mehr.": "Create a new door code? The old one will stop working.", "Türcode je Reinigungskraft": "Door code per cleaner",
-  "Jede Reinigungskraft bekommt einen festen persönlichen Code. Er steht nur während ihrer zugewiesenen Reinigung im Schloss (ab Check-out bis zur nächsten Anreise) und ist nur für sie selbst sichtbar. Nur bei Schlössern mit Code-Plätzen. Kein Protokoll, wer wann aufgeschlossen hat.": "Each cleaner gets a fixed personal code. It is only in the lock during their assigned cleaning (from check-out until the next arrival) and only visible to them. Only for locks with code slots. No log of who unlocked when.", "Anschrift (optional)": "Address (optional)", "Adresse": "Address", "Straße": "Street", "PLZ": "Postcode", "Ort": "City", "Land": "Country", "Adresse bearbeiten": "Edit address", "Smoobu hat die Adresse nicht übernommen – bitte direkt in Smoobu ändern.": "Smoobu did not accept the address – please change it in Smoobu directly.", "wegen Reinigung": "for cleaning", "davon": "of which", "Neue Buchung": "New booking", "Neu in": "New in",
+  "Anschrift (optional)": "Address (optional)", "Adresse": "Address", "Straße": "Street", "PLZ": "Postcode", "Ort": "City", "Land": "Country", "Adresse bearbeiten": "Edit address", "Smoobu hat die Adresse nicht übernommen – bitte direkt in Smoobu ändern.": "Smoobu did not accept the address – please change it in Smoobu directly.", "wegen Reinigung": "for cleaning", "davon": "of which", "Neue Buchung": "New booking", "Neu in": "New in",
   // v1.18.0: Umbuchen
   "Umbuchen": "Rebook", "Umgebucht": "Rebooked", "Prüfen": "Check", "Prüfe …": "Checking …", "Unterkunft": "Property",
   "Zeitraum oder Unterkunft nur bei": "Dates or property can only be changed at", "änderbar": "",
@@ -1466,6 +1467,21 @@ function msgHtml(text) {
 }
 
 // Freie Lücken zwischen Belegungen (inkl. Sperrzeiten) + Prüfung gegen Mindestaufenthalt
+// Alle freien Zeiträume, die in den nächsten `days` Tagen beginnen – auch lange und solche ohne Folgebuchung (offen = true).
+// findGaps (unten) liefert dagegen nur kurze Lücken zwischen zwei Belegungen.
+function freePeriods(bookings, rates, startIso, days, horizon = 180) { // 180 = so weit lädt die Übersicht Buchungen
+  const busy = bookings.filter((b) => !b.storniert && b.abreise > startIso).sort((a, b) => a.anreise.localeCompare(b.anreise));
+  const last = iso(addDays(D(startIso), days)), far = iso(addDays(D(startIso), horizon));
+  const out = [];
+  let from = startIso;
+  const add = (bis, offen) => {
+    const n = nightsBetween(from, bis), r = rates?.[from] || {}, min = r.min_length_of_stay ?? null;
+    if (n > 0 && from < last) out.push({ von: from, bis, naechte: n, offen, min, preis: r.price ?? null, buchbar: offen || min === null || min <= n });
+  };
+  for (const b of busy) { if (b.anreise > from) add(b.anreise, false); if (b.abreise > from) from = b.abreise; }
+  if (from < far) add(far, true);
+  return out;
+}
 function findGaps(bookings, rates, startIso, days, maxLen = 21) {
   const occ = new Set();
   for (const b of bookings) {
@@ -2014,16 +2030,17 @@ class SmoobuOverviewCard extends SmoobuCard {
     const arrivals = next.map((b) => `<div class="li click" data-id="${b.id}" style="--c:${colorOf(apt, b.kanal)}"><span class="st"></span>
       <div class="m"><b>${esc(b.gast)}${b.hund ? " 🐕" : ""}${this.code(b)}</b><span>${fdowLong(b.anreise)} bis ${fdowLong(b.abreise)}, ${plural(b.naechte, t("Nacht"), t("Nächte"))}, ${plural(b.personen, t("Person"), t("Personen"))}</span></div>
       <div class="r"><b>${money(b.brutto, cur)}</b><span>${daysWord(nightsBetween(today, b.anreise))}</span></div></div>`).join("");
-    const gaps = apts.flatMap((w) => findGaps(bookings.filter((b) => !this.multi || b.wohnung_id === w.apartment_id), ratesBy[w.apartment_id], today, this._config.gap_days)
+    const gaps = apts.flatMap((w) => freePeriods(bookings.filter((b) => !this.multi || b.wohnung_id === w.apartment_id), ratesBy[w.apartment_id], today, this._config.gap_days)
       .map((g) => ({ ...g, w })))
       .sort((a, b) => a.von.localeCompare(b.von)).slice(0, 6);
     const gapRows = gaps.map((g) => {
       const prices = [];
-      for (let x = D(g.von); x < D(g.bis); x = addDays(x, 1)) { const p = ratesBy[g.w.apartment_id]?.[iso(x)]?.price; if (p) prices.push(p); }
+      const until = g.offen ? iso(addDays(D(g.von), 60)) : g.bis; // offen: Preisspanne der nächsten 60 Tage
+      for (let x = D(g.von); iso(x) < until; x = addDays(x, 1)) { const p = ratesBy[g.w.apartment_id]?.[iso(x)]?.price; if (p) prices.push(p); }
       const lo = Math.min(...prices), hi = Math.max(...prices);
       const pr = prices.length ? (lo === hi ? money(lo, cur) : `${num(lo)}–${money(hi, cur)}`) : "";
-      return `<div class="li"><div class="m"><b>${fdowLong(g.von)} bis ${fdowLong(g.bis)}${this.multi ? codeTag(g.w.kuerzel) : ""}</b>
-        <span>${plural(g.naechte, t("Nacht"), t("Nächte"))} frei${g.buchbar ? (pr ? `, ${pr}` : "") : `, ${t("Mindestaufenthalt")} ${g.min}`}</span></div>
+      return `<div class="li"><div class="m"><b>${g.offen ? `${t("ab")} ${fdowLong(g.von)}` : `${fdowLong(g.von)} bis ${fdowLong(g.bis)}`}${this.multi ? codeTag(g.w.kuerzel) : ""}</b>
+        <span>${g.offen ? `${t("mindestens bis")} ${fdowLong(g.bis)} ${t("frei")}` : `${plural(g.naechte, t("Nacht"), t("Nächte"))} frei`}${g.buchbar ? (pr ? `, ${pr}` : "") : `, ${t("Mindestaufenthalt")} ${g.min}`}</span></div>
         ${g.buchbar || !this.kalenderPath ? "" : `<button class="lnk" data-fix="${g.w.apartment_id}|${g.von}|${iso(addDays(D(g.bis), -1))}|${g.naechte}"
           title="${t("Im Belegungsplan Mindestaufenthalt oder Preis setzen")}">${t("Anpassen")}</button>`}
         <span class="badge ${g.buchbar ? "good" : "bad"}">${t(g.buchbar ? "buchbar" : "nicht buchbar")}</span></div>`;
@@ -2291,7 +2308,7 @@ class SmoobuOverviewCard extends SmoobuCard {
     return `<section class="three">
       <div class="panel tasks"><div class="ph"><h2>${t("Wartet auf dich")}</h2></div>${chipsHtml}${todo ? `<div class="todos">${todo}</div>` : `<div class="done">✓ ${t("Alles erledigt.")}</div>`}${todoFoot}</div>
       <div class="side"><div class="panel"><div class="ph"><h2>${t("Nächste Anreisen")}</h2></div>${arrivals || `<div class="done">${t("Keine Anreisen geplant.")}</div>`}</div>
-      <div class="panel"><div class="ph"><h2>${t("Freie Zeiträume")}</h2><span class="sub">${t("nächste")} ${this._config.gap_days} ${t("Tage")}</span></div>${gapRows || `<div class="done">${t("Keine Lücken.")}</div>`}</div></div></section>`;
+      <div class="panel"><div class="ph"><h2>${t("Freie Zeiträume")}</h2><span class="sub">${t("nächste")} ${this._config.gap_days} ${t("Tage")}</span></div>${gapRows || `<div class="done">${t("Alles belegt.")}</div>`}</div></div></section>`;
   }
 
   body(d) {
@@ -7551,7 +7568,7 @@ const SET_ERR = {
   invalid: "Ungültiger Wert", invalid_url: "Adresse mit https:// ohne ? und #, z. B. https://gaeste.meine-ferienwohnung.de", invalid_time: "Uhrzeit als HH:MM", invalid_percent: "0–50 %", invalid_date: "Ungültiges Datum",
   invalid_entity: "Ungültige Entität", invalid_list: "Ungültige Liste", invalid_code: "Nur Buchstaben und Ziffern",
   duplicate_code: "Kürzel schon vergeben", ai_entity_required: "Bitte eine KI wählen oder „KI erlauben“ ausschalten",
-  admin_only: "Nur Admins können das ändern", unknown_field: "Unbekanntes Feld",
+  admin_only: "Nur Admins können das ändern", invalid_staff_code: "Türcodes: 4–10 Ziffern, je Person ein anderer Code", unknown_field: "Unbekanntes Feld",
   invalid_number: "Ungültige Zahl oder außerhalb des erlaubten Bereichs", invalid_role: "Unbekannte Rolle", invalid_phone: "Nur Ziffern, Leerzeichen und + ( ) / . -", invalid_lang: "Unbekannte Sprache",
   // v1.19.0: Rollenkonfigurator
   invalid_right: "Unbekanntes Recht", invalid_role_name: "Name 1–30 Zeichen", duplicate_role_name: "Rollenname schon vergeben",
@@ -8517,7 +8534,9 @@ class SmoobuSettingsCard extends SmoobuCard {
         ${this.fld("Gültig ab", this.numIn("door_code_before_h", 0, 48, 0.5, "h vor Check-in"), "", "door_code_before_h")}
         ${this.fld("Gültig bis", this.numIn("door_code_after_h", 0, 48, 0.5, "h nach Check-out"), "", "door_code_after_h")}
         ${this.fld("In Smoobu-Notiz schreiben", this.sw("door_code_note", "In Smoobu-Notiz schreiben"), "Eigene Zeile „Türcode: … (gültig …)“; der Rest der Notiz bleibt.", "door_code_note")}
-        ${this.fld("Türcode je Reinigungskraft", this.sw("door_code_staff", "Türcode je Reinigungskraft") + betaInline("tuercode_person"), "Jede Reinigungskraft bekommt einen festen persönlichen Code. Er steht nur während ihrer zugewiesenen Reinigung im Schloss (ab Check-out bis zur nächsten Anreise) und ist nur für sie selbst sichtbar. Nur bei Schlössern mit Code-Plätzen. Kein Protokoll, wer wann aufgeschlossen hat.", "door_code_staff")}
+        ${this.fld("Türcode je Reinigungskraft", this.sw("door_code_staff", "Türcode je Reinigungskraft") + betaInline("tuercode_person"), "Fester Code je Person, den ein Admin hier einträgt und selbst weitergibt. Er steht nur während einer Reinigung im Schloss, die ein Admin zugewiesen hat (ab Check-out bis zur nächsten Anreise). Nur bei Schlössern mit Code-Plätzen. Kein Protokoll, wer wann aufgeschlossen hat.", "door_code_staff")}
+        ${d.door_code_staff && meta.admin ? (meta.reinigungskraefte || []).map((u) => this.fld(`${t("Türcode")} · ${u.name}`, `<input type="text" inputmode="numeric" data-staffcode="${esc(u.id)}" value="${esc((d.door_code_staff_codes || {})[u.id] || "")}"
+          maxlength="10" autocomplete="off" placeholder="${t("4–10 Ziffern")}" style="width:140px;font-family:monospace">`, "", "")).join("") + this.err("door_code_staff_codes") : ""}
         ${Object.values(locks).some((l) => l.modus === "statisch") ? this.fld("Erinnerung statischer Code", this.numIn("door_code_static_remind_days", 0, 90, 1, "Tage vor Ablauf"),
           "Aufgabe und Push, wenn der statische Code bald abläuft und noch kein nächster eingetragen ist (0 = aus). Buchungen ohne gültigen Code melden sich immer.", "door_code_static_remind_days") : ""}
         ${rows}${dl("sm-schloesser", meta.schloesser)}${dl("sm-skripte", meta.skripte)}</div></div>`;
@@ -9138,6 +9157,11 @@ class SmoobuSettingsCard extends SmoobuCard {
       if (field === "modus" && el.value === "zufall") delete cur.code;
       field === "typ" || field === "modus" ? redraw() : this.refreshFoot();
     }));
+    root.querySelectorAll("[data-staffcode]").forEach((el) => el.addEventListener("input", () => {
+      const codes = { ...(d.door_code_staff_codes || {}) };
+      if (el.value.trim()) codes[el.dataset.staffcode] = el.value.trim(); else delete codes[el.dataset.staffcode];
+      d.door_code_staff_codes = codes; this.refreshFoot();
+    }));
     // v1.19.0: Stundenlohn je Reinigungskraft (leer = Standard)
     root.querySelectorAll("[data-wage]").forEach((inp) => inp.addEventListener("input", () => {
       const w = { ...(d.cleaning_wages || {}) };
@@ -9524,8 +9548,6 @@ class SmoobuCleaningCard extends SmoobuCard {
   `;
   async load() {
     const r = await this.store.ws("smoobu/cleaning/get", this.target, { cache: false });
-    // v1.21.0b10 (BETA): eigener Türcode (nur die Person selbst sieht ihn)
-    r._tuer = await this.store.ws("smoobu/doorcode/mine", {}, { cache: false }).catch(() => null);
     // v1.22.0b1 (BETA): Foto-Dokumentation an? (je Konto; die Reinigungsliste kann mehrere Konten enthalten)
     const entries = [...new Set((r.reinigungen || []).map((x) => x.entry_id))];
     r._fotos = Object.fromEntries(await Promise.all(entries.map(async (e) => [e, await this.store.ws("smoobu/fotos/get", { entry_id: e }, { cache: false }).catch(() => null)])));
@@ -9611,30 +9633,13 @@ class SmoobuCleaningCard extends SmoobuCard {
         ${free ? `<span class="badge warn">${t("Nicht zugewiesen")}: ${num(free)}</span>` : ""}
         ${/* v1.20.0b4: Fokus-Benutzer (Reinigung) kommen sonst nicht ins Profil – Passwort selbst ändern (HA erzwingt das nicht) */ ""}
         ${window.__smoobuFocus?.aktiv ? `<span class="grow"></span><button class="btn" data-pw title="${esc(t("Passwort ändern"))}">🔑 ${t("Passwort ändern")}</button>` : ""}</div>
-      ${this.myCode(r._tuer)}
       <div class="seg" role="group">${CLEAN_FILTERS.filter(([k]) => k !== "fuer_mich" || r.darf_uebernehmen)
         .map(([k, l]) => `<button data-cf="${k}" aria-pressed="${filter === k}">${t(l)}</button>`).join("")}</div>
       ${html || `<div class="done" style="margin-top:14px">✓ ${t(filter === "erledigt" ? "Noch keine erledigten Reinigungen." : "Keine Reinigungen.")}</div>`}
       ${noPhone}
       <div class="sub" style="margin-top:10px">${t("Nächste")} ${this._config.days} ${t("Tage")}${list.some((x) => !x.name_voll) ? ` · ${t("Vom Gast nur der Vorname")}` : ""}</div>`;
   }
-  myCode(x) {
-    if (!x?.aktiv || !x.code) return "";
-    const tf = (v) => new Date(v).toLocaleString(locale(), { weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
-    const wins = (x.fenster || []).slice(0, 4).map((f) => `<li>${f.aktiv ? `<b>${t("jetzt aktiv")}</b>` : ""} ${tf(f.von)} – ${tf(f.bis)}${f.wohnung ? ` · ${esc(f.wohnung)}` : ""}</li>`).join("");
-    return `<div class="panel" style="margin:10px 0;padding:10px 14px;display:grid;gap:4px">
-      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">🔑 <span>${t("Dein Türcode")}${beta("tuercode_person")}</span>
-        <b style="font-size:1.25rem;letter-spacing:.12em" data-mycode>${esc(x.code)}</b><span class="grow"></span>
-        <button class="lnk" data-mycode-neu title="${esc(t("Neuen Code erzeugen"))}">↻ ${t("Neu erzeugen")}</button></div>
-      <div class="sub">${t("Gilt nur während deiner zugewiesenen Reinigungen (ab Check-out bis zur nächsten Anreise).")}</div>
-      ${wins ? `<ul class="sub" style="margin:2px 0 0;padding-left:18px">${wins}</ul>` : `<div class="sub">${t("Zurzeit keine Reinigung zugewiesen – der Code ist nicht im Schloss.")}</div>`}</div>`;
-  }
   bind(root) {
-    root.querySelector("[data-mycode-neu]")?.addEventListener("click", async () => {
-      if (!(await confirmDialog(t("Neuen Türcode erzeugen? Der alte gilt dann nicht mehr.")))) return;
-      try { await this.store.ws("smoobu/doorcode/mine", { neu: true }, { cache: false }); toast(t("Gespeichert")); this._reload(); }
-      catch (e) { toast(`${t("Fehler")}: ${e.message || e}`); }
-    });
     root.querySelectorAll("[data-cf]").forEach((b) => b.addEventListener("click", () => this.setState({ filter: b.dataset.cf })));
     root.querySelector("[data-mytimes]")?.addEventListener("click", async () => {
       const entryId = this._data?.reinigungen?.[0]?.entry_id || this.store.info?.wohnungen?.[0]?.entry_id;

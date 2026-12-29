@@ -263,7 +263,7 @@ async def test_tuercode_je_reinigungskraft(hass, setup, aioclient_mock, freezer,
     ws = await hass_ws_client(hass)
     calls = async_mock_service(hass, "script", "turn_on")
     hass.config_entries.async_update_entry(entry, options={**entry.options, "door_code_enabled": True, "door_code_note": False,
-                                                          "door_code_staff": True,
+                                                          "door_code_staff": True, "door_code_staff_codes": {"putz-1": "735194"},
                                                           "door_locks": {"123": {"typ": "skript", "entitaet": "script.tuer", "slot_von": 1, "slot_bis": 5}}})
     await hass.async_block_till_done()
     rd = entry.runtime_data
@@ -272,8 +272,11 @@ async def test_tuercode_je_reinigungskraft(hass, setup, aioclient_mock, freezer,
     item = next(x for x in board._build(datetime.fromisoformat("2026-11-15T12:00:00+01:00").date()) if x["buchung_id"] == 2)
     state[item["key"]] = {"zugewiesen": "putz-1", "status": "offen"}
     await doors.async_sync()
+    assert item["key"] not in doors.staff_items  # selbst übernommen → kein Code (HACS-Review)
+    state[item["key"]]["zugewiesen_admin"] = True
+    await doors.async_sync()
     it = doors.staff_items[item["key"]]
-    code = doors.staff["putz-1"]["code"]
+    code = "735194"
     assert it["code"] == code and it["benutzer"] == "putz-1" and it["status"] == "geplant"
     assert code not in {c["code"] for c in doors.codes.values()}  # nie gleich einem Gästecode
     # im Fenster (Abreisetag, ab Check-out − 30 min) → ins Schloss, eigener Platz neben den Gästecodes
@@ -282,18 +285,11 @@ async def test_tuercode_je_reinigungskraft(hass, setup, aioclient_mock, freezer,
     it = doors.staff_items[item["key"]]
     assert it["status"] == "gesetzt" and calls[-1].data["variables"]["code"] == code
     assert it["slot"] not in {c.get("slot") for c in doors.codes.values() if c.get("status") == "gesetzt"}
-    # nur die Person selbst sieht ihn
-    info = doors.staff_info("putz-1")
-    assert info["code"] == code and info["fenster"][0]["aktiv"] is True
-    assert doors.staff_info("jemand-anders")["code"] is None and doors.staff_info("jemand-anders")["fenster"] == []
     # erledigt → sofort aus dem Schloss
     state[item["key"]]["status"] = "erledigt"
     await doors.async_sync()
     assert doors.staff_items[item["key"]]["status"] == "geloescht" and calls[-1].data["variables"]["aktion"] == "loeschen"
-    # fester Code: bleibt; neu erzeugen ändert ihn
-    assert doors.staff_code("putz-1") == code
-    assert await doors.renew_staff("putz-1") != code
-    # Websocket: eigener Code (Verbindung vor dem Zeitsprung geöffnet)
+    # Codes gibt es für niemanden mehr über die Oberfläche; ohne eingetragenen Code keiner im Schloss
+    assert doors.staff_code("jemand-anders") is None and "735194" in doors.known_codes()
     await ws.send_json({"id": 1, "type": "smoobu/doorcode/mine"})
-    r = await ws.receive_json()
-    assert r["success"] and r["result"]["aktiv"] is True
+    assert (await ws.receive_json())["error"]["code"] == "unknown_command"

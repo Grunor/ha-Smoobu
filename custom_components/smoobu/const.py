@@ -263,6 +263,7 @@ REDACT_KEYS = {
     "wlan_passwort",
     "code",
     "naechster_code",
+    "door_code_staff_codes",
     "user_id",
     # weitere personenbezogene Angaben in Optionen, letztem Ereignis und letzter Nachricht
     "guest_name",

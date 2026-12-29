@@ -37,20 +37,20 @@ Sicherheit:
 - Zufall aus `secrets` (kryptografisch). Abgelehnt werden triviale Codes (alle Ziffern gleich, auf-/
   absteigende Folgen, kurze Muster wie 1212/123123) und Codes, die eine andere Buchung derselben
   Wohnung mit überschneidender Gültigkeit hat bzw. die in den letzten 50 Codes vorkamen.
-- Codes gelten als Gästedaten: sichtbar nur mit Recht „gaeste“; neu erzeugen mit „belegung“.
-- Die Sensor-Entitäten zeigen den Code als Zustand – den sieht jeder HA-Benutzer, der die Entität
-  sehen kann (README-Hinweis).
+- Codes sehen und ändern nur Admins (HACS-Review 12/2026): keine Sensoren, keine Codes in Antworten an die
+  Karten; in Nachrichten und Notizen werden sie für alle anderen unkenntlich gemacht (mask_codes).
 - Der Code geht nie an die KI: Antwortvorschläge enthalten nur den Platzhalter {{ turcode }}, der
   erst beim Senden lokal ersetzt wird.
 
 Türcode je Reinigungskraft (v1.21.0b10, BETA „tuercode_person“, Issue #21, Entscheidungen Betreiber 03.12.2026):
-- Option `door_code_staff` (Standard aus). Jede Person bekommt einen **festen persönlichen Code** (gleiche Stellenzahl,
-  gleiche Regeln wie Gästecodes, nie gleich einem Gästecode), neu erzeugbar.
+- Option `door_code_staff` (Standard aus). Je Person ein **fester persönlicher Code**, den seit v2.0.2 ein Admin in den
+  Einstellungen einträgt (`door_code_staff_codes`) und selbst weitergibt; vorher erzeugte Codes gelten weiter.
+- Nur für Reinigungen, die ein **Admin** zugewiesen hat (Selbst-Übernahme schaltet keinen Code frei).
 - Aktiv nur im Fenster einer ihr **zugewiesenen** Reinigung: Reinigungstag ab Check-out (bzw. 00:00 bei später geplanter
   Reinigung) − STAFF_BEFORE bis zum Check-in des nächsten Gastes am selben Tag, sonst bis 23:59. Erledigt, abgegeben
   oder neu zugewiesen → Code sofort aus dem Schloss.
 - Nur bei Schlössern mit Code-Plätzen (nicht „kein Schloss“); teilt sich den Platz-Bereich mit den Gästecodes.
-- Sichtbar nur für die Person selbst (Reinigungsboard); kein Nutzungsprotokoll (Beschäftigtendatenschutz, Issue #21).
+- Kein Nutzungsprotokoll (Beschäftigtendatenschutz, Issue #21).
 
 Speicher: Store `smoobu_tuercodes_<entry_id>` {Buchungs-ID: {...}}; Einträge > 60 Tage nach Ende fallen weg.
 """
@@ -79,6 +79,7 @@ CONF_DOOR_CODE_BEFORE = "door_code_before_h"
 CONF_DOOR_CODE_AFTER = "door_code_after_h"
 CONF_DOOR_CODE_NOTE = "door_code_note"
 CONF_DOOR_CODE_STAFF = "door_code_staff"  # v1.21.0b10: Türcode je Reinigungskraft
+CONF_DOOR_CODE_STAFF_CODES = "door_code_staff_codes"  # v2.0.2: {Benutzer-ID: Code}, nur Admins
 STAFF_BEFORE = timedelta(minutes=30)
 CONF_DOOR_LOCKS = "door_locks"   # {Wohnungs-ID: {"typ", "entitaet", "slot_von", "slot_bis"}}
 DEFAULT_DIGITS = 6
@@ -181,6 +182,27 @@ def merge_note(notice: str | None, line: str | None) -> str:
     return f"{line}\n{rest}" if rest else line
 
 
+def mask_codes(value: Any, codes: set[str]) -> Any:
+    """Türcodes in Texten (auch in Listen/Dicts) durch „••••“ ersetzen – für alle, die keine Admins sind.
+
+    Jahreszahlen in Datumsangaben (03.02.2027, 2027-02-03) bleiben lesbar, auch wenn der Code so lautet."""
+    pat = "|".join(re.escape(c) for c in sorted(codes, key=len, reverse=True) if c)
+    if not pat:
+        return value
+    rx = re.compile(rf"(?<![0-9A-Za-z])(?<!\d\.)(?:{pat})(?![0-9A-Za-z])(?!-\d\d-)", re.IGNORECASE)
+
+    def walk(v: Any) -> Any:
+        if isinstance(v, str):
+            return rx.sub("••••", v)
+        if isinstance(v, dict):
+            return {k: walk(x) for k, x in v.items()}
+        if isinstance(v, list):
+            return [walk(x) for x in v]
+        return v
+
+    return walk(value)
+
+
 def fill(text: str, code: str | None) -> str:
     """Platzhalter {{ turcode }} durch den Code ersetzen (lokal, erst beim Senden)."""
     return PLACEHOLDER_RE.sub(code or "(Code folgt)", text or "")
@@ -281,7 +303,7 @@ class DoorCodes:
                       float(o.get(CONF_DOOR_CODE_BEFORE, DEFAULT_BEFORE_H)), float(o.get(CONF_DOOR_CODE_AFTER, DEFAULT_AFTER_H)))
 
     def _taken(self, apt: Any, start: datetime, end: datetime, skip: str | None = None) -> set[str]:
-        out = set(self.recent.get(str(apt), [])) | {v["code"] for v in self.staff.values() if v.get("code")}
+        out = set(self.recent.get(str(apt), [])) | self._staff_codes()
         for bid, it in self.codes.items():
             if bid == skip or it.get("wohnung_id") != apt or it.get("status") == "geloescht":
                 continue
@@ -456,11 +478,15 @@ class DoorCodes:
 
     def known_codes(self) -> set[str]:
         """Alle Codes, die nie an die KI dürfen: je Buchung plus statische aus den Optionen."""
-        out = {it["code"] for it in self.codes.values() if it.get("code")} | {v["code"] for v in self.staff.values() if v.get("code")}
+        out = {it["code"] for it in self.codes.values() if it.get("code")} | self._staff_codes()
         for cfg in (self.opts.get(CONF_DOOR_LOCKS) or {}).values():
             if isinstance(cfg, dict) and cfg.get("modus") == "statisch":
                 out |= {str(cfg[k]) for k in ("code", "naechster_code") if cfg.get(k)}  # v1.20.0: auch der nächste
         return out
+
+    def mask(self, value: Any) -> Any:
+        """Alle bekannten Codes (auch die zuletzt vergebenen) in Texten unkenntlich machen."""
+        return mask_codes(value, self.known_codes() | {c for rec in self.recent.values() for c in rec if c})
 
     async def renew(self, booking_id: int) -> dict[str, Any]:
         """Neuen Code für eine Buchung (alten im Schloss löschen, neuen setzen falls schon aktiv)."""
@@ -553,30 +579,14 @@ class DoorCodes:
     def staff_enabled(self) -> bool:
         return self.enabled and bool(self.opts.get(CONF_DOOR_CODE_STAFF))
 
-    def staff_code(self, user_id: str, create: bool = True) -> str | None:
-        """Fester persönlicher Code (bei Bedarf erzeugt; nie gleich einem Gäste- oder anderen Personencode)."""
-        cur = self.staff.get(user_id)
-        if cur and cur.get("code"):
-            return cur["code"]
-        if not create:
-            return None
-        digits = int(self.opts.get(CONF_DOOR_CODE_DIGITS, DEFAULT_DIGITS))
-        code = new_code(digits, self.known_codes() | {c for rec in self.recent.values() for c in rec})
-        self.staff[user_id] = {"code": code, "erstellt": dt_util.now().isoformat(timespec="seconds")}
-        return code
+    def _staff_codes(self) -> set[str]:
+        """Codes aller Personen: eingetragene und früher erzeugte."""
+        return {str(c) for c in (self.opts.get(CONF_DOOR_CODE_STAFF_CODES) or {}).values() if c} \
+            | {v["code"] for v in self.staff.values() if v.get("code")}
 
-    async def renew_staff(self, user_id: str) -> str:
-        """Neuen persönlichen Code erzeugen; aktive/gesetzte Fenster bekommen ihn (Schloss neu)."""
-        async with self._lock:
-            self.staff.pop(user_id, None)
-            code = self.staff_code(user_id)
-            for it in self.staff_items.values():
-                if it.get("benutzer") == user_id and it.get("status") not in ("abgelaufen", "geloescht"):
-                    await self._clear_lock(it)
-                    it.update({"code": code, "status": "geplant", "slot": None, "slot_frei": False})
-            await self._save()
-        await self.async_sync()
-        return code
+    def staff_code(self, user_id: str) -> str | None:
+        """Persönlicher Code: vom Admin eingetragen, sonst ein vor v2.0.2 erzeugter."""
+        return (self.opts.get(CONF_DOOR_CODE_STAFF_CODES) or {}).get(user_id) or (self.staff.get(user_id) or {}).get("code")
 
     def _staff_windows(self, now: datetime) -> dict[str, dict[str, Any]]:
         """Gewünschte Fenster aus dem Reinigungsboard: {key: {benutzer, wohnung_id, von, bis}} (nur offen + zugewiesen)."""
@@ -592,6 +602,8 @@ class DoorCodes:
             uid = s.get("zugewiesen")
             if not uid or s.get("status") == "erledigt":
                 continue
+            if not s.get("zugewiesen_admin") or not self.staff_code(uid):
+                continue  # HACS-Review: nur Reinigungen, die ein Admin zugewiesen hat, und nur mit eingetragenem Code
             lock = self._lock_cfg(item["wohnung_id"])
             if lock.get("typ", "kein") == "kein":
                 continue
@@ -623,6 +635,10 @@ class DoorCodes:
         for key, w in want.items():
             cur = self.staff_items.get(key)
             if cur and cur.get("status") not in ("abgelaufen", "geloescht"):
+                if cur.get("code") != self.staff_code(w["benutzer"]):  # Code in den Einstellungen geändert
+                    await self._clear_lock(cur)
+                    cur.update({"code": self.staff_code(w["benutzer"]), "status": "geplant", "slot": None, "slot_frei": False})
+                    changed = True
                 continue
             self.staff_items[key] = {"art": "reinigung", "reinigung": key, "buchung_id": None, "benutzer": w["benutzer"],
                                      "wohnung_id": w["wohnung_id"], "code": self.staff_code(w["benutzer"]),
@@ -630,17 +646,6 @@ class DoorCodes:
                                      "slot": None, "fehler": None}
             changed = True
         return changed
-
-    def staff_info(self, user_id: str) -> dict[str, Any]:
-        """Für die Person selbst: Code und ihre Fenster (Reinigungsboard)."""
-        now = dt_util.now()
-        wins = sorted(({"reinigung": k, "wohnung_id": it["wohnung_id"], "von": it["von"], "bis": it["bis"],
-                        "status": it.get("status"), "aktiv": datetime.fromisoformat(it["von"]) <= now < datetime.fromisoformat(it["bis"])}
-                       for k, it in self.staff_items.items()
-                       if it.get("benutzer") == user_id and it.get("status") not in ("abgelaufen", "geloescht")),
-                      key=lambda x: x["von"])
-        return {"aktiv": self.staff_enabled, "code": self.staff_code(user_id, create=False) if self.staff_enabled else None,
-                "fenster": wins}
 
     # --- Lesen ------------------------------------------------------------
     def for_booking(self, booking_id: Any) -> dict[str, Any] | None:

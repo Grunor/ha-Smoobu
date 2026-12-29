@@ -134,7 +134,7 @@ _LOGGER = logging.getLogger(__name__)
 PASSWORD = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))
 CREDENTIALS_SCHEMA = vol.Schema(
     {
-        vol.Required(CONF_API_KEY): TextSelector(),
+        vol.Required(CONF_API_KEY): PASSWORD,
         vol.Required(CONF_API_SECRET): PASSWORD,
     }
 )

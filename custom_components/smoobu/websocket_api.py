@@ -75,7 +75,7 @@ from .const import CONF_TASK_CATEGORIES, CONF_USER_ID, DEFAULT_TASK_CATEGORIES, 
 # v1.19.0b10: Aufgaben-Kategorien, die zu einem abschaltbaren Modul gehören
 TASK_MODULES = {"reinigung": "reinigung", "preise": "preise", "lastminute": "preise"}
 from .coordinator import SmoobuCoordinator
-from .models import strip_html
+from .models import public_note, strip_html
 from . import settings as smoobu_settings
 from . import rechte, ust
 
@@ -212,7 +212,6 @@ def async_register(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_guide)
     websocket_api.async_register_command(hass, ws_doorcode_get)
     websocket_api.async_register_command(hass, ws_doorcode_tasks)
-    websocket_api.async_register_command(hass, ws_doorcode_mine)
     websocket_api.async_register_command(hass, ws_guestprefs_get)
     websocket_api.async_register_command(hass, ws_guestprefs_set)
     websocket_api.async_register_command(hass, ws_guestprefs_upcoming)
@@ -578,7 +577,8 @@ def ws_bookings(hass: HomeAssistant, connection: websocket_api.ActiveConnection,
         if needle:
             # v1.19.0: ohne „gaeste“ nur in sichtbaren Feldern suchen (sonst verriete ein Treffer z. B. die E-Mail)
             fields = ("gast", "email", "telefon", "referenz", "notiz", "kanal", "id") if "gaeste" in allowed else ("vorname", "kanal", "id")
-            hay = " ".join(str(r.get(k) or "") for k in fields).casefold()
+            # Notiz ohne Türcode-Zeile, sonst ließe sich der Code Ziffer für Ziffer erraten (HACS-Review)
+            hay = " ".join(str((public_note(r.get(k)) if k == "notiz" else r.get(k)) or "") for k in fields).casefold()
             if needle not in hay:
                 continue
         out.append(rechte.strip({**r, **hist.get(r["id"], {})}, allowed))
@@ -621,6 +621,8 @@ async def ws_booking(hass: HomeAssistant, connection: websocket_api.ActiveConnec
         }
         for m in sorted(messages, key=lambda m: int(m.get("id") or 0))
     ]
+    if not connection.user.is_admin and getattr(c, "doorcodes", None):  # HACS-Review: echte Codes nur für Admins
+        msgs = c.doorcodes.mask(msgs)
     if record:  # v1.18.0: frühere Aufenthalte des Gastes (alle Wohnungen des Kontos)
         record = {**record, **guest_history(c.records_all()).get(record["id"], {})}
     # v1.22.0b1 (#26): Anschrift aus dem Smoobu-Gast bzw. die in der Integration eingetragene (nur mit „gaeste“)
@@ -774,7 +776,11 @@ def _assistant(hass: HomeAssistant, msg: dict[str, Any], connection=None, right:
 @callback
 def ws_assistant_state(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
     try:
-        connection.send_result(msg["id"], _assistant(hass, msg, connection, "nachrichten").state())
+        a = _assistant(hass, msg, connection, "nachrichten")
+        state = a.state()  # Lernbeispiele aus dem Verlauf können gesendete Türcodes enthalten
+        if not connection.user.is_admin and getattr(a.c, "doorcodes", None):
+            state = {**state, **{k: a.c.doorcodes.mask(state[k]) for k in ("wissen", "beispiele", "vorschlaege", "offen", "profil")}}
+        connection.send_result(msg["id"], state)
     except vol.Invalid as err:
         connection.send_error(msg["id"], "not_found", str(err))
 
@@ -835,7 +841,10 @@ async def ws_assistant_delete(hass: HomeAssistant, connection: websocket_api.Act
 async def ws_assistant_suggest(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
     try:
         a = _assistant(hass, msg, connection, "antworten")
-        connection.send_result(msg["id"], await a.suggest(msg["reservation_id"], msg["anlass"], msg.get("text")))
+        sug = await a.suggest(msg["reservation_id"], msg["anlass"], msg.get("text"))
+        if not connection.user.is_admin and getattr(a.c, "doorcodes", None):
+            sug = a.c.doorcodes.mask(sug)  # Gastnachricht kann den Code zitieren
+        connection.send_result(msg["id"], sug)
     except (vol.Invalid, SmoobuError) as err:
         connection.send_error(msg["id"], "assistant_error", str(err))
 
@@ -2010,28 +2019,6 @@ async def ws_guide_preview(hass: HomeAssistant, connection: websocket_api.Active
         return
     link = await guide.preview_link(msg["apartment_id"])
     connection.send_result(msg["id"], {"link": link, "grund": None if link else "keine_url"})
-
-
-@websocket_api.websocket_command({vol.Required("type"): "smoobu/doorcode/mine", vol.Optional("neu", default=False): bool})
-@websocket_api.async_response
-async def ws_doorcode_mine(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
-    """v1.21.0b10 (BETA „tuercode_person“): eigener Türcode der angemeldeten Person (Reinigungsboard) – nur für sie selbst.
-
-    neu=True erzeugt einen neuen persönlichen Code (in allen Konten mit eingeschalteter Funktion)."""
-    uid = connection.user.id
-    out: dict[str, Any] = {"aktiv": False, "code": None, "fenster": []}
-    for c in _coordinators(hass):
-        doors = getattr(c, "doorcodes", None)
-        if not doors or not doors.staff_enabled:
-            continue
-        if msg["neu"]:
-            await doors.renew_staff(uid)
-        info = doors.staff_info(uid)
-        out["aktiv"] = True
-        out["code"] = out["code"] or info["code"]
-        out["fenster"] += [{**f, "wohnung": (c.data.apartments.get(f["wohnung_id"]) or {}).get("name") if c.data else None,
-                            "kuerzel": c.apartment_code(f["wohnung_id"])} for f in info["fenster"]]
-    connection.send_result(msg["id"], out)
 
 
 @websocket_api.websocket_command({vol.Required("type"): "smoobu/doorcode/renew", **_TARGET, vol.Required("reservation_id"): vol.Coerce(int)})
