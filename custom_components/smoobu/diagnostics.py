@@ -22,7 +22,7 @@ async def async_get_config_entry_diagnostics(
     data = asdict(coordinator.data) if coordinator.data else {}
     return {
         "entry_data": async_redact_data(dict(entry.data), REDACT_KEYS),
-        "options": dict(entry.options),
+        "options": async_redact_data(dict(entry.options), REDACT_KEYS),
         "window": [str(d) for d in coordinator.window],
         "data": async_redact_data(data, REDACT_KEYS),
         # v1.22.0b7: Warnungen/Fehler der Integration (14 Tage, nur Textvorlagen ohne Daten)

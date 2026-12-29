@@ -182,12 +182,16 @@ class UtilityBills:
             self.items = list(await self.store.async_load() or [])
         return self.items
 
-    def path(self, file: str) -> Path | None:
+    async def path(self, file: str) -> Path | None:
         """Datei im Belegordner (Schutz gegen Pfade außerhalb, z. B. „../“)."""
         if not re.fullmatch(r"[A-Za-z0-9_.-]{1,120}", file or ""):
             return None
-        p = (self.dir / file).resolve()
-        return p if p.parent == self.dir.resolve() and p.is_file() else None
+
+        def check() -> Path | None:
+            p = (self.dir / file).resolve()
+            return p if p.parent == self.dir.resolve() and p.is_file() else None
+
+        return await self.hass.async_add_executor_job(check)
 
     async def add(self, name: str, data: bytes, user: str | None) -> dict[str, Any]:
         ext = Path(name or "").suffix.lower()
@@ -215,7 +219,7 @@ class UtilityBills:
         return item
 
     async def _unlink(self, file: str) -> None:
-        if p := self.path(file):
+        if p := await self.path(file):
             await self.hass.async_add_executor_job(p.unlink)
 
     async def delete(self, item_id: str) -> None:
@@ -229,7 +233,7 @@ class UtilityBills:
         """KI-Auswertung (über die zentrale KI-Sperre des Assistenten) + Vorschlag; Ergebnis gespeichert."""
         items = await self.list()
         item = next((i for i in items if i["id"] == item_id), None)
-        if item is None or not self.path(item["datei"]):
+        if item is None or not await self.path(item["datei"]):
             raise ValueError("not_found")
         assistant = getattr(self.c, "assistant", None)
         if assistant is None:

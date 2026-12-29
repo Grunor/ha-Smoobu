@@ -8,6 +8,20 @@ Changes are collected on the `develop` branch under "Unreleased". A release is c
 
 ## Unveröffentlicht / Unreleased
 
+Sicherheit und Datenschutz (Rückmeldung aus dem HACS-Review):
+
+- **Entfernt (inkompatibel):** Sensoren „Türcode aktueller/nächster Gast“, „E-Mail“ und „Telefon“ sowie die Attribute `email`, `telefon` und `smoobu_rohdaten`. Alte Einträge werden beim Start entfernt. Kalender ohne Telefon und E-Mail.
+- Die Türcode-Zeile der Smoobu-Notiz erscheint nicht mehr in Sensoren, Attributen, Kalender und Karten.
+- Diagnose-Download schwärzt jetzt auch die Optionen (Lexware-Schlüssel, WLAN-Passwort, Türcodes, Benutzer).
+- Dateiprüfungen für Fotos und Belege blockieren Home Assistant nicht mehr.
+
+Security and privacy (feedback from the HACS review):
+
+- **Removed (breaking):** sensors "door code current/next guest", "email" and "phone", and the attributes `email`, `telefon` and `smoobu_rohdaten`. Old registry entries are removed on start. Calendar without phone and email.
+- The door code line of the Smoobu note no longer appears in sensors, attributes, calendar and cards.
+- The diagnostics download now redacts the options as well (Lexware key, Wi-Fi password, door codes, users).
+- File checks for photos and bills no longer block Home Assistant.
+
 ## 1.24.0 – 2026-12-25
 
 Stabiles Release – fasst die Betas 1.23.0b1–b3 und 1.24.0b1–b2 zusammen.

@@ -255,6 +255,10 @@ FIRST_NAME_KEYS = {"vorname", "firstname"}
 
 def strip(item: dict[str, Any], rights: frozenset[str]) -> dict[str, Any]:
     """Buchung ohne die Felder, die der Benutzer nicht sehen darf."""
+    from .models import public_note  # noqa: PLC0415
+
+    # Türcode-Zeile nie ausliefern (auch nicht mit „gaeste“)
+    item = {k: public_note(v) if k in ("notiz", "notice") else v for k, v in item.items()}
     drop = set()
     if "finanzen" not in rights:
         drop |= FINANCE_KEYS

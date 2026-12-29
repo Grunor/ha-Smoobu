@@ -522,18 +522,6 @@
       "naechster_gast_sprache": {
         "name": "Next guest Language"
       },
-      "aktueller_gast_email": {
-        "name": "Current guest Email"
-      },
-      "naechster_gast_email": {
-        "name": "Next guest Email"
-      },
-      "aktueller_gast_telefon": {
-        "name": "Current guest Phone"
-      },
-      "naechster_gast_telefon": {
-        "name": "Next guest Phone"
-      },
       "aktueller_gast_erwachsene": {
         "name": "Current guest Adults"
       },
@@ -746,12 +734,6 @@
       },
       "assistent": {
         "name": "Assistant open suggestions"
-      },
-      "turcode_aktueller_gast": {
-        "name": "Door code current guest"
-      },
-      "turcode_nachster_gast": {
-        "name": "Door code next guest"
       }
     },
     "select": {

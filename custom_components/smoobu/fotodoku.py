@@ -135,11 +135,11 @@ class PhotoDocs:
     def dir(self) -> Path:
         return Path(self.hass.config.path("smoobu_fotos", self.entry_id))
 
-    def path(self, name: str) -> Path | None:
+    async def path(self, name: str) -> Path | None:
         if not IMG_RE.fullmatch(name or ""):
             return None
         p = self.dir() / name
-        return p if p.is_file() else None
+        return p if await self.hass.async_add_executor_job(p.is_file) else None
 
     async def async_setup(self) -> None:
         stored = await self.store.async_load() or {}
@@ -173,16 +173,17 @@ class PhotoDocs:
         return bool(user) and (self.data["besitzer"].get(name) or {}).get("user") == getattr(user, "id", None)
 
     async def read(self, name: str) -> tuple[bytes, str] | None:
-        p = self.path(name)
+        p = await self.path(name)
         if p is None:
             return None
         data = await self.hass.async_add_executor_job(p.read_bytes)
         return data, {".jpg": "image/jpeg", ".png": "image/png", ".webp": "image/webp"}[p.suffix]
 
-    def _own(self, names: list[str], user: Any) -> list[str]:
+    async def _own(self, names: list[str], user: Any) -> list[str]:
         """Nur eigene, existierende Fotos verknüpfen (nicht fremde Dateinamen „ausleihen“)."""
         uid = getattr(user, "id", None)
-        return [n for n in dict.fromkeys(names) if self.path(n) and (self.data["besitzer"].get(n) or {}).get("user") == uid][:MAX_FOTOS]
+        own = [n for n in dict.fromkeys(names) if (self.data["besitzer"].get(n) or {}).get("user") == uid]
+        return [n for n in own if await self.path(n)][:MAX_FOTOS]
 
     # --- A: Auffälligkeiten ----------------------------------------------
     def _cleaning(self, key: str) -> dict[str, Any] | None:
@@ -198,7 +199,7 @@ class PhotoDocs:
         if r is None:
             raise ValueError("not_found")
         m = {"id": uuid.uuid4().hex[:10], "reinigung": key, "buchung_id": r["id"], "wohnung_id": r.get("wohnung_id"),
-             "kategorie": kategorie, "text": str(text or "").strip()[:MAX_TEXT], "fotos": self._own(fotos, user),
+             "kategorie": kategorie, "text": str(text or "").strip()[:MAX_TEXT], "fotos": await self._own(fotos, user),
              "von": getattr(user, "name", None), "von_id": getattr(user, "id", None),
              "zeit": dt_util.now().isoformat(timespec="minutes"), "status": "neu"}
         self.data["meldungen"][m["id"]] = m
@@ -374,8 +375,9 @@ class PhotoDocs:
             raise ValueError("not_found")
         if point_id not in {p["id"] for p in self.points(r.get("wohnung_id"))["punkte"]}:
             raise ValueError("unknown_point")
+        own = await self._own(fotos, user)
         doc = self.data["reinigung"].setdefault(key, {"fotos": {}, "zeit": None, "wohnung_id": r.get("wohnung_id")})
-        doc["fotos"][point_id] = [*doc["fotos"].get(point_id, []), *self._own(fotos, user)][-MAX_FOTOS:]
+        doc["fotos"][point_id] = [*doc["fotos"].get(point_id, []), *own][-MAX_FOTOS:]
         doc["zeit"] = dt_util.now().isoformat(timespec="minutes")
         await self._save()
         return doc["fotos"]

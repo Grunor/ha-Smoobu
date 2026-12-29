@@ -349,7 +349,12 @@ async def test_rates_gaps_fields_message(hass, setup, hass_client_no_auth, aiocl
     assert gap.state == "2026-11-16"
     assert gap.attributes["naechte"] == 2 and gap.attributes["buchbar"] is True
     # Einzelfelder
-    assert hass.states.get("sensor.smoobu_ferienwohnung_aktueller_gast_e_mail").state == "a@b.de"
+    # HACS-Review: Kontaktdaten und Rohdaten weder als Entität noch in Attributen
+    assert hass.states.get("sensor.smoobu_ferienwohnung_aktueller_gast_e_mail") is None
+    assert hass.states.get("sensor.smoobu_ferienwohnung_aktueller_gast_telefon") is None
+    for st in hass.states.async_all():
+        assert not {"email", "telefon", "smoobu_rohdaten"} & set(st.attributes), st.entity_id
+        assert "a@b.de" not in f"{st.state} {dict(st.attributes)}", st.entity_id
     assert hass.states.get("sensor.smoobu_ferienwohnung_aktueller_gast_kanal").state == "Airbnb"
     assert hass.states.get("sensor.smoobu_ferienwohnung_nachster_gast_check_in_zeit").state == "20:00"
     assert hass.states.get("binary_sensor.smoobu_ferienwohnung_nachster_gast_anzahlung_bezahlt").state == "on"

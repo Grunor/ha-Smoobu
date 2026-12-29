@@ -21,7 +21,7 @@ from . import SmoobuConfigEntry
 from .api import SmoobuError
 from .coordinator import SmoobuCoordinator
 from .entity import SmoobuEntity
-from .models import block_title, booking_end, booking_start, guest_count, guest_name, is_blocked, nights, pet_hint
+from .models import block_title, booking_end, booking_start, guest_count, guest_name, is_blocked, nights, pet_hint, public_note
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -70,16 +70,12 @@ class SmoobuCalendar(SmoobuEntity, CalendarEntity):
         ]
         if booking.get("price") is not None:
             lines.append(f"Preis: {booking.get('price')} (bezahlt: {booking.get('price-paid')})")
-        if booking.get("phone"):
-            lines.append(f"Telefon: {booking.get('phone')}")
-        if booking.get("email"):
-            lines.append(f"E-Mail: {booking.get('email')}")
         if booking.get("language"):
             lines.append(f"Sprache: {booking.get('language')}")
         if hint := pet_hint(booking):
             lines.append(f"🐕 Hund: {hint}")
-        if booking.get("notice"):
-            lines.append(f"Notiz: {booking.get('notice')}")
+        if note := public_note(booking.get("notice")):
+            lines.append(f"Notiz: {note}")
         return CalendarEvent(
             start=start,
             end=end,

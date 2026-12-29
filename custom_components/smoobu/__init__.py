@@ -191,9 +191,25 @@ def _migrate_entity_ids(hass: HomeAssistant, entry: ConfigEntry) -> list[tuple[s
     return done
 
 
+# HACS-Review 12/2026: Türcodes, Telefon und E-Mail gibt es nicht mehr als Entität → alte Einträge entfernen
+REMOVED_SENSORS = ("turcode_aktueller_gast", "turcode_nachster_gast", "aktueller_gast_email", "naechster_gast_email",
+                   "aktueller_gast_telefon", "naechster_gast_telefon")
+
+
+@callback
+def _remove_old_entities(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    from homeassistant.helpers import entity_registry as er  # noqa: PLC0415
+
+    reg = er.async_get(hass)
+    for ent in er.async_entries_for_config_entry(reg, entry.entry_id):
+        if ent.domain == "sensor" and str(ent.unique_id).endswith(tuple(f"_{k}" for k in REMOVED_SENSORS)):
+            reg.async_remove(ent.entity_id)
+
+
 async def async_setup_entry(hass: HomeAssistant, entry: SmoobuConfigEntry) -> bool:
     # v1.20.0: vor dem Anlegen der Plattformen, damit die Entitäten gleich mit der neuen ID starten
     _migrate_entity_ids(hass, entry)
+    _remove_old_entities(hass, entry)
     client = SmoobuClient(
         async_get_clientsession(hass), entry.data[CONF_API_KEY], entry.data[CONF_API_SECRET]
     )

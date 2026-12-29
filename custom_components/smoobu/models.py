@@ -15,6 +15,8 @@ from typing import Any
 
 from homeassistant.util import dt as dt_util
 
+from .tuercode import NOTE_RE
+
 
 @dataclass
 class SmoobuData:
@@ -360,6 +362,13 @@ def is_yes(value: Any) -> bool:
     return str(value).strip().lower() in ("yes", "true", "1", "ja")
 
 
+def public_note(notice: Any) -> str | None:
+    """Notiz ohne Türcode-Zeile – für alles, was HA-Benutzer sehen (Zustände, Attribute, Kalender, Karten)."""
+    if not notice:
+        return None
+    return NOTE_RE.sub("", str(notice)).strip("\n") or None
+
+
 def booking_attributes(
     booking: dict[str, Any] | None,
     default_checkin: time,
@@ -368,9 +377,8 @@ def booking_attributes(
 ) -> dict[str, Any]:
     """Aufbereitete Attribute einer Buchung für Sensoren.
 
-    Deutsche, sprechende Schlüssel für Automationen/Dashboards plus
-    die vollständigen Rohdaten unter `smoobu_rohdaten`, damit wirklich
-    alle Felder verfügbar sind (auch neue, die Smoobu später ergänzt).
+    Deutsche, sprechende Schlüssel für Automationen/Dashboards. Ohne Telefon, E-Mail, Türcode und
+    Rohdaten: Attribute sieht jeder HA-Benutzer, und der Recorder speichert sie (HACS-Review 12/2026).
     """
     if not booking:
         return {}
@@ -392,8 +400,6 @@ def booking_attributes(
         "vorname": first_name(booking),
         "nachname": booking.get("lastname"),
         "gast_id": booking.get("guestId"),
-        "email": booking.get("email"),
-        "telefon": booking.get("phone"),
         "sprache": booking.get("language"),
         "kanal": channel.get("name"),
         "kanal_id": channel.get("id"),
@@ -415,12 +421,11 @@ def booking_attributes(
         "kaution_bezahlt": is_yes(booking.get("deposit-paid")),
         "kurtaxe": booking.get("city-tax"),
         "provision_enthalten": booking.get("commission-included"),
-        "notiz": booking.get("notice"),
+        "notiz": public_note(booking.get("notice")),
         "assistent_notiz": booking.get("assistant-notice"),
         "gaeste_app": booking.get("guest-app-url"),
         "erstellt": booking.get("created-at"),
         "geaendert": booking.get("modifiedAt"),
-        "smoobu_rohdaten": booking,
     }
 
 

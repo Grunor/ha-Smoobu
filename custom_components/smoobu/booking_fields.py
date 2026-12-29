@@ -20,6 +20,7 @@ from homeassistant.components.binary_sensor import BinarySensorDeviceClass
 from homeassistant.components.sensor import SensorDeviceClass
 
 from .models import (
+    public_note,
     booking_end,
     booking_start,
     guest_count,
@@ -80,8 +81,6 @@ FIELDS: tuple[BookingField, ...] = (
     BookingField("provision", "Provision", "Commission", lambda c, b: round(c.costs(b)["provision"] + c.costs(b)["zahlungsgebuehr"], 2), "mdi:hand-coin", monetary=True),
     BookingField("netto_preis", "Erlös", "Revenue after commission", lambda c, b: c.costs(b)["netto"], "mdi:cash-check", monetary=True),
     BookingField("sprache", "Sprache", "Language", lambda c, b: _text(b.get("language")), "mdi:translate"),
-    BookingField("email", "E-Mail", "Email", lambda c, b: _text(b.get("email")), "mdi:email"),
-    BookingField("telefon", "Telefon", "Phone", lambda c, b: _text(b.get("phone")), "mdi:phone"),
     BookingField("erwachsene", "Erwachsene", "Adults", lambda c, b: b.get("adults"), "mdi:human-male-female"),
     BookingField("kinder", "Kinder", "Children", lambda c, b: b.get("children"), "mdi:human-child"),
     BookingField("personen", "Personen", "Guests", lambda c, b: guest_count(b), "mdi:account-group", enabled=False),
@@ -111,7 +110,7 @@ FIELDS: tuple[BookingField, ...] = (
         "offener_betrag", "Offener Betrag", "Open amount",
         lambda c, b: open_amount(b, c.payment_excluded_channels), "mdi:cash-clock", monetary=True,
     ),
-    BookingField("notiz", "Notiz", "Note", lambda c, b: _text(b.get("notice")), "mdi:note-text"),
+    BookingField("notiz", "Notiz", "Note", lambda c, b: _text(public_note(b.get("notice"))), "mdi:note-text"),
     BookingField("assistent_notiz", "Assistent-Notiz", "Assistant note", lambda c, b: _text(b.get("assistant-notice")), "mdi:note-text-outline"),
     BookingField("gaeste_app", "Gäste-App", "Guest app", lambda c, b: _text(b.get("guest-app-url")), "mdi:cellphone-link", enabled=False),
     BookingField(

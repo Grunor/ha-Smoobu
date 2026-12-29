@@ -331,7 +331,6 @@ Je Smoobu-Wohnung entsteht ein Gerät **„Smoobu &lt;Wohnungsname&gt;“**, zus
 | Kalender | `calendar.smoobu_ferienwohnung_belegung` | Alle Buchungen. Titel = Gastname, mit 🐕 bei Hund (blockierte Zeiträume: „Blockiert“ bzw. ab 1.20.0b6 „Blockiert: <Titel aus Smoobu>“). Beginn = Anreise + Check-in-Zeit, Ende = Abreise + Check-out-Zeit. |
 | Belegt | `binary_sensor.smoobu_ferienwohnung_belegt` | An von der Check-in-Zeit bis zur Freigabe (Abreisezeit bzw. Standard-Check-out + Wartezeit) |
 | Anreise heute | `binary_sensor.smoobu_ferienwohnung_anreise_heute` | Heute reist ein Gast an |
-| Türcode aktueller / nächster Gast (ab 1.19.0, nur mit Türcodes an) | `sensor.smoobu_ferienwohnung_turcode_aktueller_gast`, `…_turcode_nachster_gast` | Code als Zustand; Attribute `gueltig_von`, `gueltig_bis`, `status`, `buchung_id`, `code_platz`. **Den Zustand sieht jeder HA-Benutzer, der die Entität sehen kann – nicht auf Gäste-Dashboards zeigen.** |
 | Anreise morgen | `binary_sensor.smoobu_ferienwohnung_anreise_morgen` | Morgen reist ein Gast an (Attribute wie „Anreise heute“, u. a. `hund`) |
 | Abreise heute | `binary_sensor.smoobu_ferienwohnung_abreise_heute` | Heute reist ein Gast ab |
 | Gästewechsel heute | `binary_sensor.smoobu_ferienwohnung_gastewechsel_heute` | Abreise und Anreise am selben Tag |
@@ -370,7 +369,7 @@ Je Smoobu-Wohnung entsteht ein Gerät **„Smoobu &lt;Wohnungsname&gt;“**, zus
 
 #### Einzelne Buchungsfelder (aktueller und nächster Gast)
 
-Jedes Feld der laufenden bzw. nächsten Buchung gibt es zusätzlich als eigene Entität, z. B. `sensor.smoobu_ferienwohnung_aktueller_gast_e_mail` oder `binary_sensor.smoobu_ferienwohnung_nachster_gast_preis_bezahlt`.
+Jedes Feld der laufenden bzw. nächsten Buchung gibt es zusätzlich als eigene Entität, z. B. `sensor.smoobu_ferienwohnung_aktueller_gast_kanal` oder `binary_sensor.smoobu_ferienwohnung_nachster_gast_preis_bezahlt`.
 
 | Feld | aktiv | Feld | aktiv |
 |---|---|---|---|
@@ -435,7 +434,7 @@ Bezugsgrößen: Umsatz und Nächte werden anteilig nach Nächten gezählt. Buchu
 |---|---|
 | `buchungs_id`, `referenz_id`, `typ` | Smoobu-ID, Buchungsnummer des Kanals, Buchungstyp |
 | `gastname`, `vorname`, `nachname`, `gast_id` | Gastdaten |
-| `email`, `telefon`, `sprache` | Kontakt und Sprache |
+| `sprache` | Sprache |
 | `kanal`, `kanal_id` | Buchungskanal (Airbnb, Booking.com, Direkt …) |
 | `wohnung`, `wohnung_id` | Wohnung |
 | `anreise`, `abreise` | ISO-Zeitstempel inkl. Check-in-/Check-out-Zeit |
@@ -450,7 +449,6 @@ Bezugsgrößen: Umsatz und Nächte werden anteilig nach Nächten gezählt. Buchu
 | `erstellt`, `geaendert` | Zeitstempel aus Smoobu |
 | `blockiert` | blockierter Zeitraum (keine Gästebuchung) |
 | `hund`, `hund_hinweis` | Hund/Haustier erwähnt (Preiselement oder Notiz) und Fundstelle |
-| `smoobu_rohdaten` | **alle** Felder der API-Antwort unverändert, inkl. `priceElements` |
 
 Zeitabhängige Entitäten werden jede Minute neu ausgewertet. „Belegt“ wechselt dadurch pünktlich zur Check-in-Zeit, auch ohne neue API-Abfrage. In die Historie schreibt Home Assistant nur echte Änderungen.
 
@@ -1298,7 +1296,7 @@ Each Smoobu apartment becomes a device **"Smoobu &lt;apartment name&gt;"**, plus
 
 #### Individual booking fields (current and next guest)
 
-Every field of the current/next booking is also available as its own entity, e.g. `sensor.smoobu_apartment_current_guest_email` or `binary_sensor.smoobu_apartment_next_guest_price_paid`.
+Every field of the current/next booking is also available as its own entity, e.g. `sensor.smoobu_apartment_current_guest_channel` or `binary_sensor.smoobu_apartment_next_guest_price_paid`.
 
 | Field | enabled | Field | enabled |
 |---|---|---|---|
@@ -1363,7 +1361,7 @@ Revenue and nights are prorated by night. Bookings, cancellations, avg. stay, av
 |---|---|
 | `buchungs_id`, `referenz_id`, `typ` | Smoobu ID, channel booking number, booking type |
 | `gastname`, `vorname`, `nachname`, `gast_id` | Guest name, first name, last name, guest ID |
-| `email`, `telefon`, `sprache` | Email, phone, language |
+| `sprache` | Language |
 | `kanal`, `kanal_id` | Booking channel (Airbnb, Booking.com, direct …) |
 | `wohnung`, `wohnung_id` | Apartment |
 | `anreise`, `abreise` | Arrival/departure as ISO timestamp incl. check-in/check-out time |
@@ -1378,7 +1376,6 @@ Revenue and nights are prorated by night. Bookings, cancellations, avg. stay, av
 | `erstellt`, `geaendert` | Created/modified timestamps from Smoobu |
 | `blockiert` | Blocked period (no guest booking) |
 | `hund`, `hund_hinweis` | Dog/pet mentioned (price element or note) and where |
-| `smoobu_rohdaten` | **all** fields of the API response unchanged, incl. `priceElements` |
 
 Time-dependent entities are re-evaluated every minute, so "Occupied" switches exactly at check-in time even without a new API poll. Home Assistant only writes real changes to the history.
 

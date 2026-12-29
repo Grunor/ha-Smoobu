@@ -257,6 +257,23 @@ REDACT_KEYS = {
     "notiz",
     "assistent_notiz",
     "hund_hinweis",
+    "nachname",
+    # Optionen (Zugangsdaten, Türcodes, Benutzer)
+    "lexware_api_key",
+    "wlan_passwort",
+    "code",
+    "naechster_code",
+    "user_id",
+    # weitere personenbezogene Angaben in Optionen, letztem Ereignis und letzter Nachricht
+    "guest_name",
+    "text",
+    "betreff",
+    "kontakt_name",
+    "kontakt_telefon",
+    "zugang_kontakt_name",
+    "zugang_kontakt_telefon",
+    "adresse",
+    "paypal_me",
 }
 
 

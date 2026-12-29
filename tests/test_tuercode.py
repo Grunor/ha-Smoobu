@@ -73,9 +73,10 @@ async def test_ablauf_mit_zwave(hass, setup, aioclient_mock, hass_ws_client, has
     assert any(f"Türcode: {c1['code']} (gültig 13.11. 14:00" in r[2].decode() for r in puts)
     # Entitäten
     await hass.async_block_till_done()
-    cur = [s for s in hass.states.async_all("sensor") if s.entity_id.endswith("turcode_aktueller_gast")][0]
-    nxt = [s for s in hass.states.async_all("sensor") if s.entity_id.endswith("turcode_nachster_gast")][0]
-    assert cur.state == c1["code"] and nxt.state == c2["code"] and cur.attributes["code_platz"] == 10
+    # HACS-Review: kein Türcode in Zuständen oder Attributen
+    for s in hass.states.async_all():
+        assert "turcode_" not in s.entity_id
+        assert c1["code"] not in f"{s.state} {dict(s.attributes)}", s.entity_id
     # Neu erzeugen: alter Code raus, neuer rein (Recht „belegung“)
     ws = await hass_ws_client(hass)
     res = (await _call(ws, 1, type="smoobu/doorcode/renew", reservation_id=1))["result"]["code"]
