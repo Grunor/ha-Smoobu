@@ -772,6 +772,23 @@ def _assistant(hass: HomeAssistant, msg: dict[str, Any], connection=None, right:
     return c.assistant
 
 
+def _for_user(connection: websocket_api.ActiveConnection, c: Any, value: Any) -> Any:
+    """Antwort für diesen Benutzer: Türcodes sehen nur Admins (HACS-Review)."""
+    doors = getattr(c, "doorcodes", None)
+    return value if connection.user.is_admin or not doors else doors.mask(value)
+
+
+def _typed(connection: websocket_api.ActiveConnection, c: Any, new: str, *old: str | None) -> str:
+    """Eingegebener Text, der gespeichert und wieder angezeigt wird (siehe DoorCodes.input_allowed)."""
+    doors = getattr(c, "doorcodes", None)
+    if connection.user.is_admin or not doors:
+        return new
+    try:
+        return doors.input_allowed(new, *old)
+    except ValueError as err:
+        raise vol.Invalid(str(err)) from err
+
+
 @websocket_api.websocket_command({vol.Required("type"): "smoobu/assistant/state", **_TARGET})
 @callback
 def ws_assistant_state(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
@@ -779,7 +796,7 @@ def ws_assistant_state(hass: HomeAssistant, connection: websocket_api.ActiveConn
         a = _assistant(hass, msg, connection, "nachrichten")
         state = a.state()  # Lernbeispiele aus dem Verlauf können gesendete Türcodes enthalten
         if not connection.user.is_admin and getattr(a.c, "doorcodes", None):
-            state = {**state, **{k: a.c.doorcodes.mask(state[k]) for k in ("wissen", "beispiele", "vorschlaege", "offen", "profil")}}
+            state = {**state, **{k: a.c.doorcodes.mask(state[k]) for k in ("wissen", "beispiele", "vorschlaege", "offen", "profil", "fehler")}}
         connection.send_result(msg["id"], state)
     except vol.Invalid as err:
         connection.send_error(msg["id"], "not_found", str(err))
@@ -801,7 +818,11 @@ def ws_assistant_state(hass: HomeAssistant, connection: websocket_api.ActiveConn
 @callback
 def ws_assistant_knowledge(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
     try:
-        connection.send_result(msg["id"], _assistant(hass, msg, connection, "antworten").save_knowledge(msg["item"]))
+        a = _assistant(hass, msg, connection, "antworten")
+        item = msg["item"]
+        old = next((w for w in a.data["wissen"] if w["id"] == item.get("id")), {})
+        item = {**item, **{k: _typed(connection, a.c, item[k], old.get(k)) for k in ("thema", "text") if k in item}}
+        connection.send_result(msg["id"], _for_user(connection, a.c, a.save_knowledge(item)))
     except vol.Invalid as err:
         connection.send_error(msg["id"], "not_found", str(err))
 
@@ -841,10 +862,8 @@ async def ws_assistant_delete(hass: HomeAssistant, connection: websocket_api.Act
 async def ws_assistant_suggest(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
     try:
         a = _assistant(hass, msg, connection, "antworten")
-        sug = await a.suggest(msg["reservation_id"], msg["anlass"], msg.get("text"))
-        if not connection.user.is_admin and getattr(a.c, "doorcodes", None):
-            sug = a.c.doorcodes.mask(sug)  # Gastnachricht kann den Code zitieren
-        connection.send_result(msg["id"], sug)
+        sug = await a.suggest(msg["reservation_id"], msg["anlass"], _for_user(connection, a.c, msg.get("text")))
+        connection.send_result(msg["id"], _for_user(connection, a.c, sug))  # Gastnachricht kann den Code zitieren
     except (vol.Invalid, SmoobuError) as err:
         connection.send_error(msg["id"], "assistant_error", str(err))
 
@@ -957,7 +976,8 @@ def ws_annual_report(hass: HomeAssistant, connection: websocket_api.ActiveConnec
 def ws_assistant_profile_pending(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
     """v1.22.3: unbestätigter Stilprofil-Vorschlag für „Wartet auf dich“ (Recht „antworten“ wie beim Bestätigen)."""
     try:
-        connection.send_result(msg["id"], {"vorschlag": _assistant(hass, msg, connection, "antworten").profile_pending()})
+        a = _assistant(hass, msg, connection, "antworten")
+        connection.send_result(msg["id"], {"vorschlag": _for_user(connection, a.c, a.profile_pending())})
     except vol.Invalid as err:
         connection.send_error(msg["id"], "not_found", str(err))
 
@@ -978,10 +998,13 @@ async def ws_assistant_job(hass: HomeAssistant, connection: websocket_api.Active
         elif msg["job"] == "wissen":
             connection.send_result(msg["id"], {"neu": await a.build_knowledge()})
         elif msg["job"] == "profil":  # v1.22.0b1: Stilprofil jetzt auswerten
-            connection.send_result(msg["id"], {"lauf": await a.build_profile(force=True), "profil": a.profile_public()})
+            connection.send_result(msg["id"], _for_user(connection, a.c, {"lauf": await a.build_profile(force=True),
+                                                                          "profil": a.profile_public()}))
         elif msg["job"] in ("profil_ok", "profil_nein", "profil_text"):
-            connection.send_result(msg["id"], {"profil": a.profile_decide(msg["job"] == "profil_ok",
-                                                                          msg.get("arg") if msg["job"] == "profil_text" else None)})
+            text = msg.get("arg") if msg["job"] == "profil_text" else None
+            if text is not None:
+                text = _typed(connection, a.c, text, (a.profile.get("vorschlag") or {}).get("text"), a.profile.get("aktiv"))
+            connection.send_result(msg["id"], _for_user(connection, a.c, {"profil": a.profile_decide(msg["job"] == "profil_ok", text)}))
         else:
             await a.apply_gap(msg.get("arg") or "")
             connection.send_result(msg["id"])
@@ -1002,7 +1025,7 @@ async def ws_assistant_preview(hass: HomeAssistant, connection: websocket_api.Ac
     """
     try:
         a = _assistant(hass, msg, connection, "antworten")
-        connection.send_result(msg["id"], await a.preview(msg.get("reservation_id"), msg["anlass"], msg["probelauf"]))
+        connection.send_result(msg["id"], _for_user(connection, a.c, await a.preview(msg.get("reservation_id"), msg["anlass"], msg["probelauf"])))
     except (vol.Invalid, SmoobuError) as err:
         connection.send_error(msg["id"], "assistant_error", str(err))
 

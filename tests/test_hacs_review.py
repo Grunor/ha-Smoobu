@@ -80,6 +80,7 @@ def test_eingesetzter_code_immer_unkenntlich():
     assert fill("Code: {{ turcode }}, bis bald ({{ turcode }}).", "4829") == "Code: 4829, bis bald (4829)."
     # schon gesendete Nachrichten; Datumsangaben bleiben lesbar
     assert mask_codes("x482913 1.482913 482913-02-03", {"482913"}) == "x•••• 1.•••• ••••-02-03"
+    assert mask_codes("12345 1234567", {"482913"}) == "12345 1234567"  # andere Längen bleiben
     assert mask_codes("03.02.2027 / 2027-02-03 / x2027", {"2027"}) == "03.02.2027 / 2027-02-03 / x••••"
 
 
@@ -188,3 +189,94 @@ async def test_zuweisung_durch_admin_merken(hass, setup, hass_admin_user, hass_r
     assert not await flag("abgeben", me)
     assert not await flag("zuweisen", me, me.id)  # Betrieb darf zuweisen, aber ohne Code
     assert await flag("zuweisen", hass_admin_user, me.id) is True
+
+
+def test_maskierung_verraet_keine_codes():
+    """HACS-Review Runde 4: Das Ergebnis hängt nur von Länge und Art der Codes ab, nie vom Wert."""
+    from custom_components.smoobu.tuercode import mask_codes
+
+    text = {"id": "482913", "text": " ".join(f"{n:04d}" for n in range(0, 10000, 7)) + " ab12 cd34 x482913 111111 03.02.2027 2027-02-03 1.2027 2027"}
+    a = mask_codes(text, {"4711", "482913", "ab12"})
+    assert a == mask_codes(text, {"2027", "111111", "zz99"}) and a["id"] == "482913"
+    assert set(a["text"].split()) == {"••••", "x••••", "03.02.2027", "2027-02-03", "1.••••"}
+
+
+async def test_alle_nachrichtenwege_verdeckt(hass, setup, hass_ws_client, hass_read_only_user, hass_read_only_access_token):  # noqa: F811
+    """HACS-Review Runde 4: Vorschau, Wissen, Profil, Nachrichtenstatus, Hunde-Hinweis, Lernbeispiele."""
+    import pytest
+
+    from custom_components.smoobu.api import SmoobuError
+
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    hass.config_entries.async_update_entry(entry, options={**entry.options, "user_roles": {hass_read_only_user.id: "betrieb"},
+                                                          "door_locks": {"123": {"typ": "kein", "modus": "statisch", "code": "482913"}}})
+    await hass.async_block_till_done()
+    c = entry.runtime_data
+    a = c.assistant
+    sent = []
+
+    async def messages(*_a, **_k):
+        # Code genau an den Kürzungsgrenzen und im Umfeld des Hundes
+        return [{"id": 5, "type": 1, "message": "Türcode: 482913 " + "w " * 291 + "482913 Ende"},
+                {"id": 6, "type": 1, "message": "Der Hund mag 482913. " + "a" * 190 + " 482913 und mehr"}]
+
+    async def send(rid, text, **_k):
+        sent.append(text)
+
+    c.client.get_messages, c.client.send_message = messages, send
+    c.invalidate_message_status(1)
+    a.data["wissen"].append({"id": "w1", "thema": "Tresor", "text": "Tresor 482913", "status": "aktiv"})
+    a.profile["aktiv"] = "Code ist 482913"
+    a.profile["vorschlag"] = {"text": "Neu 482913", "zeit": "2026-12-30T10:00", "aenderungen": "482913"}
+    ws = await hass_ws_client(hass, hass_read_only_access_token)
+    n = 0
+
+    async def ask(typ, **data):
+        nonlocal n
+        n += 1
+        await ws.send_json({"id": n, "type": f"smoobu/{typ}", **data})
+        return await ws.receive_json()
+
+    for typ, data in (("assistant/preview", {"reservation_id": 1}), ("message_status", {"reservation_ids": [1]}),
+                      ("assistant/knowledge", {"item": {"id": "w1"}}), ("assistant/profil_offen", {}), ("assistant/state", {}),
+                      ("assistant/job", {"job": "profil_ok"}), ("booking", {"reservation_id": 1})):
+        got = await ask(typ, **data)
+        assert got["success"], got
+        assert "4829" not in str(got) and "••••" in str(got), typ
+    assert a.profile["aktiv"] == "Neu 482913"
+    assert "4829" not in str(c._pet_msg) and "4829" not in str(c._msg_status)
+    # Zahlenlisten speichern geht nicht; verdeckte Anzeige zurückspeichern ändert das Original nicht
+    for item in ({"thema": "Liste", "text": "482912 482913 482914"}, {"id": "w1", "text": "Tresor •••• neu"}):
+        assert not (await ask("assistant/knowledge", item=item))["success"]
+    assert (await ask("assistant/knowledge", item={"id": "w1", "thema": "Tresor", "text": "Tresor ••••", "status": "aus"}))["success"]
+    w = next(x for x in a.data["wissen"] if x["id"] == "w1")
+    assert w["text"] == "Tresor 482913" and w["status"] == "aus"
+    assert not (await ask("assistant/job", job="profil_text", arg="482912 482913"))["success"]
+    # Punkte gehen nie an den Gast, ein unveränderter Vorschlag im Original
+    a.data["vorschlaege"]["1"] = {"id": "s", "buchung_id": 1, "status": "offen", "antwort": "Nummer 123456", "gastnachricht": "?", "erstellt": "x", "gast": "Kalle"}
+    with pytest.raises(SmoobuError):
+        await a.send(1, "Nummer •••• neu")
+    await a.send(1, "Nummer ••••")
+    assert sent == ["Nummer 123456"] and "123456" not in str(a.data["beispiele"])
+    # Lernbeispiel: vor dem Kürzen verdeckt
+    a.learn(1, "g " * 748 + "482913 g", "a " * 1248 + "482913 a", "smoobu")
+    assert "48" not in a.data["beispiele"][-1]["gast"] + a.data["beispiele"][-1]["antwort"]
+
+
+async def test_codes_schon_vor_der_ersten_abfrage_bekannt(hass, setup):  # noqa: F811
+    from unittest.mock import patch
+
+    from custom_components.smoobu.coordinator import SmoobuCoordinator
+
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    seen = []
+    orig = SmoobuCoordinator._async_update_data
+
+    async def update(self):
+        seen.append(self.doorcodes is not None and self.doorcodes._loaded)
+        return await orig(self)
+
+    with patch.object(SmoobuCoordinator, "_async_update_data", update):
+        assert await hass.config_entries.async_reload(entry.entry_id)
+        await hass.async_block_till_done()
+    assert seen and all(seen)

@@ -8,6 +8,20 @@ Changes are collected on the `develop` branch under "Unreleased". A release is c
 
 ## Unveröffentlicht / Unreleased
 
+## 2.0.4 – 2026-12-30
+
+Sicherheit (vierte Runde HACS-Review):
+
+- **Türcodes in allen Nachrichtentexten verdeckt:** auch in der Vorschau „Was geht an die KI“, in Wissensdatenbank und Stilprofil, im Anfang offener Nachrichten in der Übersicht und im Hinweis „Hund“. Verdeckt wird direkt nach dem Laden, bevor Texte gekürzt werden.
+- **Kein Erraten mehr:** Nicht-Admins sehen statt **jeder** Zahl mit der Länge eines Türcodes „••••“. Vollständige Datumsangaben bleiben lesbar. In Übersicht, Sensoren, Lernbeispielen, KI-Vorschlägen und Pushes gilt das für alle; den vollen Text sehen Admins in den Buchungsdetails.
+- **Speichern und Senden:** Nicht-Admins können in Wissensdatenbank und Stilprofil keine Zahlen in der Länge eines Türcodes speichern. Verdeckte Texte überschreiben nie das Original, und „••••“ geht nicht an Gäste.
+
+Security (fourth round of the HACS review):
+
+- **Door codes masked in all message texts:** now also in the "what is sent to the AI" preview, the knowledge base and style profile, the beginning of open messages in the overview and the "dog" hint. Masking happens right after loading, before texts are shortened.
+- **No more guessing:** non-admins see "••••" instead of **every** number that has the length of a door code. Full dates stay readable. In the overview, sensors, learning examples, AI suggestions and push messages this applies to everyone; admins see the full text in the booking details.
+- **Saving and sending:** non-admins cannot save numbers with the length of a door code in the knowledge base or style profile. Masked texts never overwrite the original, and "••••" is never sent to guests.
+
 ## 2.0.3 – 2026-12-30
 
 Sicherheit (dritte Runde HACS-Review):

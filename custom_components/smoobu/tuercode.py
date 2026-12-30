@@ -90,7 +90,11 @@ MODES = ("zufall", "statisch")
 STATIC_RE = re.compile(r"[0-9A-Za-z]{4,12}")
 PLACEHOLDER_RE = re.compile(r"\{\{\s*t(?:ü|ue|u)rcode\s*\}\}", re.IGNORECASE)
 NOTE_RE = re.compile(r"^T(?:ü|ue)rcode:.*$\n?", re.MULTILINE)
-YEAR_RE = re.compile(r"(?:19|20)\d\d")
+DOTS = "••••"
+DATE_PATTERN = r"(?<!\d)\d{1,2}\.\d{1,2}\.(?:19|20)\d\d(?!\d)|(?<!\d)(?:19|20)\d\d-\d\d-\d\d(?!\d)"
+# Kennungen und Zeitstempel (kein Freitext) – die Karten brauchen sie unverändert
+MASK_SKIP = frozenset({"id", "key", "zeit", "erstellt", "geaendert", "stand", "start", "ende", "nachricht_id", "buchung_id",
+                       "createdAt", "created_at", "created-at"})
 SET_LEAD = timedelta(minutes=10)   # so lange vor Gültigkeitsbeginn ins Schloss schreiben
 CHECK_EVERY = timedelta(minutes=5)
 CONF_DOOR_CODE_REMIND = "door_code_static_remind_days"  # v1.20.0
@@ -183,27 +187,33 @@ def merge_note(notice: str | None, line: str | None) -> str:
     return f"{line}\n{rest}" if rest else line
 
 
+def _shape(code: str) -> str:
+    """Muster für alle Zeichenfolgen, die wie dieser Code aussehen (Länge und Art, nicht der Code selbst)."""
+    n = len(code)
+    if code.isdecimal():
+        return rf"(?<!\d)\d{{{n}}}(?!\d)"  # auch direkt neben Buchstaben (x482913)
+    edge = (r"(?<![0-9A-Za-z])", r"(?![0-9A-Za-z])")
+    if code.isalpha():
+        return rf"{edge[0]}[A-Za-z]{{{n}}}{edge[1]}"
+    return rf"{edge[0]}(?=[A-Za-z]*\d)(?=\d*[A-Za-z])[0-9A-Za-z]{{{n}}}{edge[1]}"
+
+
 def mask_codes(value: Any, codes: set[str]) -> Any:
     """Türcodes in Texten (auch in Listen/Dicts) durch „••••“ ersetzen – für alle, die keine Admins sind.
 
-    Zifferncodes werden auch direkt neben Buchstaben erkannt (x482913). Nur Jahreszahlen in Datumsangaben
-    (03.02.2027, 2027-02-03) bleiben lesbar, auch wenn der Code so lautet."""
-    def one(code: str) -> str:
-        if not code.isdecimal():
-            return rf"(?<![0-9A-Za-z]){re.escape(code)}(?![0-9A-Za-z])"
-        year = (r"(?<!\d\.)", r"(?!-\d\d-)") if YEAR_RE.fullmatch(code) else ("", "")
-        return rf"(?<!\d){year[0]}{re.escape(code)}(?!\d){year[1]}"
-
-    pat = "|".join(one(c) for c in sorted(codes, key=len, reverse=True) if c)
-    if not pat:
+    HACS-Review Runde 4: Verdeckt wird **jede** Zeichenfolge mit Länge und Art eines bekannten Codes. Sonst verriete
+    eine Zahlenliste, welche davon echte Codes sind. Das Ergebnis hängt deshalb nie vom Wert eines Codes ab.
+    Vollständige Datumsangaben (03.02.2027, 2027-02-03) bleiben lesbar; fill() kann keine erzeugen."""
+    shapes = sorted({_shape(c) for c in codes if c})
+    if not shapes:
         return value
-    rx = re.compile(pat, re.IGNORECASE)
+    rx = re.compile(rf"(?P<datum>{DATE_PATTERN})|{'|'.join(shapes)}")
 
     def walk(v: Any) -> Any:
         if isinstance(v, str):
-            return rx.sub("••••", v)
+            return rx.sub(lambda m: m.group(0) if m.group("datum") else DOTS, v)
         if isinstance(v, dict):
-            return {k: walk(x) for k, x in v.items()}
+            return {k: x if k in MASK_SKIP else walk(x) for k, x in v.items()}
         if isinstance(v, list):
             return [walk(x) for x in v]
         return v
@@ -285,12 +295,17 @@ class DoorCodes:
     def enabled(self) -> bool:
         return bool(self.opts.get(CONF_DOOR_CODE_ENABLED))
 
-    async def async_setup(self) -> None:
+    async def async_load(self) -> None:
+        """Gespeicherte Codes laden – vor der ersten Smoobu-Abfrage, damit mask() dann schon greift."""
         data = await self.store.async_load() or {}
         self.codes, self.recent = dict(data.get("codes") or {}), dict(data.get("zuletzt") or {})
         self.pushed = list(data.get("gemeldet") or [])
         self.staff, self.staff_items = dict(data.get("personal") or {}), dict(data.get("reinigung") or {})
         self._loaded = True
+
+    async def async_setup(self) -> None:
+        if not self._loaded:
+            await self.async_load()
         if not self.enabled:
             return
         self._unsubs.append(self.c.async_add_listener(self._on_data))
@@ -504,8 +519,19 @@ class DoorCodes:
         return out
 
     def mask(self, value: Any) -> Any:
-        """Alle bekannten Codes (auch die zuletzt vergebenen) in Texten unkenntlich machen."""
+        """Alles unkenntlich machen, was wie ein bekannter (auch zuletzt vergebener) Code aussieht."""
         return mask_codes(value, self.known_codes() | {c for rec in self.recent.values() for c in rec if c})
+
+    def input_allowed(self, new: str, *old: str | None) -> str:
+        """Von Nicht-Admins gespeicherter Text: unveränderte (verdeckte) Fassung → Original, sonst keine codeähnlichen Zahlen.
+
+        So überschreibt eine verdeckte Anzeige nie das Original, und über gespeicherte Listen lässt sich nichts erraten."""
+        for text in old:
+            if text and new.strip() == self.mask(text).strip():
+                return text
+        if DOTS in new or self.mask(new) != new:
+            raise ValueError("Der Text enthält verdeckte Zahlen oder Zahlen in der Länge eines Türcodes. Das kann nur ein Admin speichern.")
+        return new
 
     async def renew(self, booking_id: int) -> dict[str, Any]:
         """Neuen Code für eine Buchung (alten im Schloss löschen, neuen setzen falls schon aktiv)."""

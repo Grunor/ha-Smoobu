@@ -69,7 +69,7 @@ from .const import (
 )
 from . import privacy
 from .gaestemappe import fill as fill_guide, has_placeholder
-from .tuercode import fill as fill_door_code
+from .tuercode import DOTS, fill as fill_door_code
 from .models import free_gaps, strip_html
 from .notifications import opt_enabled, opt_recipients
 
@@ -272,6 +272,10 @@ class SmoobuAssistant:
         stored = await self.store.async_load()
         if stored:
             self.data.update(stored)
+        for b in self.data["beispiele"]:  # vor v2.0.4 ungeschützt gekürzt: halber Türcode am Ende wäre nicht erkennbar
+            for k, limit in (("gast", 1500), ("antwort", 2500)):
+                if len(b.get(k) or "") >= limit:
+                    b[k] = re.sub(r"[0-9A-Za-z]+$", "", b[k])
         self._unsubs.append(
             self.hass.bus.async_listen("mobile_app_notification_action", self._on_push_action)
         )
@@ -481,8 +485,9 @@ class SmoobuAssistant:
 
     def learn(self, rid: int, guest: str | None, answer: str, source: str, key: str | None = None) -> None:
         """Gästenachricht + Gastgeber-Antwort als Beispiel speichern (doppelte Schlüssel ignoriert)."""
-        answer = clean(answer)
-        guest = clean(guest or "")
+        # Türcodes vor dem Kürzen verdecken; Lernbeispiele sehen auch Nicht-Admins und die KI
+        answer = self._mask(clean(answer))
+        guest = self._mask(clean(guest or ""))
         # Airbnb-Reaktionen und „keine Antwort nötig“ sind keine Lernbeispiele
         if len(answer) < 3 or answer.startswith("You reacted") or guest.startswith("Marked as no reply"):
             return
@@ -647,7 +652,7 @@ REGELN (strikt):
 5. Schreibe in der Sprache der Gästenachricht (sonst Buchungssprache), Anrede wie in den BEISPIELEN, herzlich und kurz, Gruß wie in den BEISPIELEN.
 6. Orientiere dich im Ton an den BEISPIELEN, kopiere aber keine Fakten daraus, die nicht zu dieser Buchung passen (z. B. Daten).
 7. Bei Problemen in der Wohnung (Heizung, Wasser, Strom, Schlüssel, Sicherheit) setze dringend = true und gib den Gastgebern im 'hinweis' konkret an, was laut STATUS los sein könnte.
-8. Platzhalter {privacy.PH_FIRST}, {privacy.PH_LAST}, {privacy.PH_NAME}, {privacy.PH_ARRIVAL}, {privacy.PH_DEPARTURE} stehen für echte Werte dieser Buchung: übernimm sie unverändert, wo du Name oder Datum schreiben würdest (sie werden vor dem Senden ersetzt). Geschwärzte Angaben wie [ADRESSE], [E-MAIL], [TELEFON] nie erraten oder ausschreiben.{door_rule}
+8. Platzhalter {privacy.PH_FIRST}, {privacy.PH_LAST}, {privacy.PH_NAME}, {privacy.PH_ARRIVAL}, {privacy.PH_DEPARTURE} stehen für echte Werte dieser Buchung: übernimm sie unverändert, wo du Name oder Datum schreiben würdest (sie werden vor dem Senden ersetzt). Geschwärzte Angaben wie [ADRESSE], [E-MAIL], [TELEFON] nie erraten oder ausschreiben. {DOTS} ist eine verdeckte Zahl: nie übernehmen, wenn nötig [OFFEN: …].{door_rule}
 HEUTE: {heute}
 WISSEN:
 {self._knowledge_text(guest_text or occasion)}
@@ -718,8 +723,13 @@ GÄSTENACHRICHT: {guest or '(keine – Nachricht aus Anlass oben schreiben)'}
         return data
 
     # --- Vorschlag ------------------------------------------------------------
+    def _mask(self, value: Any) -> Any:
+        doors = getattr(self.c, "doorcodes", None)
+        return doors.mask(value) if doors else value
+
     async def _messages(self, rid: int) -> list[dict[str, Any]]:
-        msgs = await self.c.client.get_messages(rid, False)
+        """Nachrichten einer Buchung, Türcodes sofort verdeckt (vor jedem Kürzen, für Karten, Lernbeispiele und KI)."""
+        msgs = self._mask(await self.c.client.get_messages(rid, False))
         return sorted(msgs, key=lambda m: int(m.get("id") or 0))
 
     @staticmethod
@@ -864,6 +874,11 @@ GÄSTENACHRICHT: {guest or '(keine – Nachricht aus Anlass oben schreiben)'}
     async def send(self, rid: int, text: str, source: str = "gesendet", may_link: bool = False) -> None:
         # v1.19.0: Türcode erst hier lokal einsetzen; gelernt wird mit Platzhalter (Code geht nie an die KI)
         doors = getattr(self.c, "doorcodes", None)
+        sug = self.data["vorschlaege"].get(str(rid))
+        if not may_link and DOTS in text:  # verdeckt angezeigter Vorschlag → Original senden, nie Punkte an den Gast
+            if not sug or _norm(text) != _norm(self._mask(sug["antwort"])):
+                raise SmoobuError("Der Text enthält verdeckte Zahlen (••••). Bitte ersetzen oder von einem Admin senden lassen.")
+            text = sug["antwort"]
         code = doors.code_for_send(rid) if doors else None
         out = fill_door_code(text, code) if doors else text
         guide = getattr(self.c, "guide", None)
@@ -872,9 +887,6 @@ GÄSTENACHRICHT: {guest or '(keine – Nachricht aus Anlass oben schreiben)'}
                 raise SmoobuError("Den Link zur Gästemappe dürfen nur Admins senden")
             out = fill_guide(out, await guide.issue_link(rid))
         await self.c.client.send_message(rid, out)
-        if code:
-            text = re.sub(rf"(?<![0-9A-Za-z]){re.escape(code)}(?![0-9A-Za-z])", "{{ turcode }}", text)
-        sug = self.data["vorschlaege"].get(str(rid))
         guest = sug.get("gastnachricht") if sug else None
         if sug and sug["status"] == "offen":
             same = _norm(text) == _norm(sug["antwort"])

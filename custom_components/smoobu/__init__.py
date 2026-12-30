@@ -225,6 +225,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: SmoobuConfigEntry) -> bo
         async_get_clientsession(hass), entry.data[CONF_API_KEY], entry.data[CONF_API_SECRET]
     )
     coordinator = SmoobuCoordinator(hass, entry, client)
+    # v1.19.0: Türcodes – vor der ersten Abfrage geladen, damit Texte aus Nachrichten nie unverdeckt in Attribute gelangen
+    coordinator.doorcodes = DoorCodes(hass, coordinator)
+    await coordinator.doorcodes.async_load()
     # Erste Abfrage: Fehler hier → HA versucht die Einrichtung später erneut.
     await coordinator.async_config_entry_first_refresh()
     entry.runtime_data = coordinator
@@ -238,7 +241,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: SmoobuConfigEntry) -> bo
     await coordinator.cleaning.async_setup()
     coordinator.bills = UtilityBills(hass, coordinator)  # v1.19.0: Nebenkostenabrechnungen (KI-Auswertung)
     # v1.19.0: Türcodes (vor den Plattformen, damit die Sensoren beim Start schon Codes kennen)
-    coordinator.doorcodes = DoorCodes(hass, coordinator)
     await coordinator.doorcodes.async_setup()
     # v1.21.0b11 (BETA): Vorlieben/Wunschtemperatur von Stammgästen (nur mit Einwilligung)
     coordinator.guestprefs = GuestPrefs(hass, coordinator)
@@ -821,7 +823,7 @@ def _register_services(hass: HomeAssistant) -> None:
         try:
             return await _masked(call, coordinator, await coordinator.assistant.suggest(
                 call.data[ATTR_RESERVATION_ID], call.data.get("anlass", "antwort"),
-                call.data.get(ATTR_MESSAGE), notify=call.data.get("push", False)))
+                await _masked(call, coordinator, call.data.get(ATTR_MESSAGE)), notify=call.data.get("push", False)))
         except SmoobuError as err:
             raise HomeAssistantError(str(err)) from err
 

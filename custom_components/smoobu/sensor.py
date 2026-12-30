@@ -1090,9 +1090,9 @@ class SmoobuLastMessageSensor(SmoobuEntity, RestoreSensor):
             last = await self.async_get_last_state()
             # v1.14.0: alten Stand mit eigener Nachricht (absender „host“) nicht übernehmen
             if last is not None and last.attributes.get("text") and last.attributes.get("absender") != "host":
-                self.coordinator.data.last_message = {
-                    k: v for k, v in last.attributes.items() if k not in ("icon", "friendly_name")
-                }
+                stored = {k: v for k, v in last.attributes.items() if k not in ("icon", "friendly_name")}
+                doors = self.coordinator.doorcodes  # Stand aus einer älteren Version kann noch einen Türcode enthalten
+                self.coordinator.data.last_message = doors.mask(stored) if doors else stored
 
     @property
     def _msg(self) -> dict[str, Any]:

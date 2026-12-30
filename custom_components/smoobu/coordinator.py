@@ -685,6 +685,10 @@ class SmoobuCoordinator(DataUpdateCoordinator[SmoobuData]):
             self._resp_store.async_delay_save(lambda: self._resp or {}, 1)
         return done
 
+    def _masked(self, messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """Türcodes direkt nach dem Laden verdecken (vor jedem Kürzen): Attribute, Sensoren und Übersicht sieht jeder."""
+        return self.doorcodes.mask(messages) if self.doorcodes else messages
+
     @staticmethod
     def _visible(messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
         """Nachrichten ohne interne Notizen (zählen weder als Gastnachricht noch als Antwort)."""
@@ -762,7 +766,7 @@ class SmoobuCoordinator(DataUpdateCoordinator[SmoobuData]):
                 return
             async with sem:
                 try:
-                    messages = await self.client.get_messages(rid, False)
+                    messages = self._masked(await self.client.get_messages(rid, False))
                 except SmoobuError as err:
                     out[rid] = {"offen": False, "fehler": str(err)}
                     return
@@ -830,7 +834,7 @@ class SmoobuCoordinator(DataUpdateCoordinator[SmoobuData]):
             rid = int(b["id"])
             async with sem:
                 try:
-                    messages = await self.client.get_messages(rid, False)
+                    messages = self._masked(await self.client.get_messages(rid, False))
                 except SmoobuAuthError:
                     raise
                 except Exception as err:  # noqa: BLE001 – Zusatzinfo, darf das Update nie abbrechen
@@ -839,7 +843,7 @@ class SmoobuCoordinator(DataUpdateCoordinator[SmoobuData]):
             hint = self._pet_from_messages(self._visible(messages))
             self._pet_msg[rid] = (now, hint)
             if hint:
-                b[PET_MESSAGE_KEY] = hint = self.doorcodes.mask(hint) if self.doorcodes else hint
+                b[PET_MESSAGE_KEY] = hint
 
         await asyncio.gather(*(one(b) for b in todo[:12]))
 
@@ -853,7 +857,7 @@ class SmoobuCoordinator(DataUpdateCoordinator[SmoobuData]):
         if sender == "host":
             return  # Webhook meldet eine eigene Nachricht → keine Gästenachricht
         try:
-            messages = await self.client.get_messages(reservation_id, False)
+            messages = self._masked(await self.client.get_messages(reservation_id, False))
         except SmoobuError as err:
             _LOGGER.debug("Nachrichten zu Buchung %s nicht ladbar: %s", reservation_id, err)
             return
@@ -876,7 +880,7 @@ class SmoobuCoordinator(DataUpdateCoordinator[SmoobuData]):
             {},
         )
         self.data.last_message = {
-            "text": self.doorcodes.mask(text) if self.doorcodes else text,  # Gast kann den Code zitieren; Sensor sieht jeder
+            "text": text,
             "betreff": latest.get("subject"),
             "absender": "guest",
             "nachricht_id": latest.get("id"),
