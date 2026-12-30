@@ -90,6 +90,7 @@ MODES = ("zufall", "statisch")
 STATIC_RE = re.compile(r"[0-9A-Za-z]{4,12}")
 PLACEHOLDER_RE = re.compile(r"\{\{\s*t(?:ü|ue|u)rcode\s*\}\}", re.IGNORECASE)
 NOTE_RE = re.compile(r"^T(?:ü|ue)rcode:.*$\n?", re.MULTILINE)
+YEAR_RE = re.compile(r"(?:19|20)\d\d")
 SET_LEAD = timedelta(minutes=10)   # so lange vor Gültigkeitsbeginn ins Schloss schreiben
 CHECK_EVERY = timedelta(minutes=5)
 CONF_DOOR_CODE_REMIND = "door_code_static_remind_days"  # v1.20.0
@@ -185,11 +186,18 @@ def merge_note(notice: str | None, line: str | None) -> str:
 def mask_codes(value: Any, codes: set[str]) -> Any:
     """Türcodes in Texten (auch in Listen/Dicts) durch „••••“ ersetzen – für alle, die keine Admins sind.
 
-    Jahreszahlen in Datumsangaben (03.02.2027, 2027-02-03) bleiben lesbar, auch wenn der Code so lautet."""
-    pat = "|".join(re.escape(c) for c in sorted(codes, key=len, reverse=True) if c)
+    Zifferncodes werden auch direkt neben Buchstaben erkannt (x482913). Nur Jahreszahlen in Datumsangaben
+    (03.02.2027, 2027-02-03) bleiben lesbar, auch wenn der Code so lautet."""
+    def one(code: str) -> str:
+        if not code.isdecimal():
+            return rf"(?<![0-9A-Za-z]){re.escape(code)}(?![0-9A-Za-z])"
+        year = (r"(?<!\d\.)", r"(?!-\d\d-)") if YEAR_RE.fullmatch(code) else ("", "")
+        return rf"(?<!\d){year[0]}{re.escape(code)}(?!\d){year[1]}"
+
+    pat = "|".join(one(c) for c in sorted(codes, key=len, reverse=True) if c)
     if not pat:
         return value
-    rx = re.compile(rf"(?<![0-9A-Za-z])(?<!\d\.)(?:{pat})(?![0-9A-Za-z])(?!-\d\d-)", re.IGNORECASE)
+    rx = re.compile(pat, re.IGNORECASE)
 
     def walk(v: Any) -> Any:
         if isinstance(v, str):
@@ -203,9 +211,20 @@ def mask_codes(value: Any, codes: set[str]) -> Any:
     return walk(value)
 
 
+def insert_code(text: str, placeholder: re.Pattern[str], code: str) -> str:
+    """Code so einsetzen, dass er immer frei steht – sonst ließe sich mask_codes() umgehen (x{{ turcode }}, 1.{{ turcode }}).
+
+    Leerzeichen auf beiden Seiten, außer dort steht schon eines, der Textrand, eine Klammer oder dahinter ein Satzzeichen."""
+    def repl(m: re.Match[str]) -> str:
+        before, after = m.string[:m.start()][-1:], m.string[m.end():][:1]
+        return f"{'' if before in ('', ' ', chr(10), '(') else ' '}{code}{'' if after in ('', ' ', chr(10), *'.,;:!?)') else ' '}"
+
+    return placeholder.sub(repl, text or "")
+
+
 def fill(text: str, code: str | None) -> str:
     """Platzhalter {{ turcode }} durch den Code ersetzen (lokal, erst beim Senden)."""
-    return PLACEHOLDER_RE.sub(code or "(Code folgt)", text or "")
+    return insert_code(text, PLACEHOLDER_RE, code or "(Code folgt)")
 
 
 # ---------------------------------------------------------------------------

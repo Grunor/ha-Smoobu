@@ -26,6 +26,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN
+from .tuercode import insert_code
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -40,6 +41,7 @@ TRIGGERS = {
 TIMED = ("zahlung_offen", "vor_anreise", "anreisetag", "abreisetag", "nach_abreise")
 PLACEHOLDERS = ("vorname", "nachname", "name", "portal", "wohnung", "anreise", "abreise", "naechte", "personen",
                 "erwachsene", "kinder", "hund", "preis", "offen", "gaestemappe", "tuercode")
+CODE_RE = re.compile(r"\{tuercode\}")
 SECRET = ("{gaestemappe}", "{tuercode}")  # Regeln damit darf nur ein Admin ändern (settings.validate)
 LINK_SAMPLE, CODE_SAMPLE = "[Link zur Gästemappe]", "[Türcode]"
 GRACE = timedelta(days=2)
@@ -145,8 +147,10 @@ def render(text: str, r: dict[str, Any], link: str | None = None, code: str | No
         "personen": str(r.get("personen") or ""), "erwachsene": str(r.get("erwachsene") or ""),
         "kinder": str(r.get("kinder") or 0), "hund": "ja" if r.get("hund") else "nein",
         "preis": f"{float(r.get('brutto') or 0):.2f} €".replace(".", ","),
-        "offen": f"{float(r.get('offen') or 0):.2f} €".replace(".", ","), "gaestemappe": link or "", "tuercode": code or "",
+        "offen": f"{float(r.get('offen') or 0):.2f} €".replace(".", ","), "gaestemappe": link or "", "tuercode": "",
     }
+    if code:  # freistehend, damit der Code für Nicht-Admins immer maskiert wird
+        text = insert_code(text, CODE_RE, code)
     return re.sub(r"\{(\w+)\}", lambda m: vals.get(m.group(1), m.group(0)), text)
 
 

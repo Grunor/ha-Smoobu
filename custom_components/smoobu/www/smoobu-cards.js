@@ -22,7 +22,7 @@
  * der Ausgabe maskiert (esc), damit kein fremdes HTML ausgeführt wird.
  */
 
-const SMOOBU_CARDS_VERSION = "2.0.2";
+const SMOOBU_CARDS_VERSION = "2.0.3";
 
 // ---------------------------------------------------------------------------
 // Texte (Deutsch; Englisch für HA-Oberflächen in anderer Sprache)
@@ -2982,7 +2982,7 @@ function newEntryDialog(card, pre = {}) {
       if (!last) { box.textContent = "…"; return; }
       const bad = last.gruende?.length;
       const clash = (last.konflikte || []).map((k) => `${k.blockiert ? `🔒 ${esc(k.sperre_titel || t("Sperre"))}` : esc(k.gast || t("Buchung"))} ${fdate(k.anreise)} – ${fdate(k.abreise)}`).join(", ");
-      box.innerHTML = bad ? `<span style="color:${p.bad}">⚠ ${last.gruende.map((g) => t(NEW_WHY[g] || g)).join(" · ")}${clash ? `: ${clash}` : ""}</span>`
+      box.innerHTML = bad ? `<span style="color:${p.bad}">⚠ ${last.gruende.map((g) => esc(t(NEW_WHY[g] || g))).join(" · ")}${clash ? `: ${clash}` : ""}</span>`
         : `✓ ${t("Frei")} · ${plural(last.naechte, t("Nacht"), t("Nächte"))}${last.mindestaufenthalt ? ` · <span style="color:${p.bad}">${t("Mindestaufenthalt")} ${last.mindestaufenthalt} ${t("Nächte")}</span>` : ""}`
           + (last.preis_vorschlag !== undefined && last.preis_vorschlag !== null && !(last.preis_positionen || []).length ? ` · ${t("Preisvorschlag")} ${money(last.preis_vorschlag, "EUR")} (${t(last.preis_basis === "buchungstool" ? "Buchungstool" : "Tagespreise")})` : "")
           + (last.hinweis_smoobu ? `<br>${t("Smoobu")}: ${esc(last.hinweis_smoobu)}` : "");

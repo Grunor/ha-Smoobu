@@ -63,6 +63,33 @@ def test_codes_in_nachrichten_unkenntlich():
     assert out[1]["message"] == "•••• und AB123" and mask_codes(msgs, set()) == msgs
 
 
+def test_eingesetzter_code_immer_unkenntlich():
+    """HACS-Review Runde 3: Zeichen direkt am Platzhalter heben die Unkenntlichmachung nicht auf."""
+    from custom_components.smoobu import nachrichten_auto as na
+    from custom_components.smoobu.models import strip_html
+    from custom_components.smoobu.tuercode import fill, mask_codes
+
+    around = ("", "x", "1", "1.", "03.02.", "-", "-02-03", "_", "ä", "<b></b>", "x<b></b>", "&#120;", "\u200b", "\n", "{{ turcode }}")
+    for code in ("482913", "2027", "ab12"):
+        for a in around:
+            for b in around:
+                for sent in (fill(f"{a}{{{{ turcode }}}}{b}", code), na.render(f"{a}{{tuercode}}{b}", {}, None, code)):
+                    assert code in sent
+                    for shown in (sent, strip_html(sent)):
+                        assert code not in mask_codes(shown, {code}), (a, b, code)
+    assert fill("Code: {{ turcode }}, bis bald ({{ turcode }}).", "4829") == "Code: 4829, bis bald (4829)."
+    # schon gesendete Nachrichten; Datumsangaben bleiben lesbar
+    assert mask_codes("x482913 1.482913 482913-02-03", {"482913"}) == "x•••• 1.•••• ••••-02-03"
+    assert mask_codes("03.02.2027 / 2027-02-03 / x2027", {"2027"}) == "03.02.2027 / 2027-02-03 / x••••"
+
+
+def test_fehlertext_im_buchungsdialog_escaped():
+    from pathlib import Path
+
+    js = (Path(__file__).parents[1] / "custom_components/smoobu/www/smoobu-cards.js").read_text(encoding="utf-8")
+    assert "last.gruende.map((g) => esc(t(NEW_WHY[g] || g)))" in js and "=> t(NEW_WHY" not in js
+
+
 def test_api_key_als_passwortfeld():
     from custom_components.smoobu.config_flow import CREDENTIALS_SCHEMA
 

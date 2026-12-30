@@ -8,6 +8,18 @@ Changes are collected on the `develop` branch under "Unreleased". A release is c
 
 ## Unveröffentlicht / Unreleased
 
+## 2.0.3 – 2026-12-30
+
+Sicherheit (dritte Runde HACS-Review):
+
+- **Türcodes in Nachrichten:** Ein eingesetzter Code steht jetzt immer frei. Bisher ließ sich die Unkenntlichmachung für Nicht-Admins umgehen, wenn direkt vor oder hinter dem Platzhalter ein Zeichen stand (`x{{ turcode }}`). Zifferncodes werden auch in bereits gesendeten Nachrichten erkannt, wenn sie an Buchstaben hängen.
+- **Neue Buchung:** Fehlermeldungen des Servers werden im Dialog als Text statt als HTML angezeigt.
+
+Security (third round of the HACS review):
+
+- **Door codes in messages:** a filled-in code now always stands on its own. Until now, the masking for non-admins could be bypassed by putting a character right next to the placeholder (`x{{ turcode }}`). Numeric codes attached to letters are now also recognised in messages that were already sent.
+- **New booking:** server error messages are shown as text instead of HTML in the dialog.
+
 ## 2.0.2 – 2026-12-29
 
 Sicherheit (zweite Runde HACS-Review):
