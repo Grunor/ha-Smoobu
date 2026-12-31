@@ -8,7 +8,7 @@
 
 [![Release](https://img.shields.io/github/v/release/Grunor/ha-Smoobu)](https://github.com/Grunor/ha-Smoobu/releases)
 [![Validate](https://github.com/Grunor/ha-Smoobu/actions/workflows/validate.yml/badge.svg)](https://github.com/Grunor/ha-Smoobu/actions/workflows/validate.yml)
-[![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://hacs.xyz/)
+[![HACS](https://img.shields.io/badge/HACS-Default-41BDF5.svg)](https://hacs.xyz/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 [![Im Marketplace öffnen / Open in Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Grunor&repository=ha-Smoobu&category=integration)
@@ -43,6 +43,10 @@ Sie verbindet Home Assistant direkt mit der Smoobu-API und stellt Buchungen, Gä
 - [Dashboard-Vorlage](#dashboard-vorlage)
 - [KI-Assistent und KI-Sperre](#ki-assistent-ab-1100)
 - [Lexware Office](#lexware-office-ab-1200)
+- [Foto-Dokumentation Reinigung](#foto-dokumentation-reinigung-ab-1220)
+- [Jahresbericht für die Steuer](#jahresbericht-für-die-steuer-beta-ab-1230b1)
+- [Automatische Nachrichten](#automatische-nachrichten-beta-ab-1240b1)
+- [Auslastungsoptimierer](#auslastungsoptimierer-beta-ab-1220)
 - [Gästemappe](#gästemappe-ab-1210)
 - [Events](#events)
 - [Beispiele](#beispiele)
@@ -68,7 +72,7 @@ Diese Integration übernimmt die Signatur und stellt alle Daten nativ in Home As
 Ich bin kein Programmierer. Die Integration ist komplett in Zusammenarbeit mit [Claude](https://claude.ai) (KI von Anthropic) entstanden: Anforderungen, Entscheidungen und der Test im echten Betrieb mit einer Ferienwohnung kommen von mir, Code, Tests und Dokumentation schreibt Claude.
 
 Damit das trotzdem verlässlich bleibt:
-- ✅ **Automatische Tests:** über 180 Tests (pytest) laufen bei jedem Push und Pull Request sowie wöchentlich, zusammen mit `hassfest` und der HACS-Prüfung ([Validate](https://github.com/Grunor/ha-Smoobu/actions/workflows/validate.yml)).
+- ✅ **Automatische Tests:** über 280 Tests (pytest) laufen bei jedem Push und Pull Request sowie wöchentlich, zusammen mit `hassfest` und der HACS-Prüfung ([Validate](https://github.com/Grunor/ha-Smoobu/actions/workflows/validate.yml)).
 - 🧪 **Erst Beta, dann Release:** Neue Funktionen kommen zuerst als Pre-Release, laufen im eigenen Betrieb und tragen in der Oberfläche das Label **BETA**, bis sie einzeln freigegeben sind ([docs/BETA.md](docs/BETA.md)).
 - 🖥️ **Testsysteme:** Neue Funktionen laufen zuerst in einer separaten Home-Assistant-Testinstanz mit erfundenen Demodaten und – wo möglich – mit Testzugängen (z. B. Testmodus für Lexware), bevor sie als Beta in den echten Betrieb gehen.
 - 🤖 **KI komplett abschaltbar:** Bei Neuinstallationen ist die KI aus. Ausgeschaltet geht kein einziger Aufruf an einen KI-Anbieter – zentral gesperrt, auch für Aktionen, WebSocket, Push-Buttons und Webhook ([KI-Sperre](#ki-assistent-ab-1100)).
@@ -79,7 +83,7 @@ Damit das trotzdem verlässlich bleibt:
 ### Funktionen
 
 **Daten in Home Assistant**
-- 📅 **Belegungskalender je Wohnung** mit vollem Gastnamen, Kanal, Personen, Preis und Kontaktdaten
+- 📅 **Belegungskalender je Wohnung** mit vollem Gastnamen, Kanal, Personen und Preis
 - 👤 **Sensoren für aktuelle und nächste Buchung** (Gastname, Vorname, Personen, Anreise, Abreise) und **Binärsensoren** (belegt, Anreise/Abreise/Gästewechsel heute, Hund beim aktuellen/nächsten Gast)
 - 📊 **Kennzahlen-Sensoren:** Buchungen, Auslastung, Umsatz (was der Gast zahlt) und Erlös (nach Provision und Gebühren) je Monat/Jahr/Vorjahr, anteilig nach Nächten, offene Zahlungen, Prognose Jahresende, ein Sensor je Kanal
 - ⚡ **Echtzeit-Webhook** (Nabu Casa oder eigene HTTPS-URL, automatisch bei Smoobu registriert) und Event **`smoobu_event`** bei neuer, geänderter oder stornierter Buchung und neuer Gastnachricht
@@ -88,7 +92,7 @@ Damit das trotzdem verlässlich bleibt:
 **Smoobu-Dashboard** (eigene Karten, automatisch geladen, fertige [Dashboard-Vorlage](docs/dashboard-vorlage.yaml) mit 9 Seiten)
 - 🏠 **Übersicht:** Status heute in einem Satz, aktueller und nächster Gast, Belegung der nächsten Wochen, Kennzahlen mit Verlauf, freie Zeiträume gegen den Mindestaufenthalt geprüft, Aufgaben-Board **„Wartet auf dich“** (Nachrichten, Rechnungen, Preise, Last-Minute, Lücken, **Einrichtung**) mit Erledigt/Später
 - 🗓️ **Kalender & Preise:** Kanalfarben, Tagespreis, Mindestaufenthalt, nicht buchbare Lücken; Anreise und Abreise antippen → **sperren** oder **Preis setzen**; über **„＋“ Sperre mit Titel oder Direktbuchung anlegen** (mit Preisvorschlag aus Smoobu und Prüfung auf Überschneidungen); Titel von Sperrzeiten aus Smoobu werden angezeigt („Blockiert: Eigennutzung“)
-- 📋 **Buchungen:** Suche, Filter, Summen je Gruppe (anstehend/aktuell/vergangen), **Stammgäste** („↻ 2× · Mai 25“), CSV-Export; Details mit Zahlungsstatus, Zeiten, Notiz, Nachrichten und **Umbuchen** (Zeitraum/Unterkunft, Beta)
+- 📋 **Buchungen:** Suche, Filter, Summen je Gruppe (anstehend/aktuell/vergangen), **Stammgäste** („↻ 2× · Mai 25“), CSV-Export; Details mit Zahlungsstatus, Zeiten, Notiz, Nachrichten und **Umbuchen** (Zeitraum/Unterkunft)
 - 💶 **Finanzen:** Zeitraum, Vergleich (Stichtag Vorjahr, ganzes Vorjahr, Vorperiode, mehrere Jahre), Kanäle, Raster; Umsatz und Erlös, optional **inkl./ohne USt**; Diagramm je Kanal, Kanaltabelle, Erkenntnisse
 - 📈 **Statistik-Werkbank:** Bewertung & Empfehlung (Preise per Button übernehmen und rückgängig machen), **Deckungsbeitrag** mit Brücke, Buchungstempo mit Prognose, Saison-Matrix mit Abweichung zum Ø, Wochentage, Kanäle, Buchungsfenster und -zeitpunkt, verlorene Nächte, Stornos, Gäste, Ehrentafel, Service, **Reinigung** (wer hat wann welche Wohnung gereinigt); **eigene Module** mit Vorlagen, Vorschau und Bearbeiten; Anordnung im HA-Benutzerprofil
 - 🌦️ **Saisons** frei einstellbar (Name + Startmonat) mit **automatischer Erkennung** aus den bisherigen Jahren
@@ -98,7 +102,7 @@ Damit das trotzdem verlässlich bleibt:
 - 🔑 **Türcodes:** Zufallscode je Buchung (Stellen einstellbar, keine trivialen Codes) oder statischer Code je Wohnung, z. B. für einen Schlüsseltresor (ab 1.20.0 mit „gültig ab/bis“ und nächstem Code, der am Starttag nachrückt; maßgeblich ist der Anreisetag, Erinnerung vor Ablauf), Gültigkeit Check-in − 2 h bis Check-out + 1 h (einstellbar), in der Smoobu-Notiz und optional direkt im Schloss (Matter, Z-Wave JS, ZHA, Zigbee2MQTT oder eigenes Skript); in Antworten als Platzhalter `{{ turcode }}`, der erst beim Senden lokal ersetzt wird
 - 🧹 **Reinigungsboard:** Reinigung je Abreise mit Check-out, nächster Anreise und Gästewechsel; **zuweisen**, selbst übernehmen und abhaken, Push an die zugewiesene Person (bei Zuweisung und am Vorabend); **Reinigung später planen** mit automatischer Sperre in Smoobu, **Reinigung nachtragen** (auch „Unbekannt“ und gesammelt), Reinigungszeit je Person, Person nach Frist anonymisieren
 - ⚙️ **Einstellungen im Dashboard** mit **Rollenkonfigurator** (Rechte je Rolle per Häkchen, eigene Rollen, Rolle **Reinigung** – sieht vom Gast nur den Vornamen), **Fokus-Modus** je Rolle und **Zugangs-Anleitung** für Reinigungskräfte (fertiger Text in 5 Sprachen mit App-Links, Adresse und Benutzername – nie mit Passwort – zum Kopieren oder per WhatsApp); neue Optionen erscheinen unter „Wartet auf dich“ → Einrichtung, Neuerungen unter **„✨ Neu“** in der Kopfzeile
-- 📖 **Digitale Gästemappe (ab 1.21.0):** je Buchung ein eigener Link auf eine moderne, mobile Seite – Aufenthalt, Anreise mit Fotos, Wetter, Anleitungen, Umgebung, Häufige Fragen, **Rückmeldungen mit Foto**, **„Wir sind abgereist“**, Verlängerung/später Check-out, Extras (z. B. Wallbox), Wiederkommen, PayPal; in der **Sprache des Gastes** (andere Sprachen per KI), als App auf dem Startbildschirm – [Details](#gästemappe-beta-ab-1210)
+- 📖 **Digitale Gästemappe (ab 1.21.0):** je Buchung ein eigener Link auf eine moderne, mobile Seite – Aufenthalt, Anreise mit Fotos, Wetter, Anleitungen, Umgebung, Häufige Fragen, **Rückmeldungen mit Foto**, **„Wir sind abgereist“**, Verlängerung/später Check-out, Extras (z. B. Wallbox), Wiederkommen, PayPal; in der **Sprache des Gastes** (andere Sprachen per KI), als App auf dem Startbildschirm – [Details](#gästemappe-ab-1210)
 - ⭐ **Stammgäste:** mit Einwilligung merkt sich das Haus Vorlieben und Wunschtemperatur und bereitet den nächsten Aufenthalt vor (Hinweis „Vorbereiten“, Vorheizen)
 - 🔑 **Türcode je Reinigungskraft (Standard aus):** fester persönlicher Code, den ein Admin unter Einstellungen → Reinigung & Zugang → Türcodes je Person einträgt (4–10 Ziffern) und selbst weitergibt; nur im Zeitfenster einer **von einem Admin zugewiesenen** Reinigung im Schloss
 - 🧹 **Offene Reinigungen anbieten** per Push mit „Übernehmen“ und **Arbeitszeiten/Abwesenheiten** je Reinigungskraft
@@ -119,7 +123,7 @@ Damit das trotzdem verlässlich bleibt:
 
 ### Screenshots
 
-Alle Bilder zeigen eine **erfundene Demo-Ferienwohnung**. Die Bilder stammen aus der echten Integration (Stand 1.21.0), aber mit Demodaten (`tools/screenshots/`). Echte Gäste- oder Umsatzdaten kommen darin nicht vor: **Alle Namen, Buchungen, Beträge und Nachrichten sind frei erfunden**, Ähnlichkeiten mit echten Personen oder Unterkünften sind zufällig.
+Alle Bilder zeigen eine **erfundene Demo-Ferienwohnung**. Die Bilder stammen aus der echten Integration (Stand 2.0), aber mit Demodaten (`tools/screenshots/`). Echte Gäste- oder Umsatzdaten kommen darin nicht vor: **Alle Namen, Buchungen, Beträge und Nachrichten sind frei erfunden**, Ähnlichkeiten mit echten Personen oder Unterkünften sind zufällig.
 
 **Übersicht, hell und dunkel:** Status heute in einem Satz, aktueller und nächster Gast, Belegung der nächsten 6 Wochen mit Preisen, Kennzahlen mit 12-Monats-Verlauf, nächste Anreisen, freie Zeiträume und das Aufgaben-Board „Wartet auf dich“ mit Reitern und Zählern (Antworten, Zahlungen als erhalten markieren, Preise übernehmen, Lücken anpassen, Einrichtung)
 ![Übersicht hell](https://raw.githubusercontent.com/Grunor/ha-Smoobu/main/docs/screenshots/seite_uebersicht_hell.png)
@@ -243,10 +247,10 @@ Der Button öffnet Smoobu direkt im Marketplace deiner Home-Assistant-Instanz �
 **Oder von Hand:**
 
 1. In Home Assistant **Marketplace** (bzw. HACS) öffnen.
-2. Oben rechts **⋮ → Benutzerdefinierte Repositories**.
-3. Repository `https://github.com/Grunor/ha-Smoobu` eintragen, Kategorie **Integration**, hinzufügen.
-4. **Smoobu** suchen und herunterladen.
-5. Home Assistant **neu starten**.
+2. **Smoobu** suchen und **Herunterladen** wählen.
+3. Home Assistant **neu starten**.
+
+Smoobu gehört seit dem 31.12.2026 zum HACS-Katalog, ein benutzerdefiniertes Repository ist nicht mehr nötig. Wer es früher so hinzugefügt hat, muss nichts ändern. Findet die Suche Smoobu noch nicht, ist der Katalog in deiner Installation noch nicht aktualisiert (das dauert einige Stunden) – der Button oben funktioniert auch dann.
 
 Updates erscheinen danach automatisch als normales Update in Home Assistant.
 
@@ -381,7 +385,7 @@ Jedes Feld der laufenden bzw. nächsten Buchung gibt es zusätzlich als eigene E
 | Notiz, Assistent-Notiz (voller Text im Attribut `text`) | ✅ | Erstellt, Geändert | ⬜ |
 | Preis bezahlt, Anzahlung bezahlt (Binärsensoren) | ✅ | Kaution bezahlt | ⬜ |
 
-⬜ = angelegt, aber deaktiviert (in HA unter Entität → Einstellungen aktivierbar). **Hinweis:** Kontaktdaten und Notizen landen als Entitäten in der Historie von Home Assistant.
+⬜ = angelegt, aber deaktiviert (in HA unter Entität → Einstellungen aktivierbar). **Hinweis:** Notizen landen als Entitäten in der Historie von Home Assistant. E-Mail und Telefon gibt es seit 2.0.0 nicht mehr als Entität oder Attribut; sie stehen nur in den Buchungsdetails im Dashboard (Recht „Gästedaten“). Die Türcode-Zeile wird aus der Notiz entfernt.
 
 #### Preise & Verfügbarkeit (Smoobu-Tagespreise, 60 Tage)
 
@@ -474,11 +478,11 @@ Buchungen nach Filter. Gibt Antwortdaten zurück (`count`, `reservations`).
 
 #### `smoobu.get_reservation`
 
-Eine Buchung mit allen Details. Pflichtfeld: `reservation_id`. Antwort: `reservation`.
+Eine Buchung mit allen Details. Pflichtfeld: `reservation_id`. Antwort: `reservation`. Die Notiz enthält hier und bei `get_reservations` keine Türcode-Zeile (seit 2.0.2).
 
 #### `smoobu.get_messages`
 
-Nachrichten einer Buchung. Pflichtfeld: `reservation_id`, optional `only_related_to_guest`. Antwort: `count`, `messages`.
+Nachrichten einer Buchung. Pflichtfeld: `reservation_id`, optional `only_related_to_guest`. Antwort: `count`, `messages`. Nicht-Admins sehen statt Türcodes und Zahlen gleicher Länge „••••“ (seit 2.0.4); Automationen ohne Benutzer bekommen den Originaltext.
 
 #### `smoobu.send_message`
 
@@ -507,13 +511,17 @@ Setzt `price` (pro Nacht) und/oder `min_stay` (Nächte) für `start_date` bis `e
 
 #### `smoobu.update_reservation` (ab 1.9.0)
 
-Ändert `arrival_time`, `departure_time` und/oder `notice` einer Buchung (`reservation_id`).
+Ändert `arrival_time`, `departure_time`, `notice` und/oder den Zahlungsstatus (`price_paid`, `prepayment_paid`, `deposit_paid`) einer Buchung (`reservation_id`).
+
+#### `smoobu.assistant_suggest`, `smoobu.assistant_import`, `smoobu.assistant_build_knowledge` (ab 1.10.0)
+
+Antwortvorschlag erzeugen, Verlauf einlesen und Wissenseinträge vorschlagen – siehe [KI-Assistent](#ki-assistent-ab-1100).
 
 ---
 
 ### Dashboard-Karten (ab 1.8.0)
 
-Die Integration bringt eigene Karten mit. Sie werden automatisch geladen (keine Ressource eintragen) und erscheinen im Kartendialog unter „Smoobu …“. Ein Klick auf eine Buchung öffnet überall dieselbe Detailansicht: Gast und Kontakt mit **Stammgast-Hinweis** (frühere Aufenthalte, letzter Besuch), Preis mit Positionen, Provision, Gebühr und Erlös, Zahlung/Anzahlung als erhalten markieren, Notiz bearbeiten, Ankunfts-/Abreisezeit ändern, **Umbuchen** (Zeitraum/Unterkunft einer Direktbuchung, Beta), Nachrichtenverlauf und Antwort, Sperre löschen bzw. Direktbuchung stornieren.
+Die Integration bringt eigene Karten mit. Sie werden automatisch geladen (keine Ressource eintragen) und erscheinen im Kartendialog unter „Smoobu …“. Ein Klick auf eine Buchung öffnet überall dieselbe Detailansicht: Gast und Kontakt mit **Stammgast-Hinweis** (frühere Aufenthalte, letzter Besuch), Preis mit Positionen, Provision, Gebühr und Erlös, Zahlung/Anzahlung als erhalten markieren, Notiz bearbeiten, Ankunfts-/Abreisezeit ändern, **Umbuchen** (Zeitraum/Unterkunft einer Direktbuchung), Nachrichtenverlauf und Antwort, Sperre löschen bzw. Direktbuchung stornieren.
 
 | Karte | Inhalt | Optionen |
 |---|---|---|
@@ -544,13 +552,13 @@ type: custom:smoobu-timeline-card
 months: 4
 ```
 
-Datenquelle der Karten sind WebSocket-Befehle (u. a. `smoobu/info`, `smoobu/analytics`, `smoobu/stats`, `smoobu/bookings`, `smoobu/booking`, `smoobu/booking/move`, `smoobu/rates`, `smoobu/rates/apply`, `smoobu/tasks/get`, `smoobu/cleaning/get`, `smoobu/cleaning/set`, `smoobu/cleaning/stats`, `smoobu/settings/get`, `smoobu/message_status`, `smoobu/subscribe`). Sie aktualisieren sich bei jedem neuen Datenstand von selbst. Alle Texte aus Smoobu werden vor der Anzeige maskiert.
+Datenquelle der Karten sind WebSocket-Befehle (u. a. `smoobu/info`, `smoobu/analytics`, `smoobu/stats`, `smoobu/bookings`, `smoobu/booking`, `smoobu/booking/move`, `smoobu/rates`, `smoobu/rates/apply`, `smoobu/tasks/get`, `smoobu/cleaning/get`, `smoobu/cleaning/set`, `smoobu/cleaning/stats`, `smoobu/settings/get`, `smoobu/message_status`, `smoobu/subscribe`). Sie aktualisieren sich bei jedem neuen Datenstand von selbst. Alle Texte aus Smoobu werden als Text angezeigt, nie als HTML ausgeführt.
 
 ---
 
 ### Dashboard-Vorlage
 
-[`docs/dashboard-vorlage.yaml`](docs/dashboard-vorlage.yaml) ist ein komplettes Dashboard mit 8 Seiten (Übersicht, Kalender, Reinigung, Buchungen, Finanzen, Statistik, Nachrichten, Assistent, Einstellungen) und Kopfleiste – so wie auf den [Screenshots](#screenshots).
+[`docs/dashboard-vorlage.yaml`](docs/dashboard-vorlage.yaml) ist ein komplettes Dashboard mit 9 Seiten (Übersicht, Kalender, Reinigung, Buchungen, Finanzen, Statistik, Nachrichten, Assistent, Einstellungen) und Kopfleiste – so wie auf den [Screenshots](#screenshots).
 
 1. **Einstellungen → Dashboards → Dashboard hinzufügen → Neues Dashboard von Grund auf**, URL z. B. `dashboard-ferienwohnung`
 2. Dashboard öffnen → ✎ → ⋮ → **Raw-Konfigurationseditor** → Inhalt der Vorlage einfügen → Speichern
@@ -627,7 +635,7 @@ Optionales Modul für die [Lexware Office Public API](https://developers.lexware
 5. **„Bedeutung bezahlt“** auf „… laut Lexware (automatisch)“ stellen – dann kommt der Haken in Smoobu aus Lexware. **„Zahlung laut Lexware“** setzt den Haken erst, wenn Lexware die Rechnung als bezahlt führt (empfohlen, wenn ihr Zahlungen in Lexware abgleicht). **„Rechnung gestellt laut Lexware“** setzt ihn schon beim Finalisieren (z. B. wenn ein Portal kassiert).
 6. **Bestehende Rechnungen:** Die Integration ordnet Rechnungen ab dem Einschalten zu; ältere Buchungen werden nachträglich zugeordnet, Firmenrechnungen einmal von Hand (siehe oben).
 
-![Lexware: Rechnung in den Buchungsdetails](docs/screenshots/lexware_rechnung.png) ![Lexware: Vorschau](docs/screenshots/lexware_vorschau.png)
+![Lexware: Rechnung in den Buchungsdetails](https://raw.githubusercontent.com/Grunor/ha-Smoobu/main/docs/screenshots/lexware_rechnung.png) ![Lexware: Vorschau](https://raw.githubusercontent.com/Grunor/ha-Smoobu/main/docs/screenshots/lexware_vorschau.png)
 
 ![Rechnungsentwurf – Positionen hinzufügen/entfernen](https://raw.githubusercontent.com/Grunor/ha-Smoobu/main/docs/screenshots/lexware_positionen.png)
 
@@ -706,7 +714,7 @@ Für mehrere **gleichwertige** Unterkünfte (gleicher Preis, gleiche Größe und
 
 ### Gästemappe (ab 1.21.0)
 
-> **BETA.** Einschalten unter Einstellungen → Reiter **„Gäste“** → Gästemappe. Voraussetzung: Home Assistant ist **von außen erreichbar** (externe URL, z. B. Nabu Casa) – die Seite liefert HA selbst aus, ohne Anmeldung, nur mit dem persönlichen Link.
+> Einschalten unter Einstellungen → Reiter **„Gäste“** → Gästemappe. Voraussetzung: Home Assistant ist **von außen erreichbar** (externe URL, z. B. Nabu Casa) – die Seite liefert HA selbst aus, ohne Anmeldung, nur mit dem persönlichen Link.
 
 - **Link je Buchung** (32 Zeichen Zufall), gültig ab Buchung bis 7 Tage nach Abreise; automatisch per Smoobu-Nachricht X Tage vor Anreise (Standard 0 = aus) oder Platzhalter `{{ gaestemappe }}` in eigenen Antworten. **Nur Admins** können den Versand einschalten und in den Buchungsdetails einen Link erzeugen. Gespeichert wird nur ein Hash: Der Link ist einmal sichtbar, danach hilft nur ein neuer; bereits verschickte Links bleiben gültig.
 - **Türcode und WLAN** stehen bewusst nicht auf der Seite, weil sie ohne Anmeldung erreichbar ist. Per Smoobu-Nachricht senden: automatische Nachricht mit `{tuercode}` (Regel „X Tage vor Anreise“) und dem WLAN-Zugang im Text, oder `{{ turcode }}` in einer Antwort.
@@ -734,7 +742,7 @@ Jedes Webhook-Ereignis wird als Event **`smoobu_event`** auf den Home-Assistant-
 | `guest_name` | Gastname |
 | `arrival`, `departure` | Anreise- und Abreisedatum |
 | `channel` | Buchungskanal |
-| `data` | komplette Nutzdaten von Smoobu |
+| `data` | Nutzdaten von Smoobu, Notiz ohne Türcode-Zeile. Enthält bei Buchungen auch Kontaktdaten des Gastes |
 | `config_entry_id` | Smoobu-Konto in Home Assistant |
 
 Nach jedem Ereignis (außer `updateRates`) aktualisiert die Integration sofort alle Entitäten.
@@ -886,6 +894,7 @@ Wird der Webhook in den Optionen abgeschaltet oder die Integration gelöscht, en
 
 - API-Schlüssel und Secret liegen im Config-Entry von Home Assistant, nicht in YAML-Dateien.
 - Gästedaten (Name, Notizen) stehen in Entitäts-Attributen und damit auch in der **Historie** von Home Assistant. Wer das nicht möchte, schließt die betroffenen Entitäten im Recorder aus. E-Mail und Telefon stehen seit 2.0.0 nicht mehr in Entitäten oder Attributen.
+- **Türcodes (seit 2.0):** Codes sehen nur Admins; Sensoren dafür gibt es nicht mehr. In Nachrichtentexten steht für alle anderen statt jeder Zahl mit der Länge eines Türcodes „••••“ (auch Jahreszahlen und Preise, vollständige Datumsangaben bleiben lesbar). In Übersicht, Sensoren, Lernbeispielen, KI-Vorschlägen und Pushes gilt das auch für Admins; den vollen Text sehen sie in den Buchungsdetails. Tipp: Mit einem 6-stelligen Code werden kaum andere Zahlen verdeckt.
 - Der **Diagnose-Download** schwärzt Zugangsdaten, Webhook-URL und alle Gästedaten.
 - **Reinigungsdaten (Beschäftigte):** Das Reinigungsboard speichert je erledigter Reinigung, **wer** gereinigt hat und wer abgehakt hat, dazu Tag, Wohnung und Dauer – keine Gastnamen. Bei angestellten Reinigungskräften sind das Beschäftigtendaten: Informiert die Personen, dass und wofür (Einsatzplanung, Abrechnung, Kosten je Aufenthalt) das erfasst wird (Art. 13 DSGVO). Nach der Frist **„Person aufbewahren“** (Einstellungen → Reinigung & Zugang → Datenschutz, Standard **10 Jahre** = steuerliche Aufbewahrung) wird die Person automatisch zu **„Unbekannt“**; die Statistik bleibt. Offene, nicht erledigte Einträge verfallen nach 60 Tagen.
 - **Verantwortlich** für die Verarbeitung (DSGVO) bist du als Betreiber der Home-Assistant-Installation. Die Integration speichert alles lokal in Home Assistant; an Dritte gehen Daten nur an Smoobu selbst und – wenn eingeschaltet – an den gewählten KI-Anbieter (siehe Datenschutz-Stufe).
@@ -935,11 +944,11 @@ X-Signature = Base64( HMAC-SHA256(Secret, canonical) )
 - `NONCE`: neue UUID v4 je Anfrage
 - Header: `X-API-Key`, `X-Timestamp`, `X-Nonce`, `X-Signature`
 
-**Verwendete Endpunkte:** `GET /api/me`, `GET /api/rates`, `GET /api/apartments`, `GET /api/apartments/{id}`, `GET /api/reservations`, `GET /api/reservations/{id}`, `GET /api/reservations/{id}/messages`, `POST /api/reservations/{id}/messages/send-message-to-guest`, `POST /api/reservations/{id}/messages/send-message-to-host`, `GET/POST/DELETE /api/users/webhooks`.
+**Verwendete Endpunkte:** `GET /api/me`, `GET/POST /api/rates`, `GET /api/apartments`, `GET /api/apartments/{id}`, `GET/POST /api/reservations`, `GET/PUT/DELETE /api/reservations/{id}`, `GET /api/guests/{id}`, `POST /booking/checkApartmentAvailability`, `GET /api/reservations/{id}/messages`, `POST /api/reservations/{id}/messages/send-message-to-guest`, `POST /api/reservations/{id}/messages/send-message-to-host`, `GET/POST /api/users/webhooks`, `DELETE /api/users/webhooks/{id}`.
 
 **Datenabruf:** Ein Coordinator je Konto lädt alle Buchungen im Zeitfenster [heute − Rückblick, heute + Vorschau], Stornos ausgenommen. Wohnungsdetails werden alle 24 h aktualisiert. Detaildaten der laufenden und nächsten Buchungen werden zwischengespeichert und nur neu abgerufen, wenn sich `modifiedAt` ändert. Blättert eine Kalenderkarte über das Zeitfenster hinaus, fragt der Kalender direkt bei Smoobu nach.
 
-**Typ:** `iot_class: cloud_push`, `integration_type: service`, Abhängigkeiten `webhook` (Pflicht) und `cloud` (optional).
+**Typ:** `iot_class: cloud_push`, `integration_type: service`, Abhängigkeiten `http`, `webhook`, `websocket_api` (Pflicht), `cloud`, `ai_task`, `recorder`, `energy` u. a. (optional). Keine zusätzlichen Python-Pakete.
 
 ---
 
@@ -975,6 +984,10 @@ It connects Home Assistant directly to the Smoobu API and provides bookings, gue
 - [Dashboard template](#dashboard-template)
 - [AI assistant and AI lock](#ai-assistant-since-1100)
 - [Lexware Office](#lexware-office-since-1200)
+- [Photo documentation for cleaning](#photo-documentation-for-cleaning-since-1220)
+- [Annual tax report](#annual-tax-report-beta-since-1230b1)
+- [Automatic messages](#automatic-messages-beta-since-1240b1)
+- [Occupancy optimizer](#occupancy-optimizer-beta-since-1220)
 - [Guest guide](#guest-guide-since-1210)
 - [Events](#events-1)
 - [Examples](#examples)
@@ -1000,7 +1013,7 @@ This integration handles the signing and exposes all data natively in Home Assis
 I am not a programmer. This integration was built entirely together with [Claude](https://claude.ai) (AI by Anthropic): requirements, decisions and real-world testing with a holiday apartment come from me; Claude writes the code, tests and documentation.
 
 To keep it reliable anyway:
-- ✅ **Automated tests:** more than 180 tests (pytest) run on every push and pull request and weekly, together with `hassfest` and the HACS check ([Validate](https://github.com/Grunor/ha-Smoobu/actions/workflows/validate.yml)).
+- ✅ **Automated tests:** more than 280 tests (pytest) run on every push and pull request and weekly, together with `hassfest` and the HACS check ([Validate](https://github.com/Grunor/ha-Smoobu/actions/workflows/validate.yml)).
 - 🧪 **Beta first, then release:** new features ship as a pre-release first, run in my own setup and carry a **BETA** label in the UI until they are approved one by one ([docs/BETA.md](docs/BETA.md)).
 - 🖥️ **Test systems:** new features run first on a separate Home Assistant test instance with invented demo data and – where possible – test accounts (e.g. test mode for Lexware) before going into real use as a beta.
 - 🤖 **AI can be switched off completely:** AI is off on new installations. When off, not a single request goes to an AI provider – blocked centrally, including actions, WebSocket, push buttons and webhook ([AI lock](#ai-assistant-since-1100)).
@@ -1011,7 +1024,7 @@ To keep it reliable anyway:
 ### Features
 
 **Data in Home Assistant**
-- 📅 **Occupancy calendar per property** with full guest name, channel, guests, price and contact details
+- 📅 **Occupancy calendar per property** with full guest name, channel, guests and price
 - 👤 **Sensors for the current and next booking** (guest name, first name, guests, arrival, departure) and **binary sensors** (occupied, arrival/departure/changeover today, dog with current/next guest)
 - 📊 **KPI sensors:** bookings, occupancy, revenue (what the guest pays) and revenue after commission and fees per month/year/previous year, split by nights, unpaid bookings, year-end forecast, one sensor per channel
 - ⚡ **Real-time webhook** (Nabu Casa or your own HTTPS URL, registered with Smoobu automatically) and event **`smoobu_event`** for new, changed or cancelled bookings and new guest messages
@@ -1020,7 +1033,7 @@ To keep it reliable anyway:
 **Smoobu dashboard** (own cards, loaded automatically, ready-made [dashboard template](docs/dashboard-vorlage.yaml) with 9 pages)
 - 🏠 **Overview:** today's status in one sentence, current and next guest, occupancy of the next weeks, KPIs with trend, free periods checked against the minimum stay, task board **"Waiting for you"** (messages, invoices, prices, last-minute, gaps, **setup**) with done/later
 - 🗓️ **Calendar & prices:** channel colours, daily price, minimum stay, unbookable gaps; tap arrival and departure → **block** or **set price**; **"＋" adds a block with title or a direct booking** (with price suggestion from Smoobu and overlap check); block titles from Smoobu are shown ("Blockiert: own use")
-- 📋 **Bookings:** search, filters, totals per group (upcoming/current/past), **returning guests** ("↻ 2× · May 25"), CSV export; details with payment status, times, note, messages and **rebooking** (dates/property, beta)
+- 📋 **Bookings:** search, filters, totals per group (upcoming/current/past), **returning guests** ("↻ 2× · May 25"), CSV export; details with payment status, times, note, messages and **rebooking** (dates/property)
 - 💶 **Finances:** period, comparison (same day last year, full previous year, previous period, several years), channels, grid; revenue and revenue after commission, optionally **incl./excl. VAT**; chart per channel, channel table, insights
 - 📈 **Statistics workbench:** rating & recommendation (apply prices with one click and undo), **contribution margin** with bridge, booking pace with forecast, season matrix with deviation from the average, weekdays, channels, booking window and timing, lost nights, cancellations, guests, hall of fame, service, **cleaning** (who cleaned which property when); **custom modules** with templates, preview and editing; arrangement stored in the HA user profile
 - 🌦️ **Seasons** freely adjustable (name + start month) with **automatic detection** from past years
@@ -1030,7 +1043,7 @@ To keep it reliable anyway:
 - 🔑 **Door codes:** random code per booking (digits configurable, no trivial codes) or a static code per property, e.g. for a key safe (since 1.20.0 with "valid from/until" and a next code that moves up on its start day; the arrival day decides, reminder before expiry), valid from check-in − 2 h to check-out + 1 h (configurable), in the Smoobu note and optionally written to the lock (Matter, Z-Wave JS, ZHA, Zigbee2MQTT or own script); in replies as placeholder `{{ turcode }}`, replaced locally only when sending
 - 🧹 **Cleaning board:** one cleaning per departure with check-out, next arrival and same-day changeover; **assign**, take over and tick off, push to the assigned person (on assignment and the evening before); **plan cleaning later** with automatic block in Smoobu, **record past cleanings** (also "Unknown" and in bulk), cleaning time per person, anonymise person after a retention period
 - ⚙️ **Settings in the dashboard** with a **role configurator** (permissions per role via checkboxes, custom roles, role **Cleaning** – sees only the guest's first name), **focus mode** per role and an **access guide** for cleaners (ready-made text in 5 languages with app links, address and username – never the password – to copy or send via WhatsApp); new options appear under "Waiting for you" → Setup, changes under **"✨ New"** in the header
-- 📖 **Digital guest guide (since 1.21.0):** a personal link per booking to a modern mobile page – stay, arrival with photos, weather, how-tos, surroundings, FAQ, **feedback with photos**, **"we have left"**, extension/late check-out, extras (e.g. EV charging), come back, PayPal; in the **guest's language** (other languages via AI), installable on the home screen – [details](#guest-guide-beta-since-1210)
+- 📖 **Digital guest guide (since 1.21.0):** a personal link per booking to a modern mobile page – stay, arrival with photos, weather, how-tos, surroundings, FAQ, **feedback with photos**, **"we have left"**, extension/late check-out, extras (e.g. EV charging), come back, PayPal; in the **guest's language** (other languages via AI), installable on the home screen – [details](#guest-guide-since-1210)
 - ⭐ **Returning guests:** with consent the house remembers preferences and preferred temperature and prepares the next stay
 - 🔑 **Door code per cleaner (off by default):** fixed personal code that an admin enters per person under Settings → Cleaning & access → Door codes (4–10 digits) and passes on; only in the lock during a cleaning **assigned by an admin**
 - 🧹 **Offer open cleanings** via push with "Take over" and **working hours/absences** per cleaner
@@ -1051,7 +1064,7 @@ To keep it reliable anyway:
 
 ### Screenshots
 
-All images show a **fictional demo apartment**. They come from the real integration (version 1.20.0), but with demo data (`tools/screenshots/`). No real guest or revenue data appears in them: **all names, bookings, amounts and messages are made up**, any resemblance to real people or properties is coincidental. The screenshots show the German interface; the cards follow the Home Assistant language.
+All images show a **fictional demo apartment**. They come from the real integration (version 2.0), but with demo data (`tools/screenshots/`). No real guest or revenue data appears in them: **all names, bookings, amounts and messages are made up**, any resemblance to real people or properties is coincidental. The screenshots show the German interface; the cards follow the Home Assistant language.
 
 **Overview, light and dark:** today's status in one sentence, current and next guest, occupancy of the next 6 weeks with prices, KPIs with 12-month trend, upcoming arrivals, free periods and the task board "Waiting for you" with tabs and counters (reply, mark payments as received, apply prices, adjust gaps, setup)
 ![Overview light](https://raw.githubusercontent.com/Grunor/ha-Smoobu/main/docs/screenshots/seite_uebersicht_hell.png)
@@ -1172,10 +1185,10 @@ The button opens Smoobu directly in the Marketplace of your Home Assistant insta
 **Or manually:**
 
 1. Open **Marketplace** (or HACS) in Home Assistant.
-2. Top right **⋮ → Custom repositories**.
-3. Enter `https://github.com/Grunor/ha-Smoobu`, category **Integration**, add.
-4. Search for **Smoobu** and download it.
-5. **Restart** Home Assistant.
+2. Search for **Smoobu** and choose **Download**.
+3. **Restart** Home Assistant.
+
+Smoobu has been part of the HACS catalogue since 31 Dec 2026, so a custom repository is no longer needed. If you added it that way earlier, you don't have to change anything. If the search does not find Smoobu yet, the catalogue in your installation has not been refreshed (this takes a few hours) – the button above works anyway.
 
 Updates then show up as regular updates in Home Assistant.
 
@@ -1308,7 +1321,7 @@ Every field of the current/next booking is also available as its own entity, e.g
 | Note, assistant note (full text in attribute `text`) | ✅ | Created, modified | ⬜ |
 | Price paid, prepayment paid (binary sensors) | ✅ | Deposit paid | ⬜ |
 
-⬜ = created but disabled (enable in HA under entity → settings). **Note:** contact details and notes are stored in the Home Assistant history as entities.
+⬜ = created but disabled (enable in HA under entity → settings). **Note:** notes are stored in the Home Assistant history as entities. Since 2.0.0, email and phone are no longer available as entities or attributes; they are only shown in the booking details in the dashboard (permission "see guest data"). The door code line is removed from the note.
 
 #### Prices & availability (Smoobu daily rates, 60 days)
 
@@ -1401,11 +1414,11 @@ Bookings by filter. Returns response data (`count`, `reservations`).
 
 #### `smoobu.get_reservation`
 
-One booking with all details. Required: `reservation_id`. Response: `reservation`.
+One booking with all details. Required: `reservation_id`. Response: `reservation`. Here and in `get_reservations`, the note does not contain the door code line (since 2.0.2).
 
 #### `smoobu.get_messages`
 
-Messages of a booking. Required: `reservation_id`, optional `only_related_to_guest`. Response: `count`, `messages`.
+Messages of a booking. Required: `reservation_id`, optional `only_related_to_guest`. Response: `count`, `messages`. Non-admins see "••••" instead of door codes and numbers of the same length (since 2.0.4); automations without a user get the original text.
 
 #### `smoobu.send_message`
 
@@ -1434,13 +1447,17 @@ Sets `price` (per night) and/or `min_stay` (nights) for `start_date` to `end_dat
 
 #### `smoobu.update_reservation` (since 1.9.0)
 
-Changes `arrival_time`, `departure_time` and/or `notice` of a booking (`reservation_id`).
+Changes `arrival_time`, `departure_time`, `notice` and/or the payment status (`price_paid`, `prepayment_paid`, `deposit_paid`) of a booking (`reservation_id`).
+
+#### `smoobu.assistant_suggest`, `smoobu.assistant_import`, `smoobu.assistant_build_knowledge` (since 1.10.0)
+
+Create a reply suggestion, import the message history and suggest knowledge entries – see [AI assistant](#ai-assistant-since-1100).
 
 ---
 
 ### Dashboard cards (since 1.8.0)
 
-The integration ships its own cards. They are loaded automatically (no resource needed) and appear in the card picker as "Smoobu …". Clicking a booking opens the same detail view everywhere: guest and contact with a **returning-guest note** (earlier stays, last visit), price with line items, commission, fee and revenue after commission, mark payment/prepayment as received, edit note, change arrival/departure time, **rebooking** (dates/property of a direct booking, beta), message thread and reply, delete a block or cancel a direct booking.
+The integration ships its own cards. They are loaded automatically (no resource needed) and appear in the card picker as "Smoobu …". Clicking a booking opens the same detail view everywhere: guest and contact with a **returning-guest note** (earlier stays, last visit), price with line items, commission, fee and revenue after commission, mark payment/prepayment as received, edit note, change arrival/departure time, **rebooking** (dates/property of a direct booking), message thread and reply, delete a block or cancel a direct booking.
 
 | Card | Content | Options |
 |---|---|---|
@@ -1465,7 +1482,7 @@ The cards read data through WebSocket commands (including `smoobu/info`, `smoobu
 
 ### Dashboard template
 
-[`docs/dashboard-vorlage.yaml`](docs/dashboard-vorlage.yaml) is a complete dashboard with 8 pages (overview, calendar, cleaning, bookings, finances, statistics, messages, assistant, settings) and a header card – as shown in the [screenshots](#screenshots-1).
+[`docs/dashboard-vorlage.yaml`](docs/dashboard-vorlage.yaml) is a complete dashboard with 9 pages (overview, calendar, cleaning, bookings, finances, statistics, messages, assistant, settings) and a header card – as shown in the [screenshots](#screenshots-1).
 
 1. **Settings → Dashboards → Add dashboard → New dashboard from scratch**, URL e.g. `dashboard-ferienwohnung`
 2. Open it → ✎ → ⋮ → **Raw configuration editor** → paste the template → Save
@@ -1538,7 +1555,7 @@ Optional module for the [Lexware Office Public API](https://developers.lexware.i
 5. Set **"Meaning of paid"** to "… according to Lexware (automatic)" – the tick in Smoobu then comes from Lexware. **"Payment according to Lexware"** sets it only once Lexware marks the invoice as paid (recommended if you reconcile payments in Lexware). **"Invoice issued according to Lexware"** sets it when the invoice is finalised (e.g. when a portal collects the money).
 6. **Existing invoices:** the integration assigns invoices from the moment it is switched on; older bookings are assigned afterwards, company invoices once by hand (see above).
 
-![Lexware: invoice in the booking details](docs/screenshots/lexware_rechnung.png) ![Lexware: preview](docs/screenshots/lexware_vorschau.png)
+![Lexware: invoice in the booking details](https://raw.githubusercontent.com/Grunor/ha-Smoobu/main/docs/screenshots/lexware_rechnung.png) ![Lexware: preview](https://raw.githubusercontent.com/Grunor/ha-Smoobu/main/docs/screenshots/lexware_vorschau.png)
 
 ![Draft invoice – add/remove lines](https://raw.githubusercontent.com/Grunor/ha-Smoobu/main/docs/screenshots/lexware_positionen.png)
 
@@ -1606,7 +1623,7 @@ For several **equivalent** units. Settings → General & polling → Occupancy o
 
 ### Guest guide (since 1.21.0)
 
-> **BETA.** Enable under Settings → tab **"Guests"** → guest guide. Requirement: Home Assistant must be **reachable from outside** (external URL, e.g. Nabu Casa) – HA serves the page itself, without login, only via the personal link.
+> Enable under Settings → tab **"Guests"** → guest guide. Requirement: Home Assistant must be **reachable from outside** (external URL, e.g. Nabu Casa) – HA serves the page itself, without login, only via the personal link.
 
 - **Link per booking** (32 random characters), valid from booking until 7 days after departure; sent automatically via Smoobu message X days before arrival (default 0 = off) or placeholder `{{ gaestemappe }}` in your replies. **Only admins** can switch on sending and create a link in the booking details. Only a hash is stored: the link is visible once, after that you need a new one; links already sent stay valid.
 - **Door code and Wi-Fi** are deliberately not on the page because it is reachable without login. Send them by Smoobu message: automatic message with `{tuercode}` (rule "X days before arrival") and the Wi-Fi details in the text, or `{{ turcode }}` in a reply.
@@ -1628,7 +1645,7 @@ Every webhook event is fired on the Home Assistant event bus as **`smoobu_event`
 | `guest_name` | Guest name |
 | `arrival`, `departure` | Arrival and departure date |
 | `channel` | Booking channel |
-| `data` | Complete payload from Smoobu |
+| `data` | Payload from Smoobu, note without the door code line. For bookings it also contains the guest's contact details |
 | `config_entry_id` | Smoobu account in Home Assistant |
 
 After every event (except `updateRates`) the integration refreshes all entities immediately.
@@ -1780,12 +1797,14 @@ If the webhook is turned off in the options or the integration is deleted, the r
 
 - API key and secret are stored in the Home Assistant config entry, not in YAML files.
 - Guest data (name, notes) is stored in entity attributes and therefore also in the Home Assistant **history**. If you don't want that, exclude the affected entities from the recorder. Since 2.0.0, email and phone are no longer in entities or attributes.
+- **Door codes (since 2.0):** only admins can see codes, and there are no sensors for them any more. In message texts everyone else sees "••••" instead of every number that has the length of a door code (including years and prices; full dates stay readable). In the overview, sensors, learning examples, AI suggestions and push messages this applies to admins too; they see the full text in the booking details. Tip: with a 6-digit code, hardly any other numbers are masked.
 - The **diagnostics download** redacts credentials, the webhook URL and all guest data.
 - **Cleaning data (staff):** for each completed cleaning the cleaning board stores **who** cleaned and who checked it off, plus date, property and duration – no guest names. For employed cleaners this is employee data: tell them that and why it is recorded (scheduling, payroll, cost per stay; Art. 13 GDPR). After the **"Keep person for"** period (Settings → Cleaning & access → Privacy, default **10 years** = tax retention), the person automatically becomes **"Unknown"**; statistics stay. Open, unfinished entries expire after 60 days.
 - You, as operator of the Home Assistant installation, are the **controller** under GDPR. The integration stores everything locally in Home Assistant; data only goes to Smoobu itself and – if enabled – to the chosen AI provider (see privacy level).
 - **Lexware:** for invoices the guest's name, address, e-mail, phone, period and price are sent to Lexware Office – only on button press. Invoice data never goes to the AI. The API key is stored in the options and never sent to the dashboard cards.
 - **Guest guide:** the page is reachable without login via the personal link. It contains no door code, Wi-Fi password or device states and controls nothing; only a hash of the link is stored. It does show the first name, travel dates and your texts – do not put codes into arrival or custom texts. Guest photos stay in HA (access with "see guest data") and are deleted after 90 days. For other languages **your texts** (not guest names) are sent to the AI.
 - **Returning guests:** preferences/preferred temperature only with the guest's consent, stored locally, deletable, deleted automatically after 3 years without a stay.
+- **Photo documentation (since 1.22.0b1):** photos and reports stay in Home Assistant, access is checked against permissions, and they are deleted after the configured period. For employed cleaners the duty to inform applies here too (Art. 13 GDPR). Photos only go to the AI provider if AI evaluation is switched on.
 - **Addresses (since 1.22.0b1):** the integration reads the address from the Smoobu guest record and stores addresses you enter locally in Home Assistant. The **online address search** is off by default; when on, the typed address parts (no names) are sent from Home Assistant to photon.komoot.io (OpenStreetMap).
 - Smoobu does not sign webhooks. The integration therefore relies on the secret, random webhook URL and only accepts events whose Smoobu user ID matches the configured account. Other IDs are rejected with `403`.
 - Do not share the webhook URL. If in doubt: turn the webhook off and on again in the options, which creates a new URL.
@@ -1828,11 +1847,11 @@ X-Signature = Base64( HMAC-SHA256(secret, canonical) )
 - `NONCE`: new UUID v4 per request
 - Headers: `X-API-Key`, `X-Timestamp`, `X-Nonce`, `X-Signature`
 
-**Endpoints used:** `GET /api/me`, `GET /api/rates`, `GET /api/apartments`, `GET /api/apartments/{id}`, `GET /api/reservations`, `GET /api/reservations/{id}`, `GET /api/reservations/{id}/messages`, `POST /api/reservations/{id}/messages/send-message-to-guest`, `POST /api/reservations/{id}/messages/send-message-to-host`, `GET/POST/DELETE /api/users/webhooks`.
+**Endpoints used:** `GET /api/me`, `GET/POST /api/rates`, `GET /api/apartments`, `GET /api/apartments/{id}`, `GET/POST /api/reservations`, `GET/PUT/DELETE /api/reservations/{id}`, `GET /api/guests/{id}`, `POST /booking/checkApartmentAvailability`, `GET /api/reservations/{id}/messages`, `POST /api/reservations/{id}/messages/send-message-to-guest`, `POST /api/reservations/{id}/messages/send-message-to-host`, `GET/POST /api/users/webhooks`, `DELETE /api/users/webhooks/{id}`.
 
 **Data retrieval:** One coordinator per account loads all bookings in the window [today − days back, today + days ahead], excluding cancellations. Apartment details are refreshed every 24 h. Details of the current and next bookings are cached and only fetched again when `modifiedAt` changes. If a calendar card scrolls beyond the window, the calendar queries Smoobu directly.
 
-**Type:** `iot_class: cloud_push`, `integration_type: service`, dependencies `webhook` (required) and `cloud` (optional).
+**Type:** `iot_class: cloud_push`, `integration_type: service`, dependencies `http`, `webhook`, `websocket_api` (required), `cloud`, `ai_task`, `recorder`, `energy` and others (optional). No additional Python packages.
 
 ---
 

@@ -7,7 +7,7 @@ Security fixes are provided for the latest stable release and the current beta.
 
 | Version | Unterstützt / Supported |
 |---|---|
-| neueste stabile / latest stable (z. B. 1.18.x) | ✅ |
+| neueste stabile / latest stable (z. B. 2.0.x) | ✅ |
 | aktuelle Beta / current beta | ✅ |
 | ältere / older | ❌ |
 
