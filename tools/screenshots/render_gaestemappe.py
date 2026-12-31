@@ -43,7 +43,7 @@ CFG = {
     "link_bewertung": "https://example.com/bewertung", "link_instagram": "https://instagram.com/example", "link_webseite": "https://example.com",
     "checkliste": "Geschirr in die Spülmaschine\nFenster schließen\nSchlüssel in den Tresor",
     "kontakt_name": "Rosi Rosenkohl (Gastgeberin)", "kontakt_telefon": "+49 170 0000000", "notfall": "Notruf 112 · Ärztlicher Bereitschaftsdienst 116117",
-    "eigene": [{"symbol": "🚲", "titel": "Fahrräder", "text": "Zwei Räder stehen im Schuppen, Schloss-Code 1234."}],
+    "eigene": [{"symbol": "🚲", "titel": "Fahrräder", "text": "Zwei Räder stehen im Schuppen, der Schlüssel hängt neben der Tür."}],
     "verlaengerung": True, "spaet_checkout": True, "spaet_bis": "13:00", "spaet_preis": 20,
 }
 

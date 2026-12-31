@@ -393,7 +393,7 @@ def _demo_assistant(a, demo: DemoClient, today: date) -> None:
         "id": "demo0001", "buchung_id": lukas, "gast": "Frieda Fernweh", "anlass": "antwort",
         "gastnachricht": "Hi! Wir kommen erst gegen 20:30 Uhr an – ist das in Ordnung? Und gibt es in der Nähe einen Bäcker?",
         "nachricht_id": None,
-        "antwort": ("Hallo Jupp,\n\n20:30 Uhr ist kein Problem – die Schlüsselbox ist ab 16 Uhr bereit, den Code "
+        "antwort": ("Hallo Frieda,\n\n20:30 Uhr ist kein Problem – die Schlüsselbox ist ab 16 Uhr bereit, den Code "
                     "bekommst Du am Anreisetag. Die Bäckerei am Marktplatz ist 5 Gehminuten entfernt und hat "
                     "sonntags von 7 bis 11 Uhr geöffnet.\n\nGute Fahrt und bis heute Abend!"),
         "absicht": "spaete_anreise", "sprache": "de", "ankunftszeit": "20:30", "abreisezeit": None,

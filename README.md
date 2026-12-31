@@ -1080,6 +1080,7 @@ All images show a **fictional demo apartment**. They come from the real integrat
 **Cleaning board (from 1.19.0):** one cleaning per departure with check-out, next arrival (time, guests, dog) and same-day changeover; assign via dropdown, take over, tick off; works well on the phone
 ![Cleaning](https://raw.githubusercontent.com/Grunor/ha-Smoobu/main/docs/screenshots/reinigung.png)
 ![Cleaning on the phone](https://raw.githubusercontent.com/Grunor/ha-Smoobu/main/docs/screenshots/reinigung_handy.png)
+![Plan cleaning later](https://raw.githubusercontent.com/Grunor/ha-Smoobu/main/docs/screenshots/reinigung_planen.png)
 
 **Statistics "Cleaning":** who cleaned which property when – per person (share, changeovers, dogs, average guests, nights, time to tick off), per month, per property and as a list
 ![Statistics cleaning](https://raw.githubusercontent.com/Grunor/ha-Smoobu/main/docs/screenshots/statistik_reinigung.png)
@@ -1520,6 +1521,7 @@ Option **"Privacy level"** (Options → AI assistant, or settings card → AI as
 - **Own names** (default: words of the account name) are never replaced, e.g. your signature.
 - **"What goes to the AI?"** in the settings card: "Last AI request" shows the exact text sent (memory only, empty after a restart), "Dry run next booking" builds the text for the current/next booking without calling the AI (works with AI locked too). WebSocket `smoobu/assistant/preview`.
 - **Limits:** only **known** names from the Smoobu bookings are replaced. Other names in free text (companions, children) and anything without a pattern (e.g. "my son has a nut allergy") remain. The AI has to read the guest message to reply. **This is not fully anonymous.** Pseudonymised data is still personal data under GDPR; a cloud provider needs a data processing agreement. Only a local AI (e.g. Ollama as an `ai_task` entity) keeps everything in the house.
+![Dry run: what would go to the AI](https://raw.githubusercontent.com/Grunor/ha-Smoobu/main/docs/screenshots/datenschutz_probelauf.png)
 
 ---
 
@@ -1632,6 +1634,9 @@ For several **equivalent** units. Settings → General & polling → Occupancy o
 - **When the guest taps:** feedback and requests arrive as an **internal message** in the Smoobu conversation (invisible to the guest) plus a push; photos stay in HA. "We have left" sets the departure time in Smoobu and notifies you and the cleaner. Nothing is booked automatically.
 - **Language:** German/English from your texts, every other booking language is translated by your AI (once, cached).
 - **Own domain (since 1.22.0b1):** enter e.g. `https://guests.my-holiday-flat.com` under "Own address" – all links then show it instead of the Home Assistant URL. The domain must point to Home Assistant: with **Nabu Casa** add a **custom domain** (Settings → Home Assistant Cloud → Remote access) and create the `CNAME`/`TXT` records it shows at your domain provider; with your own **reverse proxy** forward only `/api/smoobu/mappe/`. Note: with the Nabu Casa domain the whole Home Assistant (login page) is reachable under it – use a reverse proxy to expose only the guest guide.
+
+![Guest guide before arrival](https://raw.githubusercontent.com/Grunor/ha-Smoobu/main/docs/screenshots/gaestemappe_vor.png) ![Guest guide during the stay](https://raw.githubusercontent.com/Grunor/ha-Smoobu/main/docs/screenshots/gaestemappe_aufenthalt.png) ![Guest guide on departure day](https://raw.githubusercontent.com/Grunor/ha-Smoobu/main/docs/screenshots/gaestemappe_abreise.png)
+![Guest guide editor](https://raw.githubusercontent.com/Grunor/ha-Smoobu/main/docs/screenshots/einstellungen_gaestemappe.png)
 
 ### Events
 
